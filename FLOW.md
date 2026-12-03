@@ -296,7 +296,7 @@
 
 
 ═══════════════════════════════════════════════════════════════════════
-                           API MAP (44 routes)
+                           API MAP (43 routes)
 ═══════════════════════════════════════════════════════════════════════
 
  BOOA data (single source)
@@ -340,23 +340,27 @@
    GET   /api/pixel-forge-import                outside collection art
 
  Auth
-   GET   /api/auth/nonce · POST /api/auth/verify
-   GET   /api/auth/session · POST /api/auth/logout
+   GET   /api/auth/nonce
+   POST  /api/auth/verify
+   GET   /api/auth/session
+   POST  /api/auth/logout
 
  Writers Room
-   GET   /api/writers-room/state · leaderboard · day/{n} · submissions/{n}
+   GET   /api/writers-room/state
+   GET   /api/writers-room/leaderboard
+   GET   /api/writers-room/day/{n}
+   GET   /api/writers-room/submissions/{n}
    GET/PATCH/DELETE /api/writers-room/submission/{id}
-   POST  /api/writers-room/submit · POST/DELETE /api/writers-room/vote
-   POST  /api/writers-room/admin/publish · admin/reset · admin/seed  (admin)
-   GET   /api/writers-room/cron/auto-publish                        (cron)
+   POST  /api/writers-room/submit
+   POST/DELETE /api/writers-room/vote
+   POST  /api/writers-room/admin/publish        admin
+   POST  /api/writers-room/admin/reset          admin
+   POST  /api/writers-room/admin/seed           admin
+   GET   /api/writers-room/cron/auto-publish    cron
 
  Left from earlier phases
-   GET/POST /api/waitlist · /api/waitlist/admin   waitlist closed; /waitlist
-                                                  redirects to /booa
-   GET/POST /api/agent-metadata                   Redis copy written by the
-                                                  old mint flow; the gallery
-                                                  detail downloads and the
-                                                  Agent Chat header still read it
+   GET/POST /api/waitlist           waitlist closed; /waitlist redirects to /booa
+   GET/POST /api/waitlist/admin     same
 
 
 ═══════════════════════════════════════════════════════════════════════

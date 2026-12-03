@@ -620,29 +620,10 @@ GET /api/v1/booas/{tokenId}/{file} — image.svg, soul.md, identity.md, agent.js
 GET /api/booa-image/{tokenId} — Live SVG (the image inside ERC-8004 records)
 GET /api/wiki/{tokenId} — Wiki page and chronicle
 
-Agent Identity:
-GET /api/agent-card?chain={slug}&agentId={id} — Agent identity + scores
-GET /api/booa-token?network=mainnet&tokenId={id} — Live traits + pixel art in the raw ERC-721 shape
+Registry:
 GET /api/agent-registry/{chainId}/{tokenId} — Registration status + verification
 
-Agent Files:
-GET /api/agent-files/{chainId}/{tokenId} — ZIP (all files)
-GET /api/agent-files/{chainId}/{tokenId}/soul.md — SOUL.md
-GET /api/agent-files/{chainId}/{tokenId}/identity.md — IDENTITY.md
-GET /api/agent-files/{chainId}/{tokenId}/avatar.svg — Pixel art SVG
-GET /api/agent-files/{chainId}/{tokenId}/agent.json — Trait data + CAIP ref
-GET /api/agent-files/{chainId}/{tokenId}/erc8004.json — ERC-8004 registration
-
-Discovery:
-GET /api/discover-agents?address={addr}&chain={slug} — All agents owned by wallet
-POST /api/fetch-agent {"chain":"ethereum","agentId":42} — Raw 8004 registration data
-
-Collection:
-GET /api/gallery?contract={addr}&chain=ethereum&limit=50 — Browse collection (art as last indexed by Alchemy; for the live look use /api/booa-image/{tokenId})
-GET /api/fetch-nfts?address={addr}&chain=ethereum — All NFTs in wallet
-GET /api/stats — Collection statistics
-
-Full reference: booa.app/llms.txt`,
+Every other endpoint, with parameters and examples: booa.app/llms.txt`,
       },
     ],
   },

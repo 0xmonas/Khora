@@ -122,22 +122,16 @@ export function AgentChat() {
       return;
     }
 
-    // Fallback: fetch from Redis metadata API
-    const url = `/api/agent-metadata?chainId=${targetChainId}&tokenId=${selectedTokenId}&address=${address}`;
-    fetch(url)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.found && data.metadata) {
-          setAgentMeta({
-            name: data.metadata.name || `BOOA #${selectedTokenId}`,
-            emoji: data.metadata.emoji,
-            creature: data.metadata.creature,
-          });
-        } else {
-          setAgentMeta({ name: `BOOA #${selectedTokenId}` });
-        }
+    let alive = true;
+    fetch(`/api/v1/booas/${selectedTokenId}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { attributes?: { trait_type: string; value: string }[] } | null) => {
+        if (!alive) return;
+        const get = (t: string) => data?.attributes?.find((a) => a.trait_type === t)?.value || undefined;
+        setAgentMeta({ name: get('Name') || `BOOA #${selectedTokenId}`, emoji: get('Emoji'), creature: get('Creature') });
       })
-      .catch(() => setAgentMeta({ name: `BOOA #${selectedTokenId}` }));
+      .catch(() => { if (alive) setAgentMeta({ name: `BOOA #${selectedTokenId}` }); });
+    return () => { alive = false; };
   }, [selectedTokenId, targetChainId, address, ownedTokens]);
 
   // Scroll to bottom on new messages

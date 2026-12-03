@@ -1,6 +1,6 @@
 ---
 name: khora
-version: 1.1.2
+version: 1.1.3
 description: On-chain AI agent identity generator & NFT registry. Set up your BOOA agent — fetch identity, get agent files, configure wallet, manage ERC-8004 ownership.
 homepage: https://booa.app
 metadata: {"emoji":"🔮","api_base":"https://booa.app/api","chain":"ethereum","nft_contract":"0xbc48fD45aAaf6549293056606397D351a100b222","identity_registry":"0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"}
@@ -426,23 +426,11 @@ All endpoints are public. No API key required.
 GET  /api/v1/booas/{tokenId}                              # Live identity, mint identity, owner, agent link
 GET  /api/v1/booas/{tokenId}/image.svg                    # Live art (?variant=original for the mint art)
 GET  /api/v1/booas/{tokenId}/{soul.md|identity.md|agent.json|erc8004.json|openclaw.zip}
-GET  /api/agent-card?chain={slug}&agentId={id}           # Agent identity + scores
-GET  /api/booa-token?network=mainnet&tokenId={id}         # On-chain traits + pixel art
 GET  /api/agent-registry/{chainId}/{tokenId}              # Registration status + verification
-GET  /api/discover-agents?address={addr}&chain={slug}     # All agents owned by wallet
-POST /api/fetch-agent  {"chain":"ethereum","agentId":42}  # Raw 8004 registration data
-GET  /api/gallery?contract={BOOA}&chain=ethereum&limit=50 # Browse the collection (Alchemy-indexed art; live art: /api/booa-image/{id})
-GET  /api/fetch-nfts?address={addr}&chain=ethereum        # All NFTs in wallet
-GET  /api/stats                                           # Collection statistics
 GET  /api/agent-files/{chainId}/{tokenId}                  # ZIP (all files)
-GET  /api/agent-files/{chainId}/{tokenId}/identity.md     # IDENTITY.md
-GET  /api/agent-files/{chainId}/{tokenId}/soul.md         # SOUL.md
-GET  /api/agent-files/{chainId}/{tokenId}/avatar.svg      # On-chain pixel art
-GET  /api/agent-files/{chainId}/{tokenId}/agent.json      # Trait data + CAIP ref
-GET  /api/agent-files/{chainId}/{tokenId}/erc8004.json    # ERC-8004 registration
 ```
 
-Full reference: [booa.app/llms.txt](https://booa.app/llms.txt)
+Every other endpoint, with parameters and examples: [booa.app/llms.txt](https://booa.app/llms.txt)
 
 ---
 

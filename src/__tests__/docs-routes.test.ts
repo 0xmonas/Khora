@@ -40,8 +40,49 @@ function mentions(text: string): string[] {
 }
 
 function known(path: string): boolean {
-  return PATTERNS.some((rx) => rx.test(path)) || ROUTES.some((r) => r.startsWith(path + '/'));
+  return [path, path + '/X', path + '/X/X'].some((p) => PATTERNS.some((rx) => rx.test(p)))
+    || ROUTES.some((r) => r.startsWith(path + '/'));
 }
+
+const HERMES_INSTANCE_PATHS = ['/api/sessions', '/api/jobs', '/api/model'];
+
+function codeMentions(text: string): string[] {
+  return [...text.matchAll(/(?:['"`]|booa\.app)(\/api\/[A-Za-z0-9_\-/]+)/g)]
+    .map((m) => m[1].replace(/\/+$/, ''))
+    .filter((m) => !m.endsWith('/route') && !HERMES_INSTANCE_PATHS.some((h) => m.startsWith(h)));
+}
+
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) return p === apiDir || e.name === '__tests__' ? [] : sources(p);
+    return /\.tsx?$/.test(e.name) ? [p] : [];
+  });
+}
+
+describe('code only calls API routes that exist', () => {
+  it('every /api path in src (outside the routes) is a real route', () => {
+    const unknown = sources(join(root, 'src')).flatMap((f) =>
+      codeMentions(readFileSync(f, 'utf8')).filter((m) => !known(m)).map((m) => `${relative(root, f)}: ${m}`));
+    expect(unknown).toEqual([]);
+  });
+});
+
+describe('FLOW.md API map lists every route', () => {
+  const flow = readFileSync(join(root, 'FLOW.md'), 'utf8');
+  const start = flow.indexOf('API MAP (');
+  const map = flow.slice(start, flow.indexOf('LEGACY', start));
+  const listed = mentions(map);
+
+  it('has the right route count in its title', () => {
+    expect(map).toContain(`API MAP (${ROUTES.length} routes)`);
+  });
+
+  it('names every route in src/app/api', () => {
+    const missing = ROUTES.filter((_, i) => !listed.some((m) => PATTERNS[i].test(m)));
+    expect(missing).toEqual([]);
+  });
+});
 
 describe('docs only point at API routes that exist', () => {
   it('finds the routes', () => {

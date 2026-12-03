@@ -32,7 +32,8 @@ cd contracts && ~/.foundry/bin/forge test     # Run tests
 - Buttons: `border-2 border-neutral-700 dark:border-neutral-200`
 - Path alias: `@/*` → `./src/*`
 - One source for BOOA data: `src/lib/server/booa.ts` (live identity, art, owner, agent link), served at `/api/v1/booas/{id}`. Read from it instead of adding another copy.
-- User flows and the full API map: `FLOW.md`
+- User flows and the full API map: `FLOW.md`. `npm test` fails when a route is missing from that map, or when code or a doc names a route that does not exist.
+- Removing a feature or route: in the same commit, search README, FLOW.md, `public/`, `src/app/docs`, `src/app/blog` and `src/lib/booask` for its name and fix the text.
 
 ## Structure
 ```

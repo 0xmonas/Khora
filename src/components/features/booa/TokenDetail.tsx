@@ -5,8 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useAccount, useChainId, useReadContract } from 'wagmi';
 import { mainnet, shape } from 'wagmi/chains';
-import { Download, FileCode, Image as ImageIcon, X, ArrowUpRight } from 'lucide-react';
-import { useAgentMetadata } from '@/hooks/useAgentMetadata';
+import { Download, FileCode, X, ArrowUpRight } from 'lucide-react';
 import { BOOA_V2_STORAGE_ABI, getV2Address, getV2StorageAddress } from '@/lib/contracts/booa-v2';
 import { traitsToAgent } from '@/utils/helpers/exportFormats';
 import type { BooaAgent } from '@/types/agent';
@@ -117,7 +116,6 @@ export function TokenDetail({
   const [liveTraits, setLiveTraits] = useState<OnChainTrait[] | null>(null);
   const [shapeHome, setShapeHome] = useState(false);
   const traits = isEth ? liveTraits ?? [] : storageTraits;
-  const { metadata, isLoading: metadataLoading } = useAgentMetadata(token.isOwned ? token.tokenId : null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [registryAgentId, setRegistryAgentId] = useState<bigint | null>(null);
   const [liveSvg, setLiveSvg] = useState<string | null>(null);
@@ -182,7 +180,7 @@ export function TokenDetail({
   const creature = get('Creature');
   const vibe = get('Vibe');
   const emoji = get('Emoji');
-  const agent = metadata || (traits.length > 0 ? traitsToAgent(traits) : null);
+  const agent = traits.length > 0 ? traitsToAgent(traits) : null;
   const art = liveSvg ?? token.svg;
   const src = art ? `data:image/svg+xml,${encodeURIComponent(art)}` : null;
 
@@ -254,7 +252,6 @@ export function TokenDetail({
           <TraitGroup label="Domains" items={all('Domain')} />
         </div>
 
-        {token.isOwned && metadataLoading && <div className="h-7 rounded-md bg-neutral-100 dark:bg-neutral-800 animate-pulse" />}
         {token.isOwned && agent && (
           <div className="space-y-1.5">
             <p className={LABEL} style={font}>Download</p>
@@ -267,9 +264,6 @@ export function TokenDetail({
               >
                 <Image src="/openclaw.svg" alt="" width={12} height={12} /> OpenClaw
               </button>
-              {metadata?.image && (
-                <button onClick={() => downloadFormat(metadata, art, 'png')} className={PILL} style={font}><ImageIcon className="w-3 h-3" /> PNG</button>
-              )}
               {art && (
                 <button onClick={() => downloadFormat(agent, art, 'svg')} className={PILL} style={font}><Download className="w-3 h-3" /> SVG</button>
               )}
