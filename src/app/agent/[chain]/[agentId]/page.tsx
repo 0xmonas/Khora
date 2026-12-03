@@ -7,8 +7,10 @@ import { AgentCard } from './AgentCard';
 import { Header } from '@/components/layouts/Header';
 import { Footer } from '@/components/layouts/Footer';
 import Image from 'next/image';
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getRedis } from '@/lib/server/redis';
+import { getBooaCurrent } from '@/lib/server/booa';
 
 export const revalidate = 60;
 
@@ -88,18 +90,26 @@ async function fetchBOOAAgent(chain: SupportedChain, tokenId: number): Promise<A
     const booaAddress = home.booa;
     const owner = home.owner;
 
-    let traitsHex = '0x';
-    try {
-      traitsHex = (await client.readContract({
-        address: home.storage,
-        abi: BOOA_V2_STORAGE_ABI,
-        functionName: 'getTraits',
-        args: [BigInt(tokenId)],
-      })) as string;
-    } catch { /* traits unreadable — fall back to defaults below */ }
-
     let traits: OnChainTrait[] = [];
-    if (traitsHex && traitsHex !== '0x') {
+    if (homeChainIds[0] !== shapeSepolia.id) {
+      try {
+        traits = (await getBooaCurrent(tokenId)).attributes;
+      } catch { /* fall back to the storage traits below */ }
+    }
+
+    let traitsHex = '0x';
+    if (traits.length === 0) {
+      try {
+        traitsHex = (await client.readContract({
+          address: home.storage,
+          abi: BOOA_V2_STORAGE_ABI,
+          functionName: 'getTraits',
+          args: [BigInt(tokenId)],
+        })) as string;
+      } catch { /* traits unreadable — fall back to defaults below */ }
+    }
+
+    if (traits.length === 0 && traitsHex && traitsHex !== '0x') {
       try {
         const hex = traitsHex as `0x${string}`;
         const bytes = new Uint8Array(
@@ -134,7 +144,6 @@ async function fetchBOOAAgent(chain: SupportedChain, tokenId: number): Promise<A
     let services: AgentData['services'] = [];
     let x402Support = false;
     let supportedTrust: string[] = [];
-    let personality: string[] = [];
 
     try {
       const registryKey = `agent:registry:${chainId}:${tokenId}`;
@@ -149,7 +158,6 @@ async function fetchBOOAAgent(chain: SupportedChain, tokenId: number): Promise<A
         services = (metadata.services as AgentData['services']) || [];
         x402Support = (metadata.x402Support as boolean) || false;
         supportedTrust = (metadata.supportedTrust as string[]) || [];
-        personality = (metadata.personality as string[]) || [];
       }
     } catch { /* empty */ }
 
@@ -177,7 +185,7 @@ async function fetchBOOAAgent(chain: SupportedChain, tokenId: number): Promise<A
       image,
       skills: getAll('Skill'),
       domains: getAll('Domain'),
-      personality,
+      personality: getAll('Personality'),
       services,
       x402Support,
       supportedTrust,
@@ -250,12 +258,12 @@ export default async function AgentPage({
             <p className="font-mono text-[11px] text-neutral-600 dark:text-neutral-400 leading-relaxed mt-2">
               This BOOA hasn&apos;t been registered as an ERC-8004 agent yet. Identity cards are only generated for registered or adapter-bound agents.
             </p>
-            <a
-              href="/booa/gallery"
+            <Link
+              href={`/booa/gallery/${agent.tokenId}`}
               className="mt-2 inline-flex items-center justify-center h-10 px-4 border-2 border-neutral-700 dark:border-neutral-200 font-mono text-xs hover:bg-neutral-700 hover:text-white dark:hover:bg-neutral-200 dark:hover:text-neutral-900 transition-colors"
             >
               Open in Gallery
-            </a>
+            </Link>
           </div>
         </main>
         <Footer />

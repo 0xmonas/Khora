@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Search } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { ArrowLeft, Check, Link2, Search } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
 import { mainnet } from 'wagmi/chains';
 import { GalleryThumbnail } from './GalleryThumbnail';
 import { TokenDetail } from '@/components/features/booa/TokenDetail';
-import { useGalleryTokens, selectGallery, type GalleryToken } from '@/hooks/useGalleryTokens';
+import { useGalleryTokens, selectGallery, galleryIdFromPath, type GalleryToken } from '@/hooks/useGalleryTokens';
 import { CustomScrollArea } from '@/components/ui/custom-scroll-area';
 import { ConnectPrompt } from '../ConnectPrompt';
 
@@ -25,9 +25,15 @@ function GallerySkeleton() {
   );
 }
 
+function openToken(id: bigint | null) {
+  window.history.pushState(null, '', id === null ? '/booa/gallery' : `/booa/gallery/${id}`);
+}
+
 export function Gallery() {
-  const [selectedToken, setSelectedToken] = useState<GalleryToken | null>(null);
   const router = useRouter();
+  const selectedId = galleryIdFromPath(usePathname());
+  const [copied, setCopied] = useState(false);
+  useEffect(() => setCopied(false), [selectedId]);
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<'newest' | 'oldest' | 'mine'>('newest');
   useEffect(() => {
@@ -36,6 +42,14 @@ export function Gallery() {
   const { tokens, isLoading, totalSupply, connected, ownedError } = useGalleryTokens(filter);
   const [shown, setShown] = useState(PAGE);
   useEffect(() => setShown(PAGE), [filter, searchQuery]);
+
+  const selectedToken: GalleryToken | null = selectedId === null ? null
+    : tokens.find((t) => t.tokenId === BigInt(selectedId))
+      ?? { tokenId: BigInt(selectedId), svg: null, name: `#${selectedId}`, isOwned: false };
+
+  const copyLink = () => {
+    navigator.clipboard.writeText(window.location.href).then(() => setCopied(true), () => {});
+  };
 
   const filteredTokens = useMemo(() => selectGallery(tokens, filter, searchQuery), [tokens, searchQuery, filter]);
   const visibleTokens = filteredTokens.slice(0, shown);
@@ -56,7 +70,7 @@ export function Gallery() {
       <div className="h-10 border-b border-neutral-100 dark:border-neutral-800 px-3 flex justify-between items-center">
         {selectedToken ? (
           <button
-            onClick={() => setSelectedToken(null)}
+            onClick={() => openToken(null)}
             className="flex items-center gap-1.5 hover:bg-neutral-700/5 dark:hover:bg-neutral-200/5 px-1 -ml-1 transition-colors"
           >
             <ArrowLeft className="w-4 h-4 dark:text-white" />
@@ -68,6 +82,15 @@ export function Gallery() {
           <span className="text-sm font-mono tracking-tight dark:text-white">
             collection ({hasActiveFilter ? `${filteredTokens.length}/` : ''}{totalSupply})
           </span>
+        )}
+        {selectedToken && (
+          <button
+            onClick={copyLink}
+            className="flex items-center gap-1.5 px-1 font-mono text-[11px] text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-colors"
+          >
+            {copied ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
+            {copied ? 'copied' : 'copy link'}
+          </button>
         )}
       </div>
 
@@ -123,7 +146,7 @@ export function Gallery() {
                       tokenId={token.tokenId}
                       name={token.name}
                       isOwned={token.isOwned}
-                      onClick={() => (token.isOwned ? router.push(`/studio/my-booas?token=${token.tokenId.toString()}`) : setSelectedToken(token))}
+                      onClick={() => (token.isOwned ? router.push(`/studio/my-booas?token=${token.tokenId.toString()}`) : openToken(token.tokenId))}
                     />
                   ))}
                 </div>

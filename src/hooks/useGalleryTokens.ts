@@ -15,6 +15,12 @@ export interface GalleryToken {
 
 export const booaImageUrl = (tokenId: bigint | number) => `/api/booa-image/${tokenId}`;
 
+export function galleryIdFromPath(pathname: string): number | null {
+  const m = /^\/booa\/gallery\/(0|[1-9]\d{0,3})$/.exec(pathname);
+  const id = m ? Number(m[1]) : NaN;
+  return id < MIGRATION_MAX_SUPPLY ? id : null;
+}
+
 export function buildGallery(names: string[] | null, owned: Set<string> | null, filter: GalleryFilter): GalleryToken[] {
   const all: GalleryToken[] = Array.from({ length: MIGRATION_MAX_SUPPLY }, (_, i) => ({
     tokenId: BigInt(i),

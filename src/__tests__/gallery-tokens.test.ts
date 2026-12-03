@@ -30,3 +30,19 @@ describe('gallery list', () => {
     expect(buildGallery(null, null, 'newest')[7].name).toBe('#7');
   });
 });
+
+describe('gallery share links', () => {
+  it('reads the token id from /booa/gallery/{id}', async () => {
+    const { galleryIdFromPath } = await import('@/hooks/useGalleryTokens');
+    expect(galleryIdFromPath('/booa/gallery/1496')).toBe(1496);
+    expect(galleryIdFromPath('/booa/gallery/0')).toBe(0);
+    expect(galleryIdFromPath('/booa/gallery/3332')).toBe(3332);
+  });
+
+  it('ignores the grid, out-of-range ids and anything that is not a plain number', async () => {
+    const { galleryIdFromPath } = await import('@/hooks/useGalleryTokens');
+    for (const p of ['/booa/gallery', '/booa/gallery/', '/booa/gallery/3333', '/booa/gallery/-1', '/booa/gallery/01', '/booa/gallery/1e3', '/booa/gallery/12/x', '/studio/my-booas']) {
+      expect(galleryIdFromPath(p)).toBeNull();
+    }
+  });
+});
