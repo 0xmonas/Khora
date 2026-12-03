@@ -10,22 +10,15 @@ const AUTH_PATHS = [
   '/api/auth/verify',
   '/api/auth/session',
   '/api/auth/logout',
-  '/api/waitlist/admin',
   '/api/writers-room/admin/publish',
   '/api/writers-room/admin/seed',
   '/api/writers-room/admin/reset',
   '/api/writers-room/cron/auto-publish',
 ];
 
-// Routes that work both authenticated and unauthenticated.
-// Session is read and headers injected if logged in, but 401 is NOT returned.
-const SOFT_AUTH_PATHS = [
-  '/api/waitlist',
-];
-
-// Prefix-matched soft-auth routes. Same semantics as SOFT_AUTH_PATHS but
-// any request under the prefix is treated as soft-auth (so /writers-room/*
-// reads work while letting writes still inspect x-siwe-address).
+// Prefix-matched routes that work both authenticated and unauthenticated:
+// session is read and headers injected if logged in, but 401 is NOT returned
+// (so /writers-room/* reads work while writes still inspect x-siwe-address).
 const SOFT_AUTH_PREFIXES = [
   '/api/writers-room',
 ];
@@ -158,7 +151,6 @@ export async function middleware(request: NextRequest) {
   const session = await getIronSession<SessionData>(request, response, sessionOptions);
 
   const isSoftAuth =
-    SOFT_AUTH_PATHS.some((path) => pathname === path) ||
     SOFT_AUTH_PREFIXES.some(
       (prefix) => pathname === prefix || pathname.startsWith(prefix + '/'),
     );

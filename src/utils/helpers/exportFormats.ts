@@ -19,6 +19,36 @@ export function toAgentDataURI(registration: object): string {
   return `data:application/json;base64,${utf8ToBase64(JSON.stringify(registration))}`;
 }
 
+export interface RegistrationServices {
+  services: { name: string; endpoint?: string; skills?: string[]; domains?: string[] }[];
+  x402Support: boolean;
+  supportedTrust: string[];
+}
+
+export function registrationServices(agentURI: string): RegistrationServices {
+  const strings = (v: unknown) => Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map((x) => x.slice(0, 200)) : undefined;
+  try {
+    if (!agentURI.startsWith('data:application/json;base64,')) throw new Error();
+    const bytes = Uint8Array.from(atob(agentURI.slice(agentURI.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+    const reg = JSON.parse(new TextDecoder().decode(bytes));
+    const list: unknown[] = Array.isArray(reg.services) ? reg.services : Array.isArray(reg.endpoints) ? reg.endpoints : [];
+    return {
+      services: list
+        .filter((s): s is Record<string, unknown> => !!s && typeof s === 'object' && typeof (s as { name?: unknown }).name === 'string')
+        .map((s) => ({
+          name: (s.name as string).slice(0, 100),
+          ...(typeof s.endpoint === 'string' && { endpoint: s.endpoint.slice(0, 300) }),
+          ...(strings(s.skills) && { skills: strings(s.skills) }),
+          ...(strings(s.domains) && { domains: strings(s.domains) }),
+        })),
+      x402Support: reg.x402Support === true,
+      supportedTrust: strings(reg.supportedTrust) ?? [],
+    };
+  } catch {
+    return { services: [], x402Support: false, supportedTrust: [] };
+  }
+}
+
 export interface NFTOriginInput {
   contract: string;  // CAIP-10: eip155:{chainId}:{address}
   tokenId: number;

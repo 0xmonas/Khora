@@ -1,6 +1,5 @@
 // Bearer-token admin auth shared across owner-only endpoints.
-// Mirrors the pattern in /api/waitlist/admin. The secret is set at deploy
-// time and never reaches the client.
+// The secret is set at deploy time and never reaches the client.
 
 import { NextRequest } from 'next/server';
 import { timingSafeEqual } from 'crypto';

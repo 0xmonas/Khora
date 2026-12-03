@@ -11,6 +11,8 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getRedis } from '@/lib/server/redis';
 import { getBooaCurrent } from '@/lib/server/booa';
+import { getRegistryAddress, IDENTITY_REGISTRY_ABI } from '@/lib/contracts/identity-registry';
+import { registrationServices } from '@/utils/helpers/exportFormats';
 
 export const revalidate = 60;
 
@@ -152,13 +154,6 @@ async function fetchBOOAAgent(chain: SupportedChain, tokenId: number): Promise<A
         registryAgentId = registryData.agentId;
       }
 
-      const metadataKey = `agent:metadata:${chainId}:${tokenId}`;
-      const metadata = await redis.get<Record<string, unknown>>(metadataKey);
-      if (metadata) {
-        services = (metadata.services as AgentData['services']) || [];
-        x402Support = (metadata.x402Support as boolean) || false;
-        supportedTrust = (metadata.supportedTrust as string[]) || [];
-      }
     } catch { /* empty */ }
 
     // Awaken binds through the adapter and never writes the Redis registry key, so a
@@ -170,6 +165,19 @@ async function fetchBOOAAgent(chain: SupportedChain, tokenId: number): Promise<A
         const awakening = await findAwakening(chainId, tokenId);
         if (awakening) registryAgentId = awakening.agentId;
       } catch { /* leave null — placeholder is correct if nothing is bound */ }
+    }
+
+    if (registryAgentId !== null) {
+      try {
+        const registryClient = createPublicClient({ transport: fallback(config.rpcUrls.map((url) => http(url))) });
+        const agentURI = await registryClient.readContract({
+          address: getRegistryAddress(chainId),
+          abi: IDENTITY_REGISTRY_ABI,
+          functionName: 'tokenURI',
+          args: [BigInt(registryAgentId)],
+        }) as string;
+        ({ services, x402Support, supportedTrust } = registrationServices(agentURI));
+      } catch { /* registry unreadable — card shows no services */ }
     }
 
     return {

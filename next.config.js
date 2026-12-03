@@ -23,6 +23,7 @@ const nextConfig = {
       // Keep this 301 so external links / bookmarks still resolve.
       { source: '/booa/mint', destination: '/booa/gallery', permanent: true },
       { source: '/mint', destination: '/booa/gallery', permanent: true },
+      { source: '/waitlist', destination: '/booa', permanent: true },
       { source: '/booa/about', destination: '/docs/what-is-booa', permanent: true },
       { source: '/blog/your-agent-your-rules', destination: '/blog', permanent: true },
       { source: '/blog/activate-your-agent', destination: '/blog', permanent: true },
@@ -42,12 +43,12 @@ const nextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://challenges.cloudflare.com https://va.vercel-scripts.com",
+              "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://va.vercel-scripts.com",
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob: https:",
               "font-src 'self' data:",
               "connect-src 'self' https: wss:",
-              "frame-src 'self' https://challenges.cloudflare.com https:",
+              "frame-src 'self' https:",
               "object-src 'none'",
               "base-uri 'self'",
             ].join('; '),

@@ -296,7 +296,7 @@
 
 
 ═══════════════════════════════════════════════════════════════════════
-                           API MAP (43 routes)
+                           API MAP (41 routes)
 ═══════════════════════════════════════════════════════════════════════
 
  BOOA data (single source)
@@ -357,10 +357,6 @@
    POST  /api/writers-room/admin/reset          admin
    POST  /api/writers-room/admin/seed           admin
    GET   /api/writers-room/cron/auto-publish    cron
-
- Left from earlier phases
-   GET/POST /api/waitlist           waitlist closed; /waitlist redirects to /booa
-   GET/POST /api/waitlist/admin     same
 
 
 ═══════════════════════════════════════════════════════════════════════
