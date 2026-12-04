@@ -55,10 +55,10 @@ const TOOLS: ToolCard[] = [
   {
     id: 'agent-console',
     title: 'Agent Console',
-    description: 'Chat with and manage your self-hosted Hermes agent from the browser. Your instance, your key — booa.app stores nothing.',
+    description: 'Closed while we build the next version of the Hermes template.',
     href: '/studio/agent-console',
     media: 'agent-console.svg',
-    tag: 'NEW',
+    tag: 'CLOSED',
   },
   {
     id: 'booask',

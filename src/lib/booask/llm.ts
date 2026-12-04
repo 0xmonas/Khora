@@ -64,7 +64,7 @@ Rules:
   * View / look up any BOOA agent / find agent by token ID → **Ident Cards** at booa.app/agents
   * Chat with your BOOA agent / talk to your agent → **Agent Chat** at booa.app/studio/agent-chat
   * Download agent files (SOUL.md, IDENTITY.md, ZIP, JSON) → booa.app/studio/my-booas, or API booa.app/api/v1/booas/{tokenId}
-  * Set up agent runtime / deploy on Railway / Hermes → SKILL.md booa.app/skills/SKILL.md
+  * Set up agent runtime / Hermes → SKILL.md booa.app/skills/SKILL.md
   * Pixel art generation / draw on a BOOA → **Pixel Forge** at booa.app/studio/pixel-forge
   * Generate Twitter banner from BOOAs → **Banner Builder** at booa.app/studio/banner-builder
   * Convert any image to BOOA pixel-art style → **Img2Booa** at booa.app/studio/img2boa

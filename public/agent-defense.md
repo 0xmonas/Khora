@@ -1,6 +1,6 @@
 ---
 name: agent-defense
-version: 1.0.2
+version: 1.0.3
 description: Baseline defense specification for autonomous agents with wallets and public interactions. Written for BOOA agents as the reference instance; designed to be adopted by any agent system (Moltbook, custom).
 maintained_by: BOOA (booa.app) — open for adoption by other projects
 canonical_url: https://booa.app/agent-defense.md
@@ -674,7 +674,7 @@ The operator reviews the incident log, decides whether it was a real attack, and
 
 If the agent's in-runtime channels (dashboard session, Telegram allowlist, admin credentials) are compromised, recovery is **not performed through the agent** — the compromised channel cannot be used to authenticate a fix to itself. Instead, the operator recovers through the hosting layer:
 
-1. Authenticate to the hosting provider (Railway, VPS, Docker host, wherever the runtime runs) using the provider's own authentication — orthogonal to the agent's credentials.
+1. Authenticate to the hosting provider (VPS, Docker host, wherever the runtime runs) using the provider's own authentication — orthogonal to the agent's credentials.
 2. Rotate `ADMIN_PASSWORD`, wipe the Telegram `allowed_users` list, regenerate the session secret, and restart the runtime.
 3. On restart, the agent re-reads state from disk; stale cookies and old session tokens are invalidated.
 4. If the wallet itself may be compromised (e.g., an OWS API key was exposed), the operator revokes the API key through OWS, creates a new one, and updates the runtime's `.env`.

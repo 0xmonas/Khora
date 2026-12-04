@@ -79,7 +79,7 @@
 
  Owned BOOAs:
    GET /api/fetch-nfts?address=…&chain=ethereum&contract=BOOA
-   one route for My BOOAs, My Agents, Awaken, Agent Console, Bridge,
+   one route for My BOOAs, My Agents, Awaken, Bridge,
    BOOASK and the gallery's "mine" filter
    GET /api/migration/holdings/{address} adds BOOAs still on Shape
 
@@ -179,17 +179,9 @@
 
  /studio/agent-console
 
- Web frontend for your own Hermes instance (template v1.1.0 or newer;
- setting up a new instance from booa.app needs v1.3.0 or newer).
- Needs an awakened, wallet-linked BOOA and a signed-in wallet that owns it.
-
- connect   instance URL + console key from the instance dashboard
- chat      sessions live on the instance; slash commands as in Telegram
- logs      live, secrets redacted on the instance
- data      backups (AES zip), import, cron jobs (pause, resume, run, delete)
-
- booa.app stores nothing. The console key stays in the browser. When the
- BOOA is sold, the console disconnects for the old holder.
+ Closed until the next Hermes template version: the page says so and the
+ Studio card is marked CLOSED. Running instances keep Telegram and their
+ own dashboard.
 
 
 ═══════════════════════════════════════════════════════════════════════

@@ -337,7 +337,6 @@ function MyAgentsInner() {
           {tiles.length > 0 ? `${tiles.length} BOOA · ${awakenedCount} awakened` : 'My Agents'}
         </span>
         <div className="flex items-center gap-1.5">
-          <Link href="/studio/agent-console" className={QUICK_LINK} style={font}>Console</Link>
           <Link href="/studio/agent-chat" className={QUICK_LINK} style={font}>Chat</Link>
           <Link href="/booa/gallery?filter=mine" className={QUICK_LINK} style={font}>Collection</Link>
           <button

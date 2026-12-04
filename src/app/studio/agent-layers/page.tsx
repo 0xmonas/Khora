@@ -158,7 +158,7 @@ function LayerDetail({ layerId }: { layerId: LayerId }) {
         <p className="text-xs text-muted-foreground">Where the agent comes alive. Autonomous action, memory, communication.</p>
         <div className="space-y-2">
           {[
-            { label: 'RUNTIME', value: 'OpenClaw (or any compatible runtime)', desc: 'Deployed on Railway, VPS, or local machine' },
+            { label: 'RUNTIME', value: 'OpenClaw (or any compatible runtime)', desc: 'Deployed on a VPS or your own machine' },
             { label: 'MEMORY.md', value: 'Long-term memory', desc: 'Remembers across sessions. Updates itself over time.' },
             { label: 'HEARTBEAT.md', value: 'Autonomous thinking loop', desc: 'Agent wakes up periodically and checks for tasks.' },
             { label: 'WALLET', value: 'Own wallet (OWS / MetaMask)', desc: 'Signs transactions, pays for services, receives payments.' },

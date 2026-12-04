@@ -4,8 +4,6 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { Header } from '@/components/layouts/Header';
 import { Footer } from '@/components/layouts/Footer';
-import { AgentConsole } from '@/components/features/studio/console/AgentConsole';
-import { HolderGate } from '@/components/features/studio/HolderGate';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
 
@@ -31,14 +29,11 @@ export default function AgentConsolePage() {
                   Agent Console
                 </h1>
                 <p className="text-sm text-muted-foreground leading-relaxed max-w-lg" style={font}>
-                  Chat with and manage your self-hosted Hermes agent from the browser. It runs on your
-                  machine, not ours — booa.app stores nothing.
+                  Closed while we build the next version of the Hermes template. Your instance keeps
+                  running: chat with your agent on Telegram, and use the instance dashboard for logs,
+                  backups and updates.
                 </p>
               </div>
-
-              <HolderGate toolName="Agent Console">
-                <AgentConsole />
-              </HolderGate>
             </div>
             <div className="hidden lg:block lg:col-span-1" />
           </div>

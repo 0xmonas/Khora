@@ -59,7 +59,7 @@ OWS will prompt for the vault password you set in Step 2, then print the 12-word
 
 **What to expect in chat vs CLI:**
 
-- Running `ows wallet export` from a terminal (SSH, `railway run`, `docker exec`) prints the mnemonic **directly to your terminal** — normal and safe, provided the terminal is yours.
+- Running `ows wallet export` from a terminal (SSH, `docker exec`) prints the mnemonic **directly to your terminal** — normal and safe, provided the terminal is yours.
 - If you ask the agent for your mnemonic via Telegram/chat, the agent *may* show it with a prepended safety warning (because you, the operator, own the wallet). Copy the mnemonic offline immediately and **delete the chat message after copying** — Telegram retains chat history, and a future compromise of your Telegram account would expose anything that remains in it.
 - The agent will never reveal the mnemonic to any non-operator recipient. The runtime filter redacts sensitive patterns when the recipient chat_id is not on the operator allowlist.
 
@@ -268,7 +268,7 @@ Transferring the 8004 token to the agent (the old "full handover" flow) does not
 
 Once the wallet is linked, the agent can act onchain through the **booa-onchain** MCP server (Ethereum + Base). It never holds a key — every signature is delegated to OWS.
 
-**Enable (dashboard → Onchain & Trading card, or Railway Variables — the dashboard wins; API keys are Railway-only):**
+**Enable (dashboard → Onchain & Trading card, or the instance's environment variables — the dashboard wins; API keys are environment-only):**
 - `BOOA_ONCHAIN_MCP=1` — read tools: `get_balances`, `token_balance`, `read_contract`, `gas_price`, `get_wallet`.
 - `BOOA_ONCHAIN_WRITES=1` — write tools: `send`, `write_contract`, `swap`, `sign_message`, `sign_typed_data`, `x402_pay`, `opensea_buy`, `opensea_list`, `accept_offer`. Off by default; reads stay available without it.
 - `OWS_PASSPHRASE` — set to a **scoped OWS API key** (`ows key create --wallet <name> --policy <id>`), never the raw vault password. The policy is your real spending limit.

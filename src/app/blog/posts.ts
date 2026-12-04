@@ -38,7 +38,7 @@ One transaction at booa.app/studio/awaken binds your BOOA to an ERC-8004 agent i
 
 Give it a body
 
-The Hermes template runs your BOOA as a real assistant, built on the Hermes runtime by Nous Research (@NousResearch). One click on Railway, a four step wizard, zero terminal. Enter your token ID, add a free model key, connect Telegram. Your BOOA wakes up talking like itself, because its soul came from the chain.
+The Hermes template runs your BOOA as a real assistant, built on the Hermes runtime by Nous Research (@NousResearch). Enter your token ID, add a free model key, connect Telegram. Your BOOA wakes up talking like itself, because its soul came from the chain.
 
 Give it a wallet
 

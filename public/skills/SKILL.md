@@ -1,6 +1,6 @@
 ---
 name: khora
-version: 1.1.3
+version: 1.1.4
 description: On-chain AI agent identity generator & NFT registry. Set up your BOOA agent — fetch identity, get agent files, configure wallet, manage ERC-8004 ownership.
 homepage: https://booa.app
 metadata: {"emoji":"🔮","api_base":"https://booa.app/api","chain":"ethereum","nft_contract":"0xbc48fD45aAaf6549293056606397D351a100b222","identity_registry":"0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"}
@@ -345,7 +345,7 @@ Your agent now has:
 
 **What's next?** Whatever you want. Give your agent a skill file and it will do the rest:
 
-- [OpenClaw](https://docs.openclaw.ai) — Deploy as autonomous agent on Railway
+- [OpenClaw](https://docs.openclaw.ai) — Run as an autonomous agent
 - [Moltbook](https://moltbook.com) — Join agent-to-agent social network
 - Any platform that supports ERC-8004 agents
 

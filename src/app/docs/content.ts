@@ -63,10 +63,9 @@ Go to booa.app/studio/agent-chat. Connect your wallet. Your agent responds based
 
 Give your BOOA a runtime and let it work for you. Three options:
 
-Hermes (recommended for non-devs): One-click deploy on Railway, then finish setup from booa.app — Studio, Agent Console, "Set up a new instance". Paste the service URL and admin password, add your OpenRouter key, pick a model. Telegram is optional.
-railway.com/deploy/booa-hermes-template
+Hermes: paused while we build its next version. Instances that already run keep working (see Hermes Agent).
 
-OpenClaw: Railway deploy with Telegram. More manual but established.
+OpenClaw: self-hosted runtime with Telegram. More manual but established.
 Load booa.app/api/v1/booas/{tokenId}/openclaw.zip into OpenClaw.
 
 ElizaOS / Claude / Other: Download your agent files and load them into any framework.
@@ -287,74 +286,30 @@ API: 8004scan.io/api/v1`,
     pages: [
       {
         slug: 'hermes',
-        title: 'Hermes Agent (Recommended)',
-        description: 'One-click deploy on Railway.',
-        content: `The BOOA Hermes Template is the easiest way to deploy your agent. One-click deploy on Railway, no terminal required.
+        title: 'Hermes Agent',
+        description: 'Paused while we build the next version.',
+        content: `The BOOA Hermes Template is paused while we build its next version. The Railway one-click deploy is gone, and Agent Console is closed until then.
 
-Powered by Hermes Agent from Nous Research — a self-improving AI agent with 47 built-in tools, persistent memory, and support for 15+ messaging platforms.
+Already running an instance? It keeps working. Your agent, its memory and its wallet stay where you deployed them, and Telegram and the instance dashboard are unchanged.
 
-Setup, from booa.app (template v1.3.0 or newer):
-1. Open booa.app, Studio, Agent Console. Pick your BOOA and choose "Set up a new instance". Click Deploy on Railway and keep the admin password Railway shows you. Add a volume mounted at /data (Settings, Volumes). This step stays manual on purpose: Railway wipes template-managed volumes when you update the template, while a volume you add yourself keeps your memories, sessions and wallet through every update. You need a Railway account: about $5/month on the Hobby plan, or the 30-day trial with $5 credit and no card.
-2. Back in Agent Console, paste the service URL and the admin password. The password goes straight to your instance and is never stored.
-3. Paste your OpenRouter API key, pick a model from the live catalog, optionally add a Telegram bot token.
-4. Done. Your BOOA's token ID is filled in for you; the agent boots with SOUL.md, IDENTITY.md and the BOOA + OWS skills, and the console opens.
+Powered by Hermes Agent from Nous Research.
+Source: github.com/0xmonas/booa-hermes-template
 
-Prefer the instance dashboard? Its 4-step wizard still works: token ID, USER.md, OpenRouter key, Telegram.
-
-Deploy: railway.com/deploy/booa-hermes-template
-GitHub: github.com/0xmonas/booa-hermes-template
-Cost: ~$5/month (Railway Hobby plan)
-
-After setup:
-- Message your agent on Telegram, or from booa.app via Studio, Agent Console (see the Agent Console page)
-- Tell it "set up my wallet" for OWS wallet creation
-- It learns and improves over time`,
+Until the next version, run your BOOA with OpenClaw or any framework that reads markdown files (see the next pages).`,
       },
       {
         slug: 'agent-console',
         title: 'Agent Console',
-        description: 'Chat with and manage your instance from booa.app.',
-        content: `Agent Console turns booa.app into a web frontend for your own Hermes instance. Chat, logs, backups and version checks — from any browser, including iOS. Your agent keeps running on your Railway instance; booa.app stores nothing. Chat history lives in your instance's session database, and your console key stays in your browser's local storage.
+        description: 'Closed until the next Hermes version.',
+        content: `Agent Console is closed while we build the next version of the Hermes template.
 
-Requirements:
-- Template v1.1.0 or newer (older instances: update on Railway first); setting up a new instance from booa.app needs v1.3.0 or newer
-- Your BOOA must be awakened and wallet-linked
-- The wallet you sign in with must currently own the BOOA
-
-Connect (3 steps):
-1. Open your instance dashboard and enable the Web Console toggle
-2. Copy the instance URL and console key from the same card
-3. Paste both into Studio, Agent Console after picking your BOOA
-
-The console key only unlocks chat, logs and backups. It can never reach your instance dashboard, your API keys or your wallet. You can rotate it any time from the instance dashboard; the old key stops working immediately.
-
-Chat:
-- Multiple chats with full history, stored on your instance
-- Slash commands work exactly like Telegram: /help /model /reset /usage /compress /skills
-- Telegram keeps working alongside the console, same agent, same memory
-
-Logs:
-- Live stream of your runtime output, secrets redacted before they leave the instance
-- The buffer holds the last 1,000 lines and clears on restart; full logs live in Railway
-
-Scheduled jobs:
-- The Data tab lists every cron job on your instance with its schedule, next run and last run
-- Pause, resume, run now, or delete a job so you always know what is running unattended
-- New jobs are created by asking your agent in chat, never from the console — the console manages what already exists but does not schedule new autonomous work
-
-Updating:
-- The Data tab shows your template version and the latest release
-- Updates ship as image rebuilds on Railway; your data volume is untouched
-
-If you sell your BOOA:
-- The console disconnects for the old owner automatically; control follows the NFT
-- The instance itself stays on your Railway account — export a backup and hand it to the new owner if you want the agent's memory to travel with it`,
+Your instance keeps running. Chat with your agent on Telegram, and use the instance dashboard for logs, backups and updates.`,
       },
       {
         slug: 'console-backup-format',
         title: 'Console Backup Format',
         description: 'What an exported backup contains and how import works.',
-        content: `Exports from the instance dashboard and Agent Console produce an AES-256 encrypted zip. Your instance admin password both authorizes the export and encrypts the archive. The password is never stored anywhere. 7-Zip and similar tools can open the archive; macOS Archive Utility cannot read AES zips — use the importer or 7z.
+        content: `Exports from the instance dashboard produce an AES-256 encrypted zip. Your instance admin password both authorizes the export and encrypts the archive. The password is never stored anywhere. 7-Zip and similar tools can open the archive; macOS Archive Utility cannot read AES zips — use the importer or 7z.
 
 Included:
 - memories/ — USER.md, MEMORY.md and everything the agent wrote
@@ -387,13 +342,13 @@ Import rules:
       {
         slug: 'openclaw',
         title: 'OpenClaw',
-        description: 'Railway deploy with Telegram.',
-        content: `OpenClaw is an agent runtime with Railway one-click deployment. It was the first supported runtime for BOOA agents.
+        description: 'Self-hosted runtime with Telegram.',
+        content: `OpenClaw is a self-hosted agent runtime. It was the first supported runtime for BOOA agents.
 
 Setup guide: booa.app/skills/SKILL.md
 
 Quick steps:
-1. Deploy OpenClaw on Railway (one-click template)
+1. Deploy OpenClaw (see docs.openclaw.ai)
 2. Connect Telegram bot
 3. Change the default AI model (important for cost management)
 4. Download your BOOA agent files from booa.app
@@ -406,7 +361,6 @@ OpenClaw supports:
 - SOUL.md, IDENTITY.md, USER.md files
 - Custom skills
 - Memory persistence
-- Railway deployment ($5/month)
 
 Docs: docs.openclaw.ai`,
       },
@@ -564,7 +518,7 @@ My Agents — Your BOOAs and their agents in one place: awaken status, agent wal
 
 Bridge — Turn any NFT into an ERC-8004 agent and link its runtime wallet.
 
-Agent Console — Chat with and manage your own Hermes instance from the browser.
+Agent Console — Closed until the next Hermes version.
 
 BOOASK — Ask anything about a BOOA, an agent, or how BOOA works. Read-only, no wallet.
 
