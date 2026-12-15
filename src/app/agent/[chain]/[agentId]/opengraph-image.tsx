@@ -1,15 +1,12 @@
 import { ImageResponse } from 'next/og';
 import { CHAIN_CONFIG } from '@/types/agent';
 import type { SupportedChain } from '@/types/agent';
-import { getV2Address, getV2StorageAddress, BOOA_V2_ABI, BOOA_V2_STORAGE_ABI } from '@/lib/contracts/booa-v2';
-import { calculateAgentScores, type AgentScoreInput } from '@/utils/agent-score';
-import { isTokenId, readArt } from '@/lib/server/booa';
+import { fetchBOOAAgent, identCardScores } from '@/lib/server/ident-card';
+import { isTokenId } from '@/lib/server/booa';
 
 export const revalidate = 300;
 export const contentType = 'image/png';
 export const size = { width: 600, height: 400 };
-
-interface OnChainTrait { trait_type: string; value: string }
 
 export default async function OGImage({
   params,
@@ -37,78 +34,24 @@ export default async function OGImage({
   let creature = '';
   let vibe = '';
   let emoji = '';
-  let rank = 'D';
+  let rank: string | null = null;
   let overall = 0;
   let skills: string[] = [];
   let imageUrl = '';
   const chainName = CHAIN_CONFIG[chain as SupportedChain].name;
 
   try {
-    let traits: OnChainTrait[] = [];
-    if (chain === 'ethereum') {
-      const art = await readArt(parsedId, 'live');
-      traits = art.attributes;
-      imageUrl = `data:image/svg+xml;base64,${Buffer.from(art.svg).toString('base64')}`;
-    } else {
-      const { createPublicClient, http, fallback } = await import('viem');
-      const config = CHAIN_CONFIG[chain as SupportedChain];
-      const chainId = config.chainId;
-      const booaAddress = getV2Address(chainId);
-      const storageAddress = getV2StorageAddress(chainId);
-
-      const client = createPublicClient({
-        transport: fallback(config.rpcUrls.map((url) => http(url))),
-      });
-
-      // Fetch traits and tokenURI in parallel
-      const [traitsHex, tokenURI] = await Promise.all([
-        client.readContract({
-          address: storageAddress,
-          abi: BOOA_V2_STORAGE_ABI,
-          functionName: 'getTraits',
-          args: [BigInt(parsedId)],
-        }) as Promise<string>,
-        client.readContract({
-          address: booaAddress,
-          abi: BOOA_V2_ABI,
-          functionName: 'tokenURI',
-          args: [BigInt(parsedId)],
-        }) as Promise<string>,
-      ]);
-
-      // Parse traits
-      if (traitsHex && traitsHex !== '0x') {
-        const hex = traitsHex as `0x${string}`;
-        const bytes = new Uint8Array(
-          hex.slice(2).match(/.{1,2}/g)!.map(b => parseInt(b, 16))
-        );
-        traits = JSON.parse(new TextDecoder().decode(bytes));
-      }
-
-      if (tokenURI?.startsWith('data:')) {
-        const json = JSON.parse(Buffer.from(tokenURI.split(',')[1], 'base64').toString('utf-8'));
-        imageUrl = json.image || '';
+    const agent = await fetchBOOAAgent(chain as SupportedChain, parsedId);
+    if (agent) {
+      ({ name, creature, vibe, emoji } = agent);
+      skills = agent.skills.slice(0, 4);
+      imageUrl = agent.image;
+      const scored = await identCardScores(agent);
+      if (scored) {
+        rank = scored.scores.rank;
+        overall = scored.scores.overall;
       }
     }
-
-    const get = (type: string) => traits.find(t => t.trait_type === type)?.value || '';
-    const getAll = (type: string) => traits.filter(t => t.trait_type === type).map(t => t.value);
-
-    name = get('Name') || name;
-    creature = get('Creature');
-    vibe = get('Vibe');
-    emoji = get('Emoji');
-    skills = getAll('Skill').slice(0, 4);
-
-    const scoreInput: AgentScoreInput = {
-      name, description: get('Description') || null,
-      skills: getAll('Skill'), domains: getAll('Domain'),
-      services: [], x402Support: false, supportedTrust: [],
-      chainCount: 0, hasImage: !!imageUrl, personality: [], boundaries: [],
-    };
-    const scores = calculateAgentScores(scoreInput);
-    rank = scores.rank;
-    overall = scores.overall;
   } catch {
     // fallback to defaults
   }
@@ -146,16 +89,20 @@ export default async function OGImage({
             <span style={{ fontSize: 22, fontWeight: 'bold' }}>
               {emoji && `${emoji} `}{name}
             </span>
-            <div style={{ display: 'flex', width: 36, height: 36, border: `2px solid ${rankColors[rank] || '#a3a3a3'}`, alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 'bold', color: rankColors[rank] || '#a3a3a3' }}>
-              {rank}
-            </div>
+            {rank && (
+              <div style={{ display: 'flex', width: 36, height: 36, border: `2px solid ${rankColors[rank] || '#a3a3a3'}`, alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 'bold', color: rankColors[rank] || '#a3a3a3' }}>
+                {rank}
+              </div>
+            )}
           </div>
           <span style={{ fontSize: 11, color: '#737373', textTransform: 'uppercase', letterSpacing: 2 }}>
             {creature}{vibe ? ` · ${vibe}` : ''} · BOOA #{agentId} · {chainName}
           </span>
-          <span style={{ fontSize: 12, color: '#525252', marginTop: 8 }}>
-            Score {overall}/100
-          </span>
+          {rank && (
+            <span style={{ fontSize: 12, color: '#525252', marginTop: 8 }}>
+              Score {overall}/100
+            </span>
+          )}
         </div>
 
         {/* Skills */}
