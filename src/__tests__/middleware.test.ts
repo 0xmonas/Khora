@@ -221,7 +221,8 @@ describe('Middleware', () => {
     const { middleware } = await import('@/middleware');
     for (const path of ['/booa/gallery/abc', '/booa/gallery/3333', '/booa/gallery/0457', '/agent/ethereum/99999', '/agent/foo/1', '/agent/ethereum/1.5']) {
       const res = await middleware(makeRequest(path));
-      expect(res.headers.get('x-middleware-rewrite'), path).toMatch(/\/404$/);
+      expect(res.headers.get('x-middleware-rewrite'), path).toMatch(/\/__booa-not-found$/);
+      expect(res.status, path).toBe(404);
     }
   });
 

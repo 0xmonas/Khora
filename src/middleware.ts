@@ -68,7 +68,7 @@ export async function middleware(request: NextRequest) {
 
   const page = booaPageExists(pathname);
   if (page !== null) {
-    return page ? NextResponse.next() : NextResponse.rewrite(new URL('/404', request.url));
+    return page ? NextResponse.next() : NextResponse.rewrite(new URL('/__booa-not-found', request.url), { status: 404 });
   }
 
   // Strip any x-siwe-* headers the client may have forged. We re-set
