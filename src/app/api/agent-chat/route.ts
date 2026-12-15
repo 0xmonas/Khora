@@ -351,8 +351,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Fetch agent metadata — try Redis first, fallback to on-chain tokenURI
-    const metadataKey = `agent:metadata:${chainId}:${tokenId}`;
     let agentData: Record<string, unknown> | null = null;
     if (chainId === 1) {
       try {
@@ -361,12 +359,9 @@ export async function POST(request: NextRequest) {
       } catch {
         return NextResponse.json({ error: 'Could not load agent data' }, { status: 404 });
       }
-    } else {
-      agentData = await redis.get<Record<string, unknown>>(metadataKey);
     }
 
     if (!agentData) {
-      // Fallback: parse traits from on-chain tokenURI
       try {
         const TOKEN_URI_ABI = [
           { inputs: [{ name: 'tokenId', type: 'uint256' }], name: 'tokenURI', outputs: [{ name: '', type: 'string' }], stateMutability: 'view', type: 'function' },

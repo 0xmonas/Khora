@@ -4,7 +4,11 @@ import { NextRequest } from 'next/server';
 const WALLET = '0x0000000000000000000000000000000000000001';
 
 vi.mock('@/lib/server/redis', () => ({
-  getRedis: () => ({ get: vi.fn(async () => null), incr: vi.fn(async () => 1), expire: vi.fn(async () => 1) }),
+  getRedis: () => ({
+    get: vi.fn(async (key: string) => (key.startsWith('agent:metadata:') ? { name: 'Ink-Sync', personality: ['Stale-copy'] } : null)),
+    incr: vi.fn(async () => 1),
+    expire: vi.fn(async () => 1),
+  }),
 }));
 vi.mock('@/lib/ratelimit', () => ({ checkChatQuota: vi.fn(async () => ({ allowed: true, remaining: 9 })) }));
 vi.mock('@/lib/server/awakened', () => ({ findAwakening: vi.fn(async () => null) }));
@@ -45,5 +49,19 @@ describe('POST /api/agent-chat', () => {
     const sent = JSON.stringify(generateContent.mock.calls);
     expect(sent).toContain('Dry-witted');
     expect(sent).not.toContain('Methodical');
+  });
+
+  it('reads a BOOA still on Shape from the Shape contract', async () => {
+    generateContent.mockClear();
+    const { POST } = await import('@/app/api/agent-chat/route');
+    const res = await POST(new NextRequest('https://booa.app/api/agent-chat', {
+      method: 'POST',
+      headers: { 'x-siwe-address': WALLET, 'content-type': 'application/json' },
+      body: JSON.stringify({ tokenId: 1496, chainId: 360, message: 'who are you?', history: [] }),
+    }));
+    expect(res.status).toBe(200);
+    const sent = JSON.stringify(generateContent.mock.calls);
+    expect(sent).toContain('Methodical');
+    expect(sent).not.toContain('Stale-copy');
   });
 });
