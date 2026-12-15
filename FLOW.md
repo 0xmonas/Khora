@@ -233,6 +233,12 @@
                                AI
 ═══════════════════════════════════════════════════════════════════════
 
+ Budget        every site-key Gemini call goes through generate() in
+               src/lib/server/gemini.ts: $10/day, $20/week, $50/month
+               (UTC; Redis ai:spend:{d,w,m}:*), worst case reserved
+               before the call and settled to the real cost after; over a
+               cap the tool answers 503 and points to the user's own key
+
  Agent Chat    /studio/agent-chat → POST /api/agent-chat
                signed in + owns the BOOA; Gemini (GEMINI_CHAT_MODEL,
                default gemini-3.5-flash-lite); 10 messages/day/wallet,

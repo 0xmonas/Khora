@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { GoogleGenAI } from '@google/genai';
+import { generate, AiBudgetExceeded } from '@/lib/server/gemini';
 import { checkChatQuota } from '@/lib/ratelimit';
 import { getRedis } from '@/lib/server/redis';
 import { normalizeGeminiKey } from '@/lib/server/byok';
@@ -25,16 +25,6 @@ async function checkAndConsumeChatGlobalCap(): Promise<{ ok: boolean; used: numb
   if (used === 1) await redis.expire(key, CHAT_DAILY_TTL);
   const limit = getChatGlobalDailyMax();
   return { ok: used <= limit, used, limit };
-}
-
-// Gemini singleton
-let _ai: InstanceType<typeof GoogleGenAI> | null = null;
-function getAI(): InstanceType<typeof GoogleGenAI> {
-  if (!_ai) {
-    if (!process.env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY not configured');
-    _ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-  }
-  return _ai;
 }
 
 const redis = getRedis();
@@ -439,8 +429,7 @@ export async function POST(request: NextRequest) {
     ];
 
     // Call Gemini — use user's own key if quota exceeded
-    const ai = usingOwnKey ? new GoogleGenAI({ apiKey: userApiKey! }) : getAI();
-    const response = await ai.models.generateContent({
+    const response = await generate({
       model: MODEL,
       contents,
       config: {
@@ -448,7 +437,7 @@ export async function POST(request: NextRequest) {
         temperature: 0.8,
         maxOutputTokens: 512,
       },
-    });
+    }, usingOwnKey ? userApiKey! : undefined);
 
     const reply = response.text?.trim() || '';
     if (!reply) {
@@ -461,6 +450,9 @@ export async function POST(request: NextRequest) {
       usingOwnKey,
     });
   } catch (error) {
+    if (error instanceof AiBudgetExceeded) {
+      return NextResponse.json({ error: `The site's AI budget for this ${error.period} is used up. Add your own Gemini API key to continue, or try again later.`, remaining: 0, quotaExceeded: true, quotaScope: 'global' }, { status: 503 });
+    }
     console.error('agent-chat error:', error instanceof Error ? error.message : error);
     return NextResponse.json({ error: 'Chat service temporarily unavailable' }, { status: 500 });
   }

@@ -38,6 +38,7 @@ export type ErrorKind =
   | 'quota_global'
   | 'gemini_quota'
   | 'gemini_invalid_key'
+  | 'ai_budget'
   | 'unknown';
 
 export interface RequestMetrics {

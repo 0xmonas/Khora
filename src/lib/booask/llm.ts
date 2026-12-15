@@ -1,19 +1,10 @@
-import { GoogleGenAI, Type } from '@google/genai';
+import { Type } from '@google/genai';
+import { generate } from '@/lib/server/gemini';
 import type { BooaskMessage, ToolDef, ToolExecutor } from './types';
 
 const MODEL = process.env.GEMINI_CHAT_MODEL || 'gemini-3.5-flash-lite';
 const MAX_TOOL_ITERATIONS = 6;
 const MAX_TOOL_CALLS = 8;
-
-let _ai: InstanceType<typeof GoogleGenAI> | null = null;
-function getAI(apiKey?: string): InstanceType<typeof GoogleGenAI> {
-  if (apiKey) return new GoogleGenAI({ apiKey });
-  if (!_ai) {
-    if (!process.env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY not configured');
-    _ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-  }
-  return _ai;
-}
 
 const SYSTEM_PROMPT = `You are BOOASK, the BOOA ecosystem oracle. You answer questions about the BOOA collection (3,333 on-chain AI agent identities on Ethereum), individual BOOAs, ERC-8004 agent registrations, and how to use BOOA's tools.
 
@@ -169,7 +160,6 @@ export async function runBooask(opts: {
   executors: Record<string, ToolExecutor>;
   userApiKey?: string;
 }): Promise<RunBooaskResult> {
-  const ai = getAI(opts.userApiKey);
   const contents: GeminiContent[] = [];
 
   for (const m of opts.history.slice(-12)) {
@@ -184,7 +174,7 @@ export async function runBooask(opts: {
   let executed = 0;
 
   for (let iter = 0; iter < MAX_TOOL_ITERATIONS; iter++) {
-    const response = await ai.models.generateContent({
+    const response = await generate({
       model: MODEL,
       contents,
       config: {
@@ -193,7 +183,7 @@ export async function runBooask(opts: {
         temperature: 0.3,
         maxOutputTokens: 1024,
       },
-    });
+    }, opts.userApiKey);
 
     // Accumulate token usage across all iterations (Gemini reports per-call)
     const usage = (response as { usageMetadata?: GeminiUsageMetadata }).usageMetadata;

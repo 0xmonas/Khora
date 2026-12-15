@@ -5,6 +5,7 @@ vi.mock('@google/genai', () => ({
   GoogleGenAI: class { models = { generateContent }; },
   Type: { STRING: 'STRING', INTEGER: 'INTEGER', NUMBER: 'NUMBER', BOOLEAN: 'BOOLEAN', OBJECT: 'OBJECT', ARRAY: 'ARRAY' },
 }));
+vi.mock('@/lib/server/gemini', () => ({ generate: (p: unknown) => generateContent(p), AiBudgetExceeded: class extends Error {} }));
 
 describe('runBooask', () => {
   it('stops running tools once a question has used its tool budget', async () => {

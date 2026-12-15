@@ -14,6 +14,7 @@ import { recordBooaskRequest } from '@/lib/booask/metrics';
 import type { ErrorKind } from '@/lib/booask/metrics';
 import { getIP } from '@/lib/ratelimit';
 import { normalizeGeminiKey } from '@/lib/server/byok';
+import { AiBudgetExceeded } from '@/lib/server/gemini';
 import type { BooaskMessage } from '@/lib/booask/types';
 
 export const maxDuration = 30;
@@ -174,7 +175,9 @@ export async function POST(request: NextRequest) {
     }
     const msg = e instanceof Error ? e.message.toLowerCase() : '';
     let errorKind: ErrorKind = 'unknown';
-    if (msg.includes('quota') || msg.includes('resource_exhausted') || msg.includes('429')) {
+    if (e instanceof AiBudgetExceeded) {
+      errorKind = 'ai_budget';
+    } else if (msg.includes('quota') || msg.includes('resource_exhausted') || msg.includes('429')) {
       errorKind = 'gemini_quota';
     } else if (msg.includes('api key not valid') || msg.includes('api_key_invalid')) {
       errorKind = 'gemini_invalid_key';
@@ -187,6 +190,9 @@ export async function POST(request: NextRequest) {
       usingOwnKey,
       errorKind,
     });
+    if (e instanceof AiBudgetExceeded) {
+      return NextResponse.json({ error: `The site's AI budget for this ${e.period} is used up. Add your own Gemini API key to continue, or try again later.`, quotaExceeded: true, quotaScope: 'global' }, { status: 503 });
+    }
     if (errorKind === 'gemini_quota') {
       return NextResponse.json(
         { error: 'BOOASK is at capacity, try again in a moment.' },

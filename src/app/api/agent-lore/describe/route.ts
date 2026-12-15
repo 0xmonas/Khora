@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { GoogleGenAI } from '@google/genai';
+import { generate, AiBudgetExceeded } from '@/lib/server/gemini';
 import { checkLoreQuota } from '@/lib/ratelimit';
 import { getRedis } from '@/lib/server/redis';
 import { readWikiContext, type WikiContext } from '@/lib/server/wiki';
@@ -40,14 +40,6 @@ async function checkAndConsumeLoreGlobalCap(): Promise<{ ok: boolean; used: numb
   return { ok: used <= limit, used, limit };
 }
 
-let _ai: GoogleGenAI | null = null;
-function getAI() {
-  if (!_ai) {
-    if (!process.env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY not configured');
-    _ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-  }
-  return _ai;
-}
 
 interface Trait { trait_type: string; value: string }
 
@@ -333,10 +325,9 @@ export async function POST(request: NextRequest) {
 
   const previousLines = sanitizePreviousLines(body.previousLines);
   const wiki = await readWikiContext(tokenId);
-  const ai = usingOwnKey ? new GoogleGenAI({ apiKey: userApiKey! }) : getAI();
 
   const askModel = async (retryNote?: string) => {
-    const response = await ai.models.generateContent({
+    const response = await generate({
       model: MODEL,
       contents: buildLorePrompt(tokenId, traits, previousLines, retryNote, wiki),
       config: {
@@ -344,7 +335,7 @@ export async function POST(request: NextRequest) {
         temperature: 1.0,
         topP: 0.95,
       },
-    });
+    }, usingOwnKey ? userApiKey! : undefined);
     const value = response.text?.trim() || '';
     return value.length > MAX_RESPONSE_CHARS ? value.slice(0, MAX_RESPONSE_CHARS) : value;
   };
@@ -369,6 +360,9 @@ export async function POST(request: NextRequest) {
       usingOwnKey,
     });
   } catch (err) {
+    if (err instanceof AiBudgetExceeded) {
+      return NextResponse.json({ error: `The site's AI budget for this ${err.period} is used up. Add your own Gemini API key to continue, or try again later.`, remaining: 0, quotaExceeded: true, quotaScope: 'global' }, { status: 503 });
+    }
     const msg = err instanceof Error ? err.message : 'Lore generation failed.';
     const isQuota = /quota|rate|429/i.test(msg);
     return NextResponse.json(

@@ -35,6 +35,7 @@ vi.mock('@/lib/server/booa', () => ({
 
 const generateContent = vi.fn(async (_req: unknown) => ({ text: 'hi' }));
 vi.mock('@google/genai', () => ({ GoogleGenAI: class { models = { generateContent }; } }));
+vi.mock('@/lib/server/gemini', () => ({ generate: (p: unknown) => generateContent(p), AiBudgetExceeded: class extends Error {} }));
 
 describe('POST /api/agent-chat', () => {
   it('speaks with the identity the holder set on chain', async () => {

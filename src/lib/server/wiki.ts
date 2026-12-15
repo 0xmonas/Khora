@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { createPublicClient, http, parseAbiItem } from 'viem';
 import { mainnet, shape } from 'viem/chains';
 import { getRedis } from '@/lib/server/redis';
-import { getAI } from '@/lib/server/gemini';
+import { generate } from '@/lib/server/gemini';
 import { findAwakening } from '@/lib/server/awakened';
 import { getBooaCurrent } from '@/lib/server/booa';
 import { BOOA_V2_ABI, getV2Address } from '@/lib/contracts/booa-v2';
@@ -479,8 +479,7 @@ async function generateEntry(
     'Return only the entry text.',
   ].join('\n');
   try {
-    const ai = getAI();
-    const response = await ai.models.generateContent({
+    const response = await generate({
       model: MODEL,
       contents: prompt,
       config: { maxOutputTokens: 2000, temperature: 0.8, topP: 0.95 },

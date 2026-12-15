@@ -267,3 +267,15 @@ describe('POST /api/booask — LLM error handling', () => {
     expect(data.error).not.toContain('something secret');
   });
 });
+
+describe('POST /api/booask — AI budget', () => {
+  it('tells the user which budget period is used up', async () => {
+    const { AiBudgetExceeded } = await import('@/lib/server/gemini');
+    runBooaskMock.mockRejectedValue(new AiBudgetExceeded('week'));
+    const res = await callRoute({ message: 'What is BOOA?' });
+    expect(res.status).toBe(503);
+    const data = await res.json();
+    expect(data.error).toMatch(/AI budget for this week is used up/);
+    expect(data.quotaExceeded).toBe(true);
+  });
+});
