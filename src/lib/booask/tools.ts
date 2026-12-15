@@ -74,7 +74,7 @@ async function buildSearchIndex(): Promise<SearchEntry[]> {
   });
   items.push({
     source: 'terms',
-    title: 'Terms of Service',
+    title: 'Terms of Use',
     url: '/terms',
     text: TERMS_TEXT,
   });
@@ -219,7 +219,7 @@ export function buildTools(request: NextRequest): { defs: ToolDef[]; executors: 
     {
       name: 'searchBooaDocs',
       description:
-        'Full-text search over BOOA public knowledge base: docs (collection info, ERC-8004, studio tools, agent setup, bridge, security), blog posts (long-form guides, announcements, tutorials), SKILL.md (agent setup manifest with API endpoints), Agent Defense Specification (threat model + invariants for autonomous agents), Privacy Policy (what data we collect, retention, third-party services), and Terms of Service (eligibility, NFT ownership, liability). Use for "how do I", "what is", "explain", "what data do you collect", "what are the terms", or any user-facing legal/privacy questions.',
+        'Full-text search over BOOA public knowledge base: docs (collection info, ERC-8004, studio tools, agent setup, bridge, security), blog posts (long-form guides, announcements, tutorials), SKILL.md (agent setup manifest with API endpoints), Agent Defense Specification (threat model + invariants for autonomous agents), Privacy Policy (what data we collect, retention, third-party services), and Terms of Use (eligibility, on-chain actions, liability). Use for "how do I", "what is", "explain", "what data do you collect", "what are the terms", or any user-facing legal/privacy questions.',
       parameters: {
         type: 'object',
         properties: {

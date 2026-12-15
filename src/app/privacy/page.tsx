@@ -22,7 +22,7 @@ export default function PrivacyPolicyPage() {
               Privacy Policy
             </h1>
             <p className="text-[10px] text-muted-foreground/60" style={font}>
-              Last updated: August 15, 2026
+              Last updated: December 15, 2026
             </p>
           </div>
 
@@ -39,7 +39,7 @@ export default function PrivacyPolicyPage() {
               <div>
                 <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Blockchain Data</h3>
                 <p>
-                  When you connect your wallet, we access your public wallet address. This information is publicly available on the blockchain and is necessary to provide our services (minting, ownership verification, agent chat).
+                  When you connect your wallet, we access your public wallet address. This information is publicly available on the blockchain and is necessary to provide our services (ownership verification, holder tools, agent chat).
                 </p>
               </div>
               <div>
@@ -51,13 +51,19 @@ export default function PrivacyPolicyPage() {
               <div>
                 <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Rate Limiting Data</h3>
                 <p>
-                  We store per-wallet usage counters (daily generation quota, chat quota, injection attempt counts) in Upstash Redis with automatic TTL expiration (24 hours for quotas, 1 hour for security locks). IP addresses are used for rate limiting only and are not permanently stored.
+                  We store usage counters per wallet or IP address (daily AI tool and chat quotas, injection attempt counts) in Upstash Redis with automatic TTL expiration (24 hours for quotas, 1 hour for security locks). IP addresses are used for rate limiting and are not stored as such. BOOASK also keeps daily usage totals for 90 days, including a count of unique visitors that is kept in a form that cannot be turned back into IP addresses.
                 </p>
               </div>
               <div>
                 <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Agent Metadata</h3>
                 <p>
-                  Generated agent data (name, traits, personality) is cached in Redis for performance. This data is also stored immutably on-chain — the Redis cache is a performance optimization only.
+                  Agent data (name, traits, personality) is cached in Redis for performance. This data is also stored on-chain — the Redis cache is a performance optimization only.
+                </p>
+              </div>
+              <div>
+                <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Writers Room</h3>
+                <p>
+                  If you take part in Writers Room, we store your wallet address together with the X (Twitter) handle you link to it, the entries you submit (including earlier versions when you edit one), the entries you like, and leaderboard totals. Entries, with their author&apos;s X handle, and leaderboards are shown publicly on booa.app.
                 </p>
               </div>
               <div>
@@ -73,7 +79,7 @@ export default function PrivacyPolicyPage() {
               <ul className="space-y-1.5 list-disc list-inside">
                 <li>Private keys or seed phrases — never, under any circumstance</li>
                 <li>Chat history — stored only in your browser (localStorage), never on our servers</li>
-                <li>User-provided Gemini API keys — sent via HTTPS header per-request only, never stored, logged, or cached</li>
+                <li>Your own AI API keys — sent with each request only, never stored, logged, or cached on our servers</li>
                 <li>Email addresses, phone numbers, or real names</li>
                 <li>Location data beyond what IP-based rate limiting infers</li>
               </ul>
@@ -83,11 +89,10 @@ export default function PrivacyPolicyPage() {
             <Section title="How We Use Your Information">
               <ul className="space-y-1.5 list-disc list-inside">
                 <li>To verify NFT ownership for agent chat and holder features</li>
-                <li>To enforce rate limits and prevent abuse (generation quotas, chat quotas)</li>
+                <li>To enforce rate limits and prevent abuse (AI tool and chat quotas)</li>
                 <li>To detect and block prompt injection attacks</li>
                 <li>To cache agent metadata for faster page loads</li>
-                <li>To process waitlist registrations (wallet address + Twitter handle)</li>
-                <li>To verify Merkle proofs for allowlist minting</li>
+                <li>To run Writers Room (entries, likes, linked X handles and leaderboards)</li>
               </ul>
             </Section>
 
@@ -96,25 +101,25 @@ export default function PrivacyPolicyPage() {
               <div>
                 <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Google Gemini AI</h3>
                 <p>
-                  Used for agent text generation and chat. Your chat messages are sent to Google&apos;s API for processing. See <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer" className="text-foreground underline hover:text-muted-foreground">Google&apos;s Gemini API Terms</a>.
+                  Used by Agent Chat, Agent Lore, BOOASK and the BOOA Wiki. Your messages and questions to these tools are sent to Google&apos;s API for processing. When you enter your own Gemini key in Pixel Forge or Spriteworks, your browser sends your prompts and images to Google directly. See <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer" className="text-foreground underline hover:text-muted-foreground">Google&apos;s Gemini API Terms</a>.
                 </p>
               </div>
               <div>
                 <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Replicate</h3>
                 <p>
-                  Used for AI pixel art generation (FLUX model). Agent trait data is sent to Replicate for image generation. See <a href="https://replicate.com/privacy" target="_blank" rel="noopener noreferrer" className="text-foreground underline hover:text-muted-foreground">Replicate&apos;s Privacy Policy</a>.
+                  Used by Pixel Forge with your own Replicate key. Your prompt and image are sent through our server to Replicate for generation. See <a href="https://replicate.com/privacy" target="_blank" rel="noopener noreferrer" className="text-foreground underline hover:text-muted-foreground">Replicate&apos;s Privacy Policy</a>.
                 </p>
               </div>
               <div>
                 <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Upstash Redis</h3>
                 <p>
-                  Used for rate limiting, quota tracking, and metadata caching. Data is stored with automatic TTL expiration. See <a href="https://upstash.com/privacy" target="_blank" rel="noopener noreferrer" className="text-foreground underline hover:text-muted-foreground">Upstash Privacy Policy</a>.
+                  Used for rate limiting, quota tracking, metadata caching and Writers Room data. Counters and caches expire automatically. See <a href="https://upstash.com/privacy" target="_blank" rel="noopener noreferrer" className="text-foreground underline hover:text-muted-foreground">Upstash Privacy Policy</a>.
                 </p>
               </div>
               <div>
-                <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Cloudflare Turnstile</h3>
+                <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">OpenRouter</h3>
                 <p>
-                  Used for bot protection on waitlist registration. See <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer" className="text-foreground underline hover:text-muted-foreground">Cloudflare&apos;s Privacy Policy</a>.
+                  When you enter your own OpenRouter key in Pixel Forge or Spriteworks, your browser sends your prompts and images to OpenRouter directly. See <a href="https://openrouter.ai/privacy" target="_blank" rel="noopener noreferrer" className="text-foreground underline hover:text-muted-foreground">OpenRouter&apos;s Privacy Policy</a>.
                 </p>
               </div>
               <div>
@@ -148,18 +153,18 @@ export default function PrivacyPolicyPage() {
               <div>
                 <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Local Storage</h3>
                 <p>
-                  Chat history, wallet connection state, and user preferences are stored locally in your browser. We do not have access to this data. You can clear it at any time.
+                  Chat history, wallet connection state, user preferences and any AI API keys you save in Pixel Forge or Spriteworks are stored locally in your browser. We do not have access to this data. You can clear it at any time.
                 </p>
               </div>
             </Section>
 
             {/* Self-Hosted Agents */}
-            <Section title="Self-Hosted Agents & Agent Console">
+            <Section title="Self-Hosted Agents">
               <p>
-                If you deploy the open-source agent template, your agent runs on <strong className="text-foreground">your own infrastructure</strong>. The Agent Console on booa.app connects directly from your browser to your instance over HTTPS. We never receive, proxy, store, or log your agent&apos;s chat, memories, runtime logs, backups, API keys, or wallet activity — that data lives only on your instance and in your browser.
+                If you deploy the open-source agent template, your agent runs on <strong className="text-foreground">your own infrastructure</strong>. We never receive, proxy, store, or log your agent&apos;s chat, memories, runtime logs, backups, API keys, or wallet activity — that data lives only on your instance.
               </p>
               <p>
-                To reconnect, your browser stores your instance URL and a &quot;console key&quot; in local storage. Treat the console key like a password: anyone with it and your instance URL can chat with your agent. We cannot read this value and never transmit it to our servers.
+                The Agent Console on booa.app is closed. If you used it before, your browser may still hold your instance URL and console key in local storage. We cannot read these values; you can remove them by clearing this site&apos;s data in your browser.
               </p>
               <p>
                 Data held by your self-hosted instance is controlled by you as its operator and is governed by your own configuration, not by this Privacy Policy.
@@ -179,7 +184,7 @@ export default function PrivacyPolicyPage() {
                 Agent registrations on the ERC-8004 Identity Registry are processed through third-party smart contracts we do not own or control. Data written to the registry (agent metadata, identity records) is permanent and publicly visible on the blockchain. We facilitate the registration process but are not responsible for the registry&apos;s data handling.
               </p>
               <p>
-                On-chain actions such as migrating (burning on Shape, minting on Ethereum), awakening (binding a BOOA to an agent), and setting an agent wallet are likewise permanent and public — including the agent binding and any wallet address you link. These transactions and addresses are visible to anyone on the blockchain.
+                On-chain actions such as migrating (burning on Shape, minting on Ethereum), awakening (binding a BOOA to an agent), setting an agent wallet and configuring a BOOA in My BOOAs (palette, paint, vibe text) are likewise permanent and public — including the agent binding, any wallet address you link and anything you write. These transactions and addresses are visible to anyone on the blockchain.
               </p>
             </Section>
 
@@ -188,7 +193,9 @@ export default function PrivacyPolicyPage() {
               <ul className="space-y-1.5">
                 <li><strong className="text-foreground">Rate limit counters:</strong> 24 hours (auto-expire)</li>
                 <li><strong className="text-foreground">Security locks:</strong> 1 hour (auto-expire)</li>
+                <li><strong className="text-foreground">BOOASK usage totals:</strong> 90 days</li>
                 <li><strong className="text-foreground">Metadata cache:</strong> Variable TTL, refreshed from on-chain data</li>
+                <li><strong className="text-foreground">Writers Room entries, likes, linked handles and leaderboards:</strong> No set expiry</li>
                 <li><strong className="text-foreground">Local storage:</strong> Until you clear it manually</li>
                 <li><strong className="text-foreground">Blockchain data:</strong> Permanent and immutable</li>
               </ul>
