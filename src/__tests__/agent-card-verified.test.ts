@@ -10,11 +10,12 @@ const TESTNET_BOOA = '0x00000000000000000000000000000000000000Ee';
 let agentOwner = '0xagentwallet';        // registry ownerOf(agentId) — the 8004 owner
 let nftOwner = '0xbob';                  // BOOA ownerOf(nftOrigin.tokenId) — currentNftOwner
 let nftOriginTokenId = 42;               // self-asserted in the agent URI
+let nftOriginContract = `eip155:360:${BOOA}`;
 let cacheEntry: { agentId?: number; registrantOwner?: string } | null = null;
 
 const readContract = vi.fn(async ({ address, functionName }: { address: string; functionName: string }) => {
   if (functionName === 'tokenURI') {
-    const json = { name: 'Agent', description: 'x', image: '', nftOrigin: { tokenId: nftOriginTokenId } };
+    const json = { name: 'Agent', description: 'x', image: '', nftOrigin: { contract: nftOriginContract, tokenId: nftOriginTokenId } };
     return `data:application/json;base64,${Buffer.from(JSON.stringify(json)).toString('base64')}`;
   }
   if (functionName === 'ownerOf') {
@@ -68,6 +69,7 @@ describe('agent-card verified — Scenario B registrantOwner arm', () => {
     agentOwner = '0xagentwallet';
     nftOwner = '0xbob';
     nftOriginTokenId = 42;
+    nftOriginContract = `eip155:360:${BOOA}`;
     cacheEntry = null;
     vi.clearAllMocks();
   });
@@ -100,8 +102,18 @@ describe('agent-card verified — Scenario B registrantOwner arm', () => {
 describe('agent-card verified — registry chains other than Ethereum and Shape', () => {
   beforeEach(() => {
     nftOriginTokenId = 42;
+    nftOriginContract = `eip155:360:${BOOA}`;
     cacheEntry = null;
     vi.clearAllMocks();
+  });
+
+  it('does not treat another collection\'s #42 as BOOA #42', async () => {
+    nftOwner = '0xbob';
+    agentOwner = '0xbob';
+    nftOriginContract = 'eip155:360:0x45025c0000000000000000000000000000000001';
+    const body = await callCard(7);
+    expect(body.agent.verified).toBe(false);
+    expect(body.agent.currentNftOwner).toBeNull();
   });
 
   it('checks the BOOA owner on Ethereum, not a testnet contract, for an agent registered on Base', async () => {

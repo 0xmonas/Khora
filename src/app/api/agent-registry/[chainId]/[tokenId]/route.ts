@@ -8,6 +8,7 @@ import type { Chain } from 'viem';
 import { getRedis } from '@/lib/server/redis';
 import { isBooaContract } from '@/lib/contracts/booa-v2';
 import { getAgentsByOwner } from '@/lib/server/eight004scan';
+import { nftOriginOf } from '@/lib/nft-origin';
 
 export const maxDuration = 30;
 
@@ -39,9 +40,8 @@ interface VerificationResult {
 }
 
 function originNames(origin: unknown, tokenId: number, isTarget: (contract: string) => boolean): boolean {
-  const o = origin as { contract?: unknown; tokenId?: unknown } | null | undefined;
-  const contract = typeof o?.contract === 'string' ? (o.contract.split(':').pop() ?? '').toLowerCase() : '';
-  return String(o?.tokenId) === String(tokenId) && /^0x[0-9a-f]{40}$/.test(contract) && isTarget(contract);
+  const o = nftOriginOf(origin);
+  return !!o && o.tokenId === String(tokenId) && isTarget(o.contract);
 }
 
 async function getNftOwner(tokenIdNum: number, chainIdNum: number): Promise<string | null> {

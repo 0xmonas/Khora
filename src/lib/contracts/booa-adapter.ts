@@ -1,7 +1,7 @@
 import { shape, shapeSepolia, mainnet, base } from 'wagmi/chains';
 
-// Adapter8004 (v0.0.6 surface) — canonical ERC-8217 reference implementation
-// from github.com/nxt3d/adapter-nxt3d, behind per-chain UUPS proxies (NOT
+// Adapter8004 (v0.0.6 surface) — an ERC-8217 binding contract by the standard's
+// author, from github.com/nxt3d/adapter-nxt3d, behind per-chain UUPS proxies (NOT
 // CREATE2 deterministic). Premm's Ethereum + Base deployments are Safe-owned
 // (multisig 0x03302Df40186D9B85faEA4fbb6cC5da028B23149), audited (Pashov +
 // Trail of Bits), and point at the canonical ERC-8004 registry. These are the
@@ -38,11 +38,10 @@ export const TOKEN_STANDARD_ERC721 = 0 as const;
 export const TOKEN_STANDARD_ERC1155 = 1 as const;
 export const TOKEN_STANDARD_ERC6909 = 2 as const;
 
-// ── Reserved metadata keys (ERC-8217) ──
-// These keys cannot be written through adapter.setMetadata / setMetadataBatch
-// (would revert with ReservedMetadataKey). agent-binding is reserved on both
-// the canonical and counterfactual surfaces; cf-registration is reserved
-// only on the counterfactual surface.
+// ── Reserved metadata keys ──
+// agent-binding is ERC-8217's reserved key; cf-registration is Adapter8004's own,
+// reserved only on its counterfactual surface. Neither can be written through
+// adapter.setMetadata / setMetadataBatch (reverts with ReservedMetadataKey).
 export const BINDING_METADATA_KEY = 'agent-binding' as const;
 export const CF_REGISTRATION_METADATA_KEY = 'cf-registration' as const;
 

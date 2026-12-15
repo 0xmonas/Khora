@@ -1,4 +1,4 @@
-// Agent wallet linking (ERC-8217 / Adapter8004).
+// Agent wallet linking: ERC-8004's agentWallet, set through Adapter8004 for bound agents.
 //
 // A BOOA runtime (e.g. the Hermes template) registers its own operating wallet
 // as the agent's onchain wallet via `adapter.setAgentWallet(agentId, newWallet,

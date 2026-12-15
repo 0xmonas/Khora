@@ -17,7 +17,7 @@
  Original renderer           Ethereum   0x7Cf376EE7263a78Db2d163775BE322fA7B842C76
  BOOAConfig                  Ethereum   0x12F02647aBB0E0779D5a8d9AF21b4885ae13cf7F
  BOOAPaint                   Ethereum   0x959d71DebcD8BdD9F8Dc1e77DFBecddF81CA8305
- BOOA adapter (8004 binding) Ethereum   0xde152AfB7db5373F34876E1499fbD893A82dD336
+ BOOA adapter (8217 binding) Ethereum   0xde152AfB7db5373F34876E1499fbD893A82dD336
  ERC-8004 Identity Registry  17 chains  0x8004A169FB4a3325136EB29fA0ceB6D2e539a432
  Origin collection           Shape      0x7aecA981734d133d3f695937508C48483BA6b654
 

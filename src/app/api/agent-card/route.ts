@@ -4,6 +4,7 @@ import { CHAIN_CONFIG } from '@/types/agent';
 import type { SupportedChain } from '@/types/agent';
 import { getRegistryAddress, IDENTITY_REGISTRY_ABI } from '@/lib/contracts/identity-registry';
 import { isBooaContract } from '@/lib/contracts/booa-v2';
+import { nftOriginOf } from '@/lib/nft-origin';
 import { getBooaOwner } from '@/lib/server/nft-owner';
 import { getAdapterAddress } from '@/lib/contracts/booa-adapter';
 import { calculateAgentScores, type AgentScoreInput } from '@/utils/agent-score';
@@ -120,11 +121,12 @@ export async function GET(request: NextRequest) {
     // Verify against on-chain facts only (see the three arms below).
     let verified = false;
     let currentNftOwner: string | null = null;
-    const nftOrigin = registration.nftOrigin as { tokenId?: number; originalOwner?: string; contract?: string } | undefined;
+    const origin = nftOriginOf(registration.nftOrigin);
+    const booaTokenId = origin && isBooaContract(origin.contract) ? Number(origin.tokenId) : null;
 
-    if (nftOrigin?.tokenId !== undefined) {
+    if (booaTokenId !== null) {
       try {
-        currentNftOwner = await getBooaOwner(nftOrigin.tokenId, chainId);
+        currentNftOwner = await getBooaOwner(booaTokenId, chainId);
 
         if (currentNftOwner) {
 
@@ -148,7 +150,7 @@ export async function GET(request: NextRequest) {
                 args: [BigInt(agentId)],
               }) as { standard: number; tokenContract: `0x${string}`; tokenId: bigint };
               if (
-                Number(binding.tokenId) === nftOrigin.tokenId &&
+                Number(binding.tokenId) === booaTokenId &&
                 isBooaContract(binding.tokenContract)
               ) {
                 verified = true;
@@ -159,7 +161,7 @@ export async function GET(request: NextRequest) {
           if (!verified) {
             try {
               const cached = await getRedis().get<{ agentId?: number; registrantOwner?: string }>(
-                `agent:registry:${chainId}:${nftOrigin.tokenId}`,
+                `agent:registry:${chainId}:${booaTokenId}`,
               );
               // registrantOwner is trusted, but this endpoint is keyed by agentId while
               // nftOrigin.tokenId is self-asserted in the agent's URI. Bind the trusted
