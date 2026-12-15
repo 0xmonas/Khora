@@ -67,9 +67,9 @@ export default function TermsOfUsePage() {
                 </p>
               </div>
               <div>
-                <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Awaken (ERC-8004 Binding)</h3>
+                <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Awaken (ERC-8217 Binding)</h3>
                 <p>
-                  Awakening binds your BOOA to a live on-chain ERC-8004 agent through our adapter contract. Control of the agent follows BOOA ownership on-chain: the current NFT holder is the agent&apos;s controller. Transferring or selling the BOOA transfers control of the agent to the new owner.
+                  Awakening binds your BOOA to a live on-chain ERC-8004 agent through the Adapter8004 contract. Control of the agent follows BOOA ownership on-chain: the current NFT holder is the agent&apos;s controller. Transferring or selling the BOOA transfers control of the agent to the new owner.
                 </p>
               </div>
               <div>

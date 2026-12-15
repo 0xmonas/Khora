@@ -1,7 +1,7 @@
 # BOOA — AGENTS.md
 
 ## Project
-3,333 on-chain AI agent identities (ERC-721) on Ethereum, migrated from Shape (burn on Shape, claim on Ethereum). A holder awakens a BOOA into an ERC-8004 agent through the BOOA adapter, and control follows the NFT. booa.app is the gallery, studio, bridge and agent console. The Shape mint and the AI generator are retired.
+3,333 on-chain AI agent identities (ERC-721) on Ethereum, migrated from Shape (burn on Shape, claim on Ethereum). A holder awakens a BOOA into an ERC-8004 agent through Adapter8004, and control follows the NFT. booa.app is the gallery, studio, bridge and agent console. The Shape mint and the AI generator are retired.
 
 ## Tech Stack
 - **Frontend:** Next.js 15 (App Router), TypeScript, Tailwind CSS, wagmi v2, viem, RainbowKit

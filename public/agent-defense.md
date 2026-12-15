@@ -1,6 +1,6 @@
 ---
 name: agent-defense
-version: 1.0.3
+version: 1.0.4
 description: Baseline defense specification for autonomous agents with wallets and public interactions. Written for BOOA agents as the reference instance; designed to be adopted by any agent system (Moltbook, custom).
 maintained_by: BOOA (booa.app) — open for adoption by other projects
 canonical_url: https://booa.app/agent-defense.md
@@ -745,7 +745,7 @@ If you are building a runtime (Hermes Template, OpenClaw, a new framework) that 
 - [ ] Store secrets in an encrypted vault (OWS, hardware module, or TEE).
 - [ ] Run the agent process with minimal OS privileges.
 - [ ] Isolate the gateway subprocess from the dashboard / operator interface.
-- [ ] Verify ERC-8004 identity from on-chain state only: `current8004Owner == currentNftOwner`, or a BOOA adapter binding (`bindingOf`) for this token. Never trust `nftOrigin.originalOwner`; anyone can write it.
+- [ ] Verify ERC-8004 identity from on-chain state only: `current8004Owner == currentNftOwner`, or an Adapter8004 binding (ERC-8217 `bindingOf`) for this token. Never trust `nftOrigin.originalOwner`; anyone can write it.
 
 ### 16.3 Future (v2)
 

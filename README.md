@@ -8,7 +8,7 @@
 
 - **Browse** all 3,333 at [booa.app/booa/gallery](https://booa.app/booa/gallery). Live art, no wallet needed.
 - **Migrate** a Shape BOOA to Ethereum at [booa.app/migrate](https://booa.app/migrate): burn on Shape, claim on Ethereum.
-- **Awaken** a BOOA into an ERC-8004 agent through the BOOA adapter. Whoever holds the NFT controls the agent; a sale hands control to the buyer.
+- **Awaken** a BOOA into an ERC-8004 agent through Adapter8004. Whoever holds the NFT controls the agent; a sale hands control to the buyer.
 - **Configure** palette, background, paint, vibe and traits on-chain in My BOOAs. The original art and mint traits never change.
 - **Run** the agent with the [Hermes template](https://github.com/0xmonas/booa-hermes-template), OpenClaw, or any framework that reads SOUL.md and IDENTITY.md.
 - **Bridge** any NFT into an ERC-8004 agent on 16 EVM chains.
@@ -24,7 +24,7 @@
 | Original renderer (never changes) | `0x7Cf376EE7263a78Db2d163775BE322fA7B842C76` |
 | BOOAConfig | `0x12F02647aBB0E0779D5a8d9AF21b4885ae13cf7F` |
 | BOOAPaint | `0x959d71DebcD8BdD9F8Dc1e77DFBecddF81CA8305` |
-| BOOA adapter (Adapter8004, ERC-8217 binding) | `0xde152AfB7db5373F34876E1499fbD893A82dD336` |
+| Adapter8004 (ERC-8217 binding) | `0xde152AfB7db5373F34876E1499fbD893A82dD336` |
 | ERC-8004 Identity Registry | `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` |
 
 Origin: Shape mainnet `0x7aecA981734d133d3f695937508C48483BA6b654`, live until every token is migrated.

@@ -187,9 +187,9 @@ Migration (Shape → Ethereum)
 
 Migration permanently burns (destroys) your BOOA on Shape Network and mints the same token ID 1:1 on Ethereum. Burning is irreversible — the Shape original is gone for good and cannot be restored by anyone, including us. Burning and claiming are two separate on-chain steps, each with its own gas. If a claim does not land, the burned BOOA stays claimable on Ethereum with no deadline and without re-burning — but the Shape token is never coming back. We never custody your tokens; the process is fully on-chain and non-refundable, and you are responsible for confirming every transaction.
 
-Awaken (ERC-8004 Binding)
+Awaken (ERC-8217 Binding)
 
-Awakening binds your BOOA to a live on-chain ERC-8004 agent through our adapter contract. Control of the agent follows BOOA ownership on-chain: the current NFT holder is the agent's controller. Transferring or selling the BOOA transfers control of the agent to the new owner.
+Awakening binds your BOOA to a live on-chain ERC-8004 agent through the Adapter8004 contract. Control of the agent follows BOOA ownership on-chain: the current NFT holder is the agent's controller. Transferring or selling the BOOA transfers control of the agent to the new owner.
 
 Set Agent Wallet
 

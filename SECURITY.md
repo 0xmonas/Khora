@@ -6,9 +6,9 @@ BOOA is an on-chain AI agent identity system. Smart contracts are immutable once
 
 ### In Scope
 
-- **Smart contracts on Ethereum mainnet:** BOOA `0xbc48fD45aAaf6549293056606397D351a100b222`, BOOAStorage, the live and original renderers, BOOAConfig, BOOAPaint and the BOOA adapter (addresses in [README.md](README.md))
+- **Smart contracts on Ethereum mainnet:** BOOA `0xbc48fD45aAaf6549293056606397D351a100b222`, BOOAStorage, the live and original renderers, BOOAConfig and BOOAPaint (addresses in [README.md](README.md)). Awaken binds through Adapter8004, the ERC-8217 adapter maintained by its author; report bugs in that contract upstream at [github.com/nxt3d/adapter-nxt3d](https://github.com/nxt3d/adapter-nxt3d)
 - **Shape origin contract** `0x7aecA981734d133d3f695937508C48483BA6b654` and the migration path (burn on Shape, operator-signed claim tickets, claim on Ethereum)
-- **ERC-8004 integration logic** (adapter binding, `verified` field, `nftOrigin`, agent wallet linking, ownership checks)
+- **ERC-8004 / ERC-8217 integration logic** (how we read Adapter8004 bindings, `verified` field, `nftOrigin`, agent wallet linking, ownership checks)
 - **Web application** at [booa.app](https://booa.app) — all routes including `/api/*`, `/studio`, `/bridge`, `/booa/gallery`, `/migrate`
 - **Agent-facing artifacts** — `public/skills/SKILL.md`, `public/agent-defense.md`, `/api/v1/booas/*`, `/api/agent-files/*`
 - **BOOA Hermes Template** at [github.com/0xmonas/booa-hermes-template](https://github.com/0xmonas/booa-hermes-template)

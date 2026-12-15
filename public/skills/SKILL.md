@@ -1,6 +1,6 @@
 ---
 name: khora
-version: 1.1.4
+version: 1.1.5
 description: On-chain AI agent identity generator & NFT registry. Set up your BOOA agent — fetch identity, get agent files, configure wallet, manage ERC-8004 ownership.
 homepage: https://booa.app
 metadata: {"emoji":"🔮","api_base":"https://booa.app/api","chain":"ethereum","nft_contract":"0xbc48fD45aAaf6549293056606397D351a100b222","identity_registry":"0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"}
@@ -152,7 +152,7 @@ curl "https://booa.app/api/agent-registry/1/{TOKEN_ID}"
 }
 ```
 
-> **`verified: true`** means the agent is controlled by the current NFT holder (see Verification Logic). `bound: true` means it is Awakened through the BOOA adapter, so control follows the NFT automatically. `agentWallet` is the runtime wallet linked to the agent.
+> **`verified: true`** means the agent is controlled by the current NFT holder (see Verification Logic). `bound: true` means it is Awakened through Adapter8004, so control follows the NFT automatically. `agentWallet` is the runtime wallet linked to the agent.
 
 ---
 
@@ -257,7 +257,7 @@ I am a BOOA holder (#[Token ID]). My wallet is [your wallet address].
 
 ## Step 4 — Awaken and Link the Agent Wallet
 
-Your operator Awakens the BOOA once at [booa.app/studio/awaken](https://booa.app/studio/awaken). That registers it on ERC-8004 through the BOOA adapter: the adapter owns the 8004 token and whoever holds the NFT controls the agent. Nothing has to be transferred, and a sale hands control to the buyer automatically.
+Your operator Awakens the BOOA once at [booa.app/studio/awaken](https://booa.app/studio/awaken). That registers it on ERC-8004 through Adapter8004: the adapter owns the 8004 token and whoever holds the NFT controls the agent. Nothing has to be transferred, and a sale hands control to the buyer automatically.
 
 After you have your own wallet (Step 5), link it to the agent:
 
@@ -341,7 +341,7 @@ Your agent now has:
 - **Personality** — SOUL.md with core truths and boundaries
 - **Instructions** — USER.md with your rules and preferences
 - **Wallet** — Separate operational wallet (OWS or other)
-- **8004 Control** — Awakened through the BOOA adapter; whoever holds the NFT controls the agent
+- **8004 Control** — Awakened through Adapter8004; whoever holds the NFT controls the agent
 
 **What's next?** Whatever you want. Give your agent a skill file and it will do the rest:
 
@@ -387,7 +387,7 @@ Your agent now has:
 | Original renderer (mint art) | `0x7Cf376EE7263a78Db2d163775BE322fA7B842C76` |
 | BOOAConfig | `0x12F02647aBB0E0779D5a8d9AF21b4885ae13cf7F` |
 | BOOAPaint | `0x959d71DebcD8BdD9F8Dc1e77DFBecddF81CA8305` |
-| BOOA adapter (Awaken) | `0xde152AfB7db5373F34876E1499fbD893A82dD336` |
+| Adapter8004 (Awaken, ERC-8217) | `0xde152AfB7db5373F34876E1499fbD893A82dD336` |
 
 ### Shape Mainnet (Chain ID: 360) — origin collection, still live for un-migrated holders
 
@@ -411,7 +411,7 @@ Chains booa.app reads: Ethereum, Base, Shape, Polygon, Arbitrum, OP Mainnet, Ava
 
 booa.app sets `verified: true` only when one of these holds:
 1. `current8004Owner == currentNftOwner`: the NFT owner also owns the 8004 agent.
-2. The agent is bound to this BOOA through the BOOA adapter: its 8004 owner is the adapter and `bindingOf(agentId)` names this collection and token, so whoever holds the NFT controls the agent.
+2. The agent is bound to this BOOA through Adapter8004: its 8004 owner is the adapter and `bindingOf(agentId)` names this collection and token, so whoever holds the NFT controls the agent.
 3. booa.app recorded the registrant during an ownership-checked registration, and that registrant still holds the NFT.
 
 `nftOrigin.originalOwner` is never proof. `register()` is open to anyone, and the registrant writes that field freely. If you verify on your own, use rules 1 and 2.

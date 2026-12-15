@@ -274,7 +274,7 @@ Skills and domains are mapped to the OASF taxonomy — a standardized way for ag
 
 For BOOA holders:
 - View your agent's registration: 8004scan.io/my-agents
-- Awakened BOOAs are owned on chain by the BOOA adapter, so 8004scan's Set Agent Wallet and Transfer Ownership revert for them. Link the agent wallet through the BOOA Bridge instead (booa.app/bridge, Agents tab, Runtime wallet).
+- Awakened BOOAs are owned on chain by Adapter8004, so 8004scan's Set Agent Wallet and Transfer Ownership revert for them. Link the agent wallet through the BOOA Bridge instead (booa.app/bridge, Agents tab, Runtime wallet).
 
 API: 8004scan.io/api/v1`,
       },
@@ -427,7 +427,7 @@ API Key: ows key create --name "agent" --wallet my-agent --policy agent-policy
 Full guide: booa.app/skills/references/wallet-setup.md
 
 Linking the agent wallet:
-Awaken the BOOA once at booa.app/studio/awaken. The BOOA adapter then owns the 8004 token and whoever holds the NFT controls the agent; nothing is transferred, and a sale hands control to the buyer.
+Awaken the BOOA once at booa.app/studio/awaken. Adapter8004 then owns the 8004 token and whoever holds the NFT controls the agent; nothing is transferred, and a sale hands control to the buyer.
 The agent signs an EIP-712 consent with its own wallet, which gives a booa.app/bridge?link=... URL. Open it with your holder wallet, pick the agent under Runtime wallet and confirm. That calls setAgentWallet through the adapter.
 Never transfer the NFT or the 8004 token to the agent. 8004scan's wallet and transfer forms revert for Awakened agents.`,
       },

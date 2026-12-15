@@ -24,7 +24,7 @@ BOOARenderer (original, no holder changes): 0x7Cf376EE7263a78Db2d163775BE322fA7B
 BOOARenderer (live, applies holder configuration): 0xAd38C8C57A870394A00088Ebd81CEca4CBde0DE7
 BOOAConfig (holder palette, tones, background, text picks): 0x12F02647aBB0E0779D5a8d9AF21b4885ae13cf7F
 BOOAPaint (holder background pixels): 0x959d71DebcD8BdD9F8Dc1e77DFBecddF81CA8305
-BOOA adapter (Awaken; Adapter8004, ERC-8217 binding): 0xde152AfB7db5373F34876E1499fbD893A82dD336
+Adapter8004 (Awaken, ERC-8217 binding): 0xde152AfB7db5373F34876E1499fbD893A82dD336
 
 Origin collection (Shape Mainnet, Chain ID: 360) — still live for holders who have not migrated:
 BOOA NFT (ERC-721): 0x7aecA981734d133d3f695937508C48483BA6b654
