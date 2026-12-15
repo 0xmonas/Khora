@@ -16,7 +16,6 @@
   },
   "dependencies": {
     "@google/genai": "^1.40.0",
-    "@openzeppelin/merkle-tree": "^1.0.8",
     "@radix-ui/react-dialog": "^1.1.5",
     "@radix-ui/react-label": "^2.1.1",
     "@radix-ui/react-scroll-area": "^1.2.3",
@@ -81,7 +80,7 @@
     "@walletconnect/universal-provider": "^2.23.4",
     "@walletconnect/ethereum-provider": "^2.23.4",
     "@paulmillr/qr": "npm:qr@^0.5.0",
-    "glob": "^13.0.0",
+    "glob": "^15.0.3",
     "rimraf": "^6.0.0",
     "inflight": "npm:noop3@*",
     "minimatch": ">=10.2.1",
