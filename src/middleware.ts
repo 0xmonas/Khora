@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getIronSession } from 'iron-session';
 import { sessionOptions, type SessionData } from '@/lib/session';
+import { CHAIN_CONFIG } from '@/types/agent';
 import { generalLimiter, writeLimiter, imageLimiter, memoryLimit, getIP, rateLimitHeaders } from '@/lib/ratelimit-edge';
 
 // Routes that skip SIWE session but ARE rate-limited.
@@ -51,8 +52,24 @@ const AUTHENTICATED_WRITE_PREFIXES = [
   '/api/agent-registry',
 ];
 
+const BOOA_SUPPLY = 3333;
+const isBooaId = (id: string) => /^(0|[1-9]\d{0,3})$/.test(id) && Number(id) < BOOA_SUPPLY;
+
+// Providers bail the page tree out to the client, so a page-level notFound() is
+// already past the 200 status line. Ids that can never be a BOOA are decided here.
+function booaPageExists(pathname: string): boolean | null {
+  const m = /^\/(?:booa\/gallery\/([^/]+)|agent\/([^/]+)\/([^/]+))\/?$/.exec(pathname);
+  if (!m) return null;
+  return m[1] !== undefined ? isBooaId(m[1]) : Object.hasOwn(CHAIN_CONFIG, m[2]) && isBooaId(m[3]);
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  const page = booaPageExists(pathname);
+  if (page !== null) {
+    return page ? NextResponse.next() : NextResponse.rewrite(new URL('/404', request.url));
+  }
 
   // Strip any x-siwe-* headers the client may have forged. We re-set
   // these only after a server-side session check passes. Without this,
@@ -177,5 +194,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/api/:path*', '/_next/image'],
+  matcher: ['/api/:path*', '/_next/image', '/booa/gallery/:id', '/agent/:chain/:id'],
 };

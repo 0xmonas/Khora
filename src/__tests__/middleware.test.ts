@@ -145,7 +145,7 @@ describe('Middleware', () => {
 
   it('should export correct matcher config', async () => {
     const { config } = await import('@/middleware');
-    expect(config.matcher).toEqual(['/api/:path*', '/_next/image']);
+    expect(config.matcher).toEqual(['/api/:path*', '/_next/image', '/booa/gallery/:id', '/agent/:chain/:id']);
   });
 
   it('should cover /_next/image so image optimization is rate limited', async () => {
@@ -215,5 +215,24 @@ describe('Middleware', () => {
 
     await middleware(makeRequest('/api/fetch-nfts'));
     expect(ratelimit.generalLimiter.limit).toHaveBeenCalled();
+  });
+
+  it('sends ids that can never be a BOOA to the 404 page, so they return a real 404', async () => {
+    const { middleware } = await import('@/middleware');
+    for (const path of ['/booa/gallery/abc', '/booa/gallery/3333', '/booa/gallery/0457', '/agent/ethereum/99999', '/agent/foo/1', '/agent/ethereum/1.5']) {
+      const res = await middleware(makeRequest(path));
+      expect(res.headers.get('x-middleware-rewrite'), path).toMatch(/\/404$/);
+    }
+  });
+
+  it('lets real BOOA pages through untouched', async () => {
+    const { middleware } = await import('@/middleware');
+    const ratelimit = await import('@/lib/ratelimit-edge');
+    for (const path of ['/booa/gallery/0', '/booa/gallery/3332', '/agent/ethereum/457', '/agent/shape/12']) {
+      const res = await middleware(makeRequest(path));
+      expect(res.headers.get('x-middleware-rewrite'), path).toBeNull();
+      expect(res.status).toBe(200);
+    }
+    expect(ratelimit.generalLimiter.limit).not.toHaveBeenCalled();
   });
 });
