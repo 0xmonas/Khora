@@ -9,7 +9,7 @@ import { IDENTITY_REGISTRY_ABI, getRegistryAddress, isSupportedRegistryChain } f
 import { BOOA_ADAPTER_ABI, getAdapterAddress, TOKEN_STANDARD_ERC721 } from '@/lib/contracts/booa-adapter';
 import { friendlyError } from '@/utils/helpers/friendlyError';
 import { ensureSmallImageURI } from '@/utils/helpers/ensureSmallImageURI';
-import { toAgentDataURI, traitsToAgent, toERC8004 } from '@/utils/helpers/exportFormats';
+import { toAgentDataURI, traitsToAgent, toERC8004, nftOriginTokenId } from '@/utils/helpers/exportFormats';
 import { getV2Address, isBooaContract } from '@/lib/contracts/booa-v2';
 import {
   decodeAgentWalletBlob,
@@ -171,7 +171,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
   const [useAdapterForNewRegister, setUseAdapterForNewRegister] = useState(true);
   const [preservedNftOrigin, setPreservedNftOrigin] = useState<{
     contract: string;
-    tokenId: number;
+    tokenId: number | string;
     originalOwner: string;
   } | null>(null);
   const [ogDrift, setOgDrift] = useState(false);
@@ -377,7 +377,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
 
           if (reg.nftOrigin && typeof reg.nftOrigin === 'object') {
             const o = reg.nftOrigin as { contract?: unknown; tokenId?: unknown; originalOwner?: unknown };
-            if (typeof o.contract === 'string' && typeof o.tokenId === 'number' && typeof o.originalOwner === 'string') {
+            if (typeof o.contract === 'string' && (typeof o.tokenId === 'number' || typeof o.tokenId === 'string') && typeof o.originalOwner === 'string') {
               setPreservedNftOrigin({
                 contract: o.contract,
                 tokenId: o.tokenId,
@@ -508,14 +508,14 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    let nftOriginData: { nftOrigin: { contract: string; tokenId: number; originalOwner: string } } | Record<string, never> = {};
+    let nftOriginData: { nftOrigin: { contract: string; tokenId: number | string; originalOwner: string } } | Record<string, never> = {};
     if (preservedNftOrigin) {
       nftOriginData = { nftOrigin: preservedNftOrigin };
     } else if (selectedNFT && selectedNFT.contractAddress !== '0x8004' && address) {
       nftOriginData = {
         nftOrigin: {
           contract: `eip155:${selectedNFT.chainId}:${selectedNFT.contractAddress}`,
-          tokenId: Number(selectedNFT.tokenId),
+          tokenId: nftOriginTokenId(selectedNFT.tokenId),
           originalOwner: address.toLowerCase(),
         },
       };

@@ -49,9 +49,14 @@ export function registrationServices(agentURI: string): RegistrationServices {
   }
 }
 
+export function nftOriginTokenId(tokenId: string): number | string {
+  const n = Number(tokenId);
+  return Number.isSafeInteger(n) ? n : tokenId;
+}
+
 export interface NFTOriginInput {
   contract: string;  // CAIP-10: eip155:{chainId}:{address}
-  tokenId: number;
+  tokenId: number | string;
   originalOwner: string;
 }
 

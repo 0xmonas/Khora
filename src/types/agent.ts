@@ -39,7 +39,7 @@ export interface ERC8004Registration {
   registeredVia?: string;
   nftOrigin?: {
     contract: string;  // CAIP-10 format: eip155:{chainId}:{address}
-    tokenId: number;
+    tokenId: number | string;
     originalOwner: string; // wallet that registered (lowercase)
   };
 }
