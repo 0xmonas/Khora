@@ -6,6 +6,8 @@ import type { BooaAgent } from '@/types/agent';
 import { BOOA_NFT_ABI, isMainnetChain, isTestnetChain } from '@/lib/contracts/booa';
 import type { Chain } from 'viem';
 import { getRedis } from '@/lib/server/redis';
+import { isBooaContract } from '@/lib/contracts/booa-v2';
+import { getAgentsByOwner } from '@/lib/server/eight004scan';
 
 export const maxDuration = 30;
 
@@ -34,6 +36,12 @@ interface VerificationResult {
   // `agentWallet` in the response must derive from this, never from "owner == adapter"
   // alone — a foreign ERC-721 bound through the shared adapter also reads owner==adapter.
   boundToBooa: boolean;
+}
+
+function originNames(origin: unknown, tokenId: number, isTarget: (contract: string) => boolean): boolean {
+  const o = origin as { contract?: unknown; tokenId?: unknown } | null | undefined;
+  const contract = typeof o?.contract === 'string' ? (o.contract.split(':').pop() ?? '').toLowerCase() : '';
+  return String(o?.tokenId) === String(tokenId) && /^0x[0-9a-f]{40}$/.test(contract) && isTarget(contract);
 }
 
 async function getNftOwner(tokenIdNum: number, chainIdNum: number): Promise<string | null> {
@@ -118,7 +126,7 @@ async function findAllRegistrations(tokenIdNum: number, chainIdNum: number): Pro
           if (!uri.startsWith('data:')) continue;
           const b64 = uri.split(',')[1];
           const parsed = JSON.parse(Buffer.from(b64, 'base64').toString('utf-8'));
-          if (parsed?.nftOrigin?.tokenId === tokenIdNum) {
+          if (originNames(parsed?.nftOrigin, tokenIdNum, isBooaContract)) {
             const agentId = start + i;
             let current8004Owner: string | null = null;
             try {
@@ -241,6 +249,64 @@ async function findRegistrationsByOwner(
     return found;
   } catch (err) {
     console.error('findRegistrationsByOwner error:', err);
+    return [];
+  }
+}
+
+/**
+ * The range scan only reaches agentIds below 3000, far under the Ethereum registry's
+ * size. 8004scan lists the agents the BOOA owner holds on any chain; each one is
+ * re-checked on chain (current owner + nftOrigin) before it counts.
+ */
+async function findOwnedRegistrations(
+  tokenIdNum: number,
+  chainIdNum: number,
+  ownerAddress: string,
+): Promise<RegistrationMatch[]> {
+  const registryAddr = getRegistryAddress(chainIdNum);
+  const agents = await getAgentsByOwner(ownerAddress).catch(() => null);
+  const ids = (agents ?? [])
+    .filter((a) => a.chainId === chainIdNum && a.contractAddress === registryAddr.toLowerCase())
+    .map((a) => Number(a.tokenId))
+    .filter(Number.isSafeInteger);
+  if (ids.length === 0) return [];
+  try {
+    const { createPublicClient, http, fallback } = await import('viem');
+    const { IDENTITY_REGISTRY_ABI } = await import('@/lib/contracts/identity-registry');
+    const { CHAIN_CONFIG } = await import('@/types/agent');
+    const chainEntry = Object.values(CHAIN_CONFIG).find(c => c.chainId === chainIdNum);
+    if (!chainEntry) return [];
+    const client = createPublicClient({
+      transport: fallback(chainEntry.rpcUrls.map((url: string) => http(url))),
+    });
+    const results = await client.multicall({
+      contracts: ids.flatMap((id) => [
+        { address: registryAddr, abi: IDENTITY_REGISTRY_ABI, functionName: 'ownerOf' as const, args: [BigInt(id)] },
+        { address: registryAddr, abi: IDENTITY_REGISTRY_ABI, functionName: 'tokenURI' as const, args: [BigInt(id)] },
+      ]),
+      multicallAddress: MULTICALL3,
+      allowFailure: true,
+    });
+    const owner = ownerAddress.toLowerCase();
+    const found: RegistrationMatch[] = [];
+    ids.forEach((agentId, i) => {
+      const holder = results[2 * i] as { status: string; result?: string };
+      const uri = results[2 * i + 1] as { status: string; result?: string };
+      if (holder?.status !== 'success' || String(holder.result).toLowerCase() !== owner) return;
+      if (uri?.status !== 'success' || !String(uri.result).startsWith('data:')) return;
+      try {
+        const parsed = JSON.parse(Buffer.from(String(uri.result).split(',')[1], 'base64').toString('utf-8'));
+        if (!originNames(parsed?.nftOrigin, tokenIdNum, isBooaContract)) return;
+        found.push({
+          agentId,
+          current8004Owner: owner,
+          originalOwner: parsed.nftOrigin.originalOwner?.toLowerCase() || null,
+        });
+      } catch { /* unparsable agentURI */ }
+    });
+    return found;
+  } catch (err) {
+    console.error('findOwnedRegistrations error:', err);
     return [];
   }
 }
@@ -424,6 +490,10 @@ async function resolveAndVerify(
 
   // No cache (or cached looked deprecated) — full on-chain scan by nftOrigin
   let allRegs = await findAllRegistrations(tokenIdNum, chainIdNum);
+  if (!allRegs.some((r) => r.current8004Owner === currentNftOwner)) {
+    const owned = await findOwnedRegistrations(tokenIdNum, chainIdNum, currentNftOwner);
+    allRegs = [...allRegs, ...owned.filter((o) => !allRegs.some((r) => r.agentId === o.agentId))];
+  }
 
   // Fallback: if nftOrigin scan found nothing, try name-based matching
   // This handles registrations made before nftOrigin was added
@@ -724,7 +794,10 @@ export async function POST(
   }
 
   const body = await req.json();
-  const { address, registryAgentId, txHash } = body;
+  const { address, registryAgentId, txHash, contract } = body;
+  const foreign = typeof contract === 'string' && isValidAddress(contract) && !isBooaContract(contract)
+    ? contract.toLowerCase()
+    : null;
 
   if (!address || !isValidAddress(address)) {
     return NextResponse.json({ error: 'Invalid address' }, { status: 400 });
@@ -744,7 +817,7 @@ export async function POST(
   // attacker-authored agentURI whose nftOrigin names a victim's token, letting a
   // signed-in attacker poison any token's registry entry.
   const { ownsBooa } = await import('@/lib/server/nft-owner');
-  if (!(await ownsBooa(sessionAddress, tokenIdNum, chainIdNum))) {
+  if (!foreign && !(await ownsBooa(sessionAddress, tokenIdNum, chainIdNum))) {
     return NextResponse.json({ error: 'You do not own this token' }, { status: 403 });
   }
 
@@ -816,7 +889,8 @@ export async function POST(
       }) as string;
       if (uri.startsWith('data:')) {
         const parsed = JSON.parse(Buffer.from(uri.split(',')[1], 'base64').toString('utf-8'));
-        if (Number(parsed?.nftOrigin?.tokenId) === tokenIdNum) boundToPathToken = true;
+        const isTarget = foreign ? (c: string) => c === foreign : isBooaContract;
+        if (originNames(parsed?.nftOrigin, tokenIdNum, isTarget)) boundToPathToken = true;
       }
     } catch { /* fall back to the binding check */ }
 
@@ -849,10 +923,11 @@ export async function POST(
           args: [verifiedAgentId],
         }) as { standard: number; tokenContract: `0x${string}`; tokenId: bigint };
 
+        const bindTarget = foreign ?? booaAddr?.toLowerCase();
         const bindsThisToken =
           Number(binding.tokenId) === tokenIdNum &&
-          !!booaAddr &&
-          binding.tokenContract.toLowerCase() === booaAddr.toLowerCase();
+          !!bindTarget &&
+          binding.tokenContract.toLowerCase() === bindTarget;
 
         if (bindsThisToken) {
           boundToPathToken = true;
@@ -890,6 +965,15 @@ export async function POST(
   // It is the one on-chain-backed fact that survives the agent's 8004 NFT being moved
   // to a separate agent wallet, so `registrantOwner === currentNftOwner` verifies the
   // recommended "transfer 8004 to agent wallet" flow while still dropping on NFT sale.
+  if (foreign) {
+    await redis.set(`bridge:registered:${chainIdNum}:${foreign}:${tokenIdNum}`, {
+      agentId: Number(registryAgentId),
+      registeredBy: address.toLowerCase(),
+      registeredAt: Date.now(),
+      txHash,
+    });
+    return NextResponse.json({ ok: true });
+  }
   const registryKey = `agent:registry:${chainIdNum}:${tokenIdNum}`;
   await redis.set(registryKey, {
     agentId: Number(registryAgentId),

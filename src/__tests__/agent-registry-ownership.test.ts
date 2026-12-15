@@ -40,7 +40,10 @@ const mockReadContract = vi.fn(async ({ functionName }: { functionName: string }
   return null;
 });
 
-const mockMulticall = vi.fn(async () => []);
+const mockMulticall = vi.fn(async (_req?: unknown): Promise<unknown[]> => []);
+const mockReceipt = vi.fn(async (): Promise<unknown> => null);
+let mockOwnedAgents: unknown[] = [];
+vi.mock('@/lib/server/eight004scan', () => ({ getAgentsByOwner: vi.fn(async () => mockOwnedAgents) }));
 
 vi.mock('viem', async () => {
   const actual = await vi.importActual('viem');
@@ -49,6 +52,7 @@ vi.mock('viem', async () => {
     createPublicClient: () => ({
       readContract: mockReadContract,
       multicall: mockMulticall,
+      getTransactionReceipt: mockReceipt,
     }),
     http: () => ({}),
     fallback: (transports: unknown[]) => transports[0],
@@ -64,6 +68,7 @@ vi.mock('viem/chains', () => ({
 vi.mock('@/lib/contracts/booa-v2', () => ({
   getV2Address: () => '0x7aecA981734d133d3f695937508C48483BA6b654',
   getV2ChainId: () => 360,
+  isBooaContract: (a: string) => ['0x7aeca981734d133d3f695937508c48483ba6b654', '0xbc48fd45aaaf6549293056606397d351a100b222'].includes(a?.toLowerCase()),
   BOOA_V2_ABI: [{ name: 'ownerOf', type: 'function', stateMutability: 'view', inputs: [{ name: 'tokenId', type: 'uint256' }], outputs: [{ name: '', type: 'address' }] }],
 }));
 
@@ -73,6 +78,11 @@ vi.mock('@/lib/contracts/identity-registry', () => ({
   IDENTITY_REGISTRY_ABI: [
     { name: 'ownerOf', type: 'function', stateMutability: 'view', inputs: [{ name: 'tokenId', type: 'uint256' }], outputs: [{ name: '', type: 'address' }] },
     { name: 'tokenURI', type: 'function', stateMutability: 'view', inputs: [{ name: 'tokenId', type: 'uint256' }], outputs: [{ name: '', type: 'string' }] },
+    { type: 'event', name: 'Registered', inputs: [
+      { name: 'agentId', type: 'uint256', indexed: true },
+      { name: 'agentURI', type: 'string', indexed: false },
+      { name: 'owner', type: 'address', indexed: true },
+    ] },
   ],
 }));
 
@@ -457,5 +467,101 @@ describe('agent-registry POST: ownership gate', () => {
       { params: Promise.resolve({ chainId: '360', tokenId: '42' }) },
     );
     expect(nftOwner.ownsBooa).toHaveBeenCalledWith(ADDR, 42, 360);
+  });
+});
+
+describe('agent-registry: other collections and agents past the scan range', () => {
+  const REGISTRY = '0x8004A169FB4a3325136EB29fA0ceB6D2e539a432';
+  const SHAPE_BOOA = 'eip155:360:0x7aecA981734d133d3f695937508C48483BA6b654';
+  const OTHER = '0x45025c0000000000000000000000000000000001';
+  const WALLET = '0x00000000000000000000000000000000000000a1';
+  const VALID_TX = '0x' + 'b'.repeat(64);
+  const dataUri = (o: object) => `data:application/json;base64,${Buffer.from(JSON.stringify(o)).toString('base64')}`;
+
+  async function registeredReceipt(agentURI: string) {
+    const { encodeEventTopics, encodeAbiParameters } = await vi.importActual<typeof import('viem')>('viem');
+    const { IDENTITY_REGISTRY_ABI } = await import('@/lib/contracts/identity-registry');
+    return {
+      status: 'success',
+      logs: [{
+        address: REGISTRY,
+        topics: encodeEventTopics({ abi: IDENTITY_REGISTRY_ABI, eventName: 'Registered', args: { agentId: BigInt(7), owner: WALLET } }),
+        data: encodeAbiParameters([{ type: 'string' }], [agentURI]),
+      }],
+    };
+  }
+
+  function post(body: object) {
+    return new NextRequest('http://localhost/api/agent-registry/360/42', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-siwe-address': WALLET },
+      body: JSON.stringify({ address: WALLET, registryAgentId: 7, txHash: VALID_TX, ...body }),
+    });
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Object.keys(mockRedisStore).forEach(key => delete mockRedisStore[key]);
+    mockOwnsBooa = true;
+    mockNftOwner = '0xalice';
+    mockOwnedAgents = [];
+    mockMulticall.mockImplementation(async () => []);
+    mockReadContract.mockImplementation(async ({ functionName }: { functionName: string }) => {
+      if (functionName === 'ownerOf') return mockNftOwner;
+      if (functionName === 'tokenURI') return mockTokenURI;
+      return null;
+    });
+  });
+
+  it('does not credit BOOA #42 with another collection\'s #42 found by the scan', async () => {
+    mockMulticall.mockImplementationOnce(async () => [
+      { status: 'success', result: dataUri({ nftOrigin: { contract: `eip155:360:${OTHER}`, tokenId: 42, originalOwner: '0xalice' } }) },
+    ]);
+    const { GET } = await import('@/app/api/agent-registry/[chainId]/[tokenId]/route');
+    const res = await GET(new NextRequest('http://localhost/api/agent-registry/360/42'), { params: Promise.resolve({ chainId: '360', tokenId: '42' }) });
+    expect(res.status).toBe(404);
+  });
+
+  it('finds the holder\'s BOOA agent beyond agentId 3000 through 8004scan, checked on chain', async () => {
+    mockOwnedAgents = [
+      { chainId: 360, contractAddress: REGISTRY.toLowerCase(), tokenId: '36791', ownerAddress: '0xalice' },
+      { chainId: 1, contractAddress: REGISTRY.toLowerCase(), tokenId: '5', ownerAddress: '0xalice' },
+    ];
+    mockMulticall.mockImplementation(async (req: unknown) => {
+      const { contracts } = req as { contracts: { functionName: string; args: bigint[] }[] };
+      if (contracts[0]?.functionName !== 'ownerOf') return [];
+      expect(contracts.map((c) => Number(c.args[0]))).toEqual([36791, 36791]);
+      return [
+        { status: 'success', result: '0xALICE' },
+        { status: 'success', result: dataUri({ nftOrigin: { contract: SHAPE_BOOA, tokenId: 42, originalOwner: '0xalice' } }) },
+      ];
+    });
+    const { GET } = await import('@/app/api/agent-registry/[chainId]/[tokenId]/route');
+    const res = await GET(new NextRequest('http://localhost/api/agent-registry/360/42'), { params: Promise.resolve({ chainId: '360', tokenId: '42' }) });
+    const data = await res.json();
+    expect(res.status).toBe(200);
+    expect(data.verified).toBe(true);
+    expect(JSON.stringify(data.registrations)).toContain('36791');
+  });
+
+  it('POST refuses to file another collection\'s #42 under BOOA #42', async () => {
+    mockReceipt.mockImplementation(async () => registeredReceipt(dataUri({ nftOrigin: { contract: `eip155:360:${OTHER}`, tokenId: 42 } })));
+    mockTokenURI = dataUri({ nftOrigin: { contract: `eip155:360:${OTHER}`, tokenId: 42 } });
+    const { POST } = await import('@/app/api/agent-registry/[chainId]/[tokenId]/route');
+    const res = await POST(post({}), { params: Promise.resolve({ chainId: '360', tokenId: '42' }) });
+    expect(res.status).toBe(400);
+    expect(mockRedisStore['agent:registry:360:42']).toBeUndefined();
+  });
+
+  it('POST counts a Bridge registration of another collection without touching BOOA #42', async () => {
+    mockOwnsBooa = false;
+    mockReceipt.mockImplementation(async () => registeredReceipt(dataUri({ nftOrigin: { contract: `eip155:360:${OTHER}`, tokenId: 42 } })));
+    mockTokenURI = dataUri({ nftOrigin: { contract: `eip155:360:${OTHER}`, tokenId: 42 } });
+    const { POST } = await import('@/app/api/agent-registry/[chainId]/[tokenId]/route');
+    const res = await POST(post({ contract: OTHER }), { params: Promise.resolve({ chainId: '360', tokenId: '42' }) });
+    expect(res.status).toBe(200);
+    expect(mockRedisStore[`bridge:registered:360:${OTHER}:42`]).toMatchObject({ agentId: 7 });
+    expect(mockRedisStore['agent:registry:360:42']).toBeUndefined();
+    expect(mockRedisStore['bridge:registered:360:42']).toBeUndefined();
   });
 });

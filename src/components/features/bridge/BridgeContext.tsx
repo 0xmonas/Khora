@@ -650,7 +650,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
       fetch(`/api/agent-registry/${targetChainId}/${selectedNFT.tokenId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-siwe-address': address },
-        body: JSON.stringify({ address, registryAgentId: Number(registeredAgentId), txHash: hash }),
+        body: JSON.stringify({ address, registryAgentId: Number(registeredAgentId), txHash: hash, contract: selectedNFT.contractAddress }),
       }).catch(() => {});
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Registration failed';
