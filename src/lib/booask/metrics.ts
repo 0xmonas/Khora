@@ -97,9 +97,9 @@ export async function recordBooaskRequest(m: RequestMetrics): Promise<void> {
   }
 }
 
-// Gemini 2.5 Flash Lite pricing (USD per 1M tokens). Update if Google changes.
-const PRICE_INPUT_PER_M_USD = 0.10;
-const PRICE_OUTPUT_PER_M_USD = 0.40;
+// Gemini 3.5 Flash-Lite pricing (USD per 1M tokens, output includes thinking). Update if Google changes.
+const PRICE_INPUT_PER_M_USD = 0.30;
+const PRICE_OUTPUT_PER_M_USD = 2.50;
 
 export function computeGeminiCostUSD(inputTokens: number, outputTokens: number): number {
   return (

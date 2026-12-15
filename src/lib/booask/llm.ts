@@ -1,7 +1,7 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import type { BooaskMessage, ToolDef, ToolExecutor } from './types';
 
-const MODEL = process.env.GEMINI_CHAT_MODEL || 'gemini-2.5-flash-lite';
+const MODEL = process.env.GEMINI_CHAT_MODEL || 'gemini-3.5-flash-lite';
 const MAX_TOOL_ITERATIONS = 6;
 const MAX_TOOL_CALLS = 8;
 
@@ -158,6 +158,7 @@ export interface RunBooaskResult {
 interface GeminiUsageMetadata {
   promptTokenCount?: number;
   candidatesTokenCount?: number;
+  thoughtsTokenCount?: number;
   totalTokenCount?: number;
 }
 
@@ -198,7 +199,7 @@ export async function runBooask(opts: {
     const usage = (response as { usageMetadata?: GeminiUsageMetadata }).usageMetadata;
     if (usage) {
       inputTokens += usage.promptTokenCount ?? 0;
-      outputTokens += usage.candidatesTokenCount ?? 0;
+      outputTokens += (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0);
     }
 
     const candidate = response.candidates?.[0];

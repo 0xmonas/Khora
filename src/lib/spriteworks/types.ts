@@ -336,8 +336,8 @@ export const PROVIDERS: ProviderInfo[] = [
   {
     id: 'gemini',
     label: 'Google Gemini',
-    description: 'Gemini 3 Pro Image, client-side direct',
-    costHint: '~$0.10–0.15/atlas',
+    description: 'Gemini Nano Banana 3, client-side direct',
+    costHint: '~$0.03–0.05/atlas',
     envKeyName: 'gemini-api-key',
   },
   {

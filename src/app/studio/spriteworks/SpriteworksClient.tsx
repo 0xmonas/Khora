@@ -686,7 +686,7 @@ export function SpriteworksClient() {
               />
               Bust → full body
               <span
-                title="If your character image is a bust portrait (head + shoulders only), one extra AI call extends it into a full body before the atlas pass. Recommended for BOOA tokens. Turn this off if you uploaded a full-body image already.\n\nCost: +1 generation per character (≈ +$0.10–0.15)."
+                title="If your character image is a bust portrait (head + shoulders only), one extra AI call extends it into a full body before the atlas pass. Recommended for BOOA tokens. Turn this off if you uploaded a full-body image already.\n\nCost: +1 generation per character (≈ +$0.03–0.05 with Gemini)."
                 className="ml-auto inline-flex items-center justify-center w-3 h-3 border border-muted-foreground/40 text-[8px] hover:border-foreground hover:text-foreground transition-colors cursor-help"
               >
                 ?

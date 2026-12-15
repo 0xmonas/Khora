@@ -117,10 +117,10 @@ export interface AiModel {
 
 export const AI_MODELS: AiModel[] = [
   {
-    id: 'gemini-3-pro-image-preview',
-    label: 'Gemini 3 Pro Image',
+    id: 'gemini-nano-banana-3',
+    label: 'Gemini Nano Banana 3',
     provider: 'gemini',
-    costPerImage: 0.134,
+    costPerImage: 0.034,
     currency: 'USD',
     keyLabel: 'Gemini API Key',
     keyPlaceholder: 'AIza...',

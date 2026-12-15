@@ -15,7 +15,7 @@ import {
 
 export const maxDuration = 30;
 
-const MODEL = process.env.GEMINI_LORE_MODEL || 'gemini-2.5-flash-lite';
+const MODEL = process.env.GEMINI_LORE_MODEL || 'gemini-3.5-flash-lite';
 
 const ETH_MAINNET = 1;
 const SHAPE_MAINNET = 360;

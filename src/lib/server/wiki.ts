@@ -15,7 +15,7 @@ import { PERSONALITY_LIST, BOUNDARY_LIST } from '@/lib/booa-taxonomy';
 import { OASF_SKILLS, OASF_DOMAINS } from '@/lib/oasf-taxonomy';
 import { BOOA_PALETTES } from '@/lib/booa-palettes';
 
-const MODEL = process.env.GEMINI_WIKI_MODEL || 'gemini-2.5-flash-lite';
+const MODEL = process.env.GEMINI_WIKI_MODEL || 'gemini-3.5-flash-lite';
 const DAILY_MAX = Number(process.env.WIKI_DAILY_GLOBAL_MAX || 300);
 const REFRESH_MS = Number(process.env.WIKI_REFRESH_SECONDS || 600) * 1000;
 const ETH_CHAIN_ID = 1;

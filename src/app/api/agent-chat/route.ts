@@ -8,7 +8,7 @@ import { traitsToAgent } from '@/utils/helpers/exportFormats';
 
 export const maxDuration = 30;
 
-const MODEL = process.env.GEMINI_CHAT_MODEL || 'gemini-2.5-flash-lite';
+const MODEL = process.env.GEMINI_CHAT_MODEL || 'gemini-3.5-flash-lite';
 
 // Global daily cap across all chat users (cost ceiling).
 // BYOK users bypass this; only the shared/free tier counts.

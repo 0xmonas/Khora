@@ -27,4 +27,17 @@ describe('runBooask', () => {
     const prompt: string = generateContent.mock.calls[0][0].config.systemInstruction;
     expect(prompt).not.toMatch(/cobbee|your-agent-your-rules|activate-your-agent|blog\/booa-api|Retrospective/i);
   });
+
+  it('counts billed thinking tokens as output', async () => {
+    process.env.GEMINI_API_KEY = 'test';
+    generateContent.mockReset();
+    generateContent.mockResolvedValue({
+      candidates: [{ content: { parts: [{ text: 'ok' }] } }],
+      usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 20, thoughtsTokenCount: 30 },
+    });
+    const { runBooask } = await import('@/lib/booask/llm');
+    const r = await runBooask({ message: 'q', history: [], toolDefs: [], executors: {} });
+    expect(r.inputTokens).toBe(100);
+    expect(r.outputTokens).toBe(50);
+  });
 });

@@ -61,7 +61,7 @@ async function dataUrlToImageData(dataUrl: string): Promise<ImageData> {
 }
 
 function base64ToDataUrl(b64: string): string {
-  return `data:image/png;base64,${b64}`;
+  return `data:image/${b64.startsWith('/9j/') ? 'jpeg' : 'png'};base64,${b64}`;
 }
 
 // All gen rows share the source state name so the rebuild step can collect

@@ -235,7 +235,7 @@
 
  Agent Chat    /studio/agent-chat → POST /api/agent-chat
                signed in + owns the BOOA; Gemini (GEMINI_CHAT_MODEL,
-               default gemini-2.5-flash-lite); 10 messages/day/wallet,
+               default gemini-3.5-flash-lite); 10 messages/day/wallet,
                5,000/day global, own Gemini key (x-gemini-key, never
                stored) skips the quota; injection filter with lockout;
                history only in the browser

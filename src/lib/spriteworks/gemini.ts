@@ -1,6 +1,6 @@
 import { GoogleGenAI, Modality } from '@google/genai';
 
-const DEFAULT_MODEL = 'gemini-3-pro-image-preview';
+const DEFAULT_MODEL = 'gemini-nano-banana-3';
 
 export interface GeminiSpriteArgs {
   apiKey: string;
@@ -32,7 +32,7 @@ async function callGemini(apiKey: string, model: string, parts: { inlineData?: {
     }
     throw e;
   }
-  const generated = response.candidates?.[0]?.content?.parts?.[0];
+  const generated = response.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
   if (generated?.inlineData?.data) return generated.inlineData.data;
   throw new Error('Gemini returned no image data.');
 }

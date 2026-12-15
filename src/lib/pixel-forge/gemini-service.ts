@@ -17,7 +17,7 @@ export async function generatePixelAsset(
   selection?: GenerateSelection | null,
   hasExistingArt: boolean = false,
   transparentBg: boolean = true,
-  model: string = 'gemini-3-pro-image-preview',
+  model: string = 'gemini-nano-banana-3',
   spriteMode: boolean = false,
   layoutGuideBase64?: string,
   extraReferenceBase64?: string,
@@ -93,9 +93,9 @@ Style: Retro, 8-bit, clean lines, pure pixel art with hard edges.${paletteLine}$
       config: { responseModalities: [Modality.IMAGE] },
     });
 
-    const generated = response.candidates?.[0]?.content?.parts?.[0];
-    if (generated?.inlineData?.data) {
-      return `data:image/png;base64,${generated.inlineData.data}`;
+    const generated = response.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
+    if (generated?.data) {
+      return `data:${generated.mimeType || 'image/png'};base64,${generated.data}`;
     }
     throw new Error('No image data returned from Gemini.');
   } catch (error) {
