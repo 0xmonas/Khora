@@ -488,7 +488,8 @@ async function generateEntry(
     const text = response.text?.trim();
     if (!text) return null;
     return text.replace(/^#+\s.*$/gm, '').trim().slice(0, 1200);
-  } catch {
+  } catch (err) {
+    console.error('[wiki] entry generation failed:', err instanceof Error ? err.message.slice(0, 300) : err);
     try { await getRedis().set(cooldownKey, 1, { ex: 300 }); } catch { /* best effort */ }
     return null;
   }
