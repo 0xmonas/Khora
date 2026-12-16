@@ -26,7 +26,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     return NextResponse.json({ error: 'Invalid tokenId' }, { status: 400 });
   }
 
-  const rl = await writeLimiter.limit(`refresh:${getIP(req)}`);
+  const rl = await writeLimiter.limit(`refresh:${getIP(req)}`).catch(() => null);
+  if (!rl) {
+    return NextResponse.json({ error: 'Service temporarily unavailable. Please try again later.' }, { status: 503 });
+  }
   if (!rl.success) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }

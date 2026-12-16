@@ -9,6 +9,7 @@ import { ArrowLeft, Loader2, Check, ArrowUpRight, RefreshCw, AlertTriangle, Rota
 import { Header } from '@/components/layouts/Header';
 import { Footer } from '@/components/layouts/Footer';
 import { ConnectPrompt } from '@/components/features/generator/components/ConnectPrompt';
+import { awakenedHere } from '@/lib/awakened-here';
 import { getBooaEthAddress } from '@/lib/contracts/booa-eth';
 import { BOOA_CONFIG_ABI, OVERRIDE_COMPONENTS, LIMITS, KEEP, getBooaConfigAddress, vibeError, encodeBg, decodeBg } from '@/lib/contracts/booa-config';
 import { decodeAbiParameters } from 'viem';
@@ -275,6 +276,7 @@ export default function MyBooasPage() {
           for (const a of awk.agents || []) map[String(a.tokenId)] = Number(a.agentId);
         } catch {}
       }
+      for (const [tokenId, agentId] of Object.entries(awakenedHere())) if (agentId > 0 && !map[tokenId]) map[tokenId] = agentId;
       setAgentByToken(map);
       const ethData = await ethRes.json();
       const owned: BOOA[] = (Array.isArray(ethData.nfts) ? ethData.nfts as BOOA[] : [])

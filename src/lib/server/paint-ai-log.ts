@@ -3,7 +3,7 @@ import { getRedis } from '@/lib/server/redis';
 const PREFIX = 'paint-ai:metrics';
 const TTL = 90 * 86400;
 
-export type PaintAiOutcome = 'ok' | 'empty_refunded' | 'no_image' | 'budget' | 'key_refused' | 'key_quota' | 'free_used' | 'denied' | 'error';
+export type PaintAiOutcome = 'ok' | 'empty_refunded' | 'no_image' | 'budget' | 'key_refused' | 'key_quota' | 'free_used' | 'free_limit' | 'denied' | 'error';
 
 export interface PaintAiEvent {
   tokenId: number;

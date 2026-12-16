@@ -1,4 +1,5 @@
 import { Ratelimit } from '@upstash/ratelimit';
+import { strict } from '@/lib/ratelimit-strict';
 import { Redis } from '@upstash/redis/cloudflare';
 
 const redis = new Redis({
@@ -10,29 +11,29 @@ const redis = new Redis({
  * General API rate limiter: 60 requests per 60 seconds per IP.
  * Sliding window algorithm for smooth limiting.
  */
-export const generalLimiter = new Ratelimit({
+export const generalLimiter = strict(new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(60, '60 s'),
   prefix: 'rl:general',
   timeout: 1000,
-});
+}));
 
 /**
  * Rate limiter for write operations (POST/DELETE): 30 per 60s per IP.
  */
-export const writeLimiter = new Ratelimit({
+export const writeLimiter = strict(new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(30, '60 s'),
   prefix: 'rl:write',
   timeout: 1000,
-});
+}));
 
-export const imageLimiter = new Ratelimit({
+export const imageLimiter = strict(new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(240, '60 s'),
   prefix: 'rl:image',
   timeout: 1000,
-});
+}));
 
 const MEMORY_WINDOW_MS = 60_000;
 const memoryHits = new Map<string, number[]>();

@@ -13,6 +13,9 @@ vi.mock('@upstash/ratelimit', () => ({
       return {};
     }
     constructor() {}
+    async limit() {
+      return { success: true };
+    }
   },
 }));
 

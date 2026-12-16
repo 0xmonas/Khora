@@ -8,6 +8,7 @@ import { mainnet } from 'wagmi/chains';
 import { ArrowLeft, Loader2, Check, ArrowUpRight, RefreshCw } from 'lucide-react';
 import { Header } from '@/components/layouts/Header';
 import { Footer } from '@/components/layouts/Footer';
+import { awakenedHere, forgetAwakening, rememberAwakening } from '@/lib/awakened-here';
 import { ConnectPrompt } from '@/components/features/generator/components/ConnectPrompt';
 import {
   BOOA_ADAPTER_ABI, getAdapterAddress, TOKEN_STANDARD_ERC721,
@@ -59,6 +60,7 @@ export default function AwakenPage() {
   const [shapeCount, setShapeCount] = useState(0);
   const [awakenedCount, setAwakenedCount] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [listError, setListError] = useState(false);
   const [selected, setSelected] = useState<BOOA | null>(null);
   const [state, setState] = useState<AwakenState>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +75,7 @@ export default function AwakenPage() {
   const load = useCallback(async (fresh = false) => {
     if (!address || !booaEth) { setBoois([]); setShapeCount(0); return; }
     setLoading(true);
+    setListError(false);
     setSelected(null);
     try {
       const [ethRes, shapeRes, awkRes] = await Promise.all([
@@ -86,17 +89,13 @@ export default function AwakenPage() {
       const ethData = await ethRes.json();
       const owned: BOOA[] = Array.isArray(ethData.nfts) ? ethData.nfts : [];
 
-      let awakenedIds = new Set<number>();
-      if (awkRes && awkRes.ok) {
-        try {
-          const awkData = await awkRes.json();
-          awakenedIds = new Set<number>(
-            (awkData.agents || [])
-              .filter((a: { holder?: string }) => a.holder?.toLowerCase() === address.toLowerCase())
-              .map((a: { tokenId: number }) => Number(a.tokenId)),
-          );
-        } catch { /* leave empty — falls back to showing everything */ }
-      }
+      // Without the awakened list nothing is offered: showing every BOOA would let
+      // an already-awakened one be registered a second time.
+      if (!ethRes.ok || !awkRes || !awkRes.ok) throw new Error('list unavailable');
+      const awkData = await awkRes.json();
+      if (!Array.isArray(awkData?.agents)) throw new Error('list unavailable');
+      const awakenedIds = new Set<number>(Object.keys(awakenedHere()).map(Number));
+      for (const a of awkData.agents as { tokenId: number }[]) awakenedIds.add(Number(a.tokenId));
 
       setAwakenedCount(owned.filter((n) => awakenedIds.has(Number(n.tokenId))).length);
       const open = owned.filter((n) => !awakenedIds.has(Number(n.tokenId)));
@@ -115,6 +114,7 @@ export default function AwakenPage() {
       setBoois([]);
       setShapeCount(0);
       setAwakenedCount(0);
+      setListError(true);
     } finally {
       setLoading(false);
     }
@@ -148,8 +148,17 @@ export default function AwakenPage() {
         functionName: 'register',
         args: [TOKEN_STANDARD_ERC721, selected.contractAddress as `0x${string}`, BigInt(selected.tokenId), agentURI],
       });
+      rememberAwakening(selected.tokenId);
       setNote('Confirming onchain');
-      const receipt = await publicClient.waitForTransactionReceipt({ hash });
+      const replaced = { away: false };
+      const receipt = await publicClient.waitForTransactionReceipt({
+        hash,
+        onReplaced: (r) => { replaced.away = r.reason !== 'repriced'; },
+      });
+      if (receipt.status !== 'success' || replaced.away) {
+        forgetAwakening(selected.tokenId);
+        throw new Error('The transaction did not go through. Nothing was awakened.');
+      }
 
       let agentId = '';
       for (const log of receipt.logs) {
@@ -158,6 +167,7 @@ export default function AwakenPage() {
           break;
         }
       }
+      rememberAwakening(selected.tokenId, Number(agentId) || 0);
       setResult({ agentId, txHash: hash });
       setState('done');
       setNote('');
@@ -263,6 +273,16 @@ export default function AwakenPage() {
                           <div className="flex flex-col items-center justify-center py-16 gap-3">
                             <div className="w-5 h-5 border-2 border-neutral-300 dark:border-neutral-700 border-t-transparent rounded-full animate-spin" />
                             <p className="text-xs text-muted-foreground" style={font}>Loading your BOOAs</p>
+                          </div>
+                        ) : listError ? (
+                          <div className="flex flex-col items-center justify-center py-16 gap-3 text-center px-6">
+                            <p className="text-xs text-foreground" style={font}>Could not load your BOOAs right now.</p>
+                            <p className="text-[11px] text-muted-foreground max-w-xs leading-relaxed" style={font}>
+                              Nothing is offered until we can check which BOOAs are already awakened. Try again in a moment.
+                            </p>
+                            <button onClick={() => void load(true)} className="mt-1 text-[11px] px-4 py-2 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black hover:opacity-90 transition-opacity uppercase tracking-wider" style={font}>
+                              Try again
+                            </button>
                           </div>
                         ) : boois.length === 0 ? (
                           <div className="flex flex-col items-center justify-center py-16 gap-3 text-center px-6">

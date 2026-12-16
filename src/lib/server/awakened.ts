@@ -99,10 +99,9 @@ export async function scanAwakenings(chainId: number, fresh = false): Promise<Aw
   const client = await makeClient(chainId);
   if (!client) return [];
 
-  let index: AwakenedIndex | null = null;
-  try {
-    index = await getRedis().get<AwakenedIndex>(INDEX_KEY(chainId));
-  } catch { /* index unavailable — rebuild from deploy block */ }
+  // A failed read must throw: treating it as "no index yet" would rescan from the
+  // deploy block on every request for as long as Redis is down.
+  const index = await getRedis().get<AwakenedIndex>(INDEX_KEY(chainId));
 
   const latest = await client.getBlockNumber();
   const caughtUp = index !== null && BigInt(index.cursor) >= latest - HEAD_SLACK;

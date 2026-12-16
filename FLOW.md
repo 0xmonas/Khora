@@ -137,7 +137,11 @@
  Grid drawn in the browser from chain data (bitmap + config + paint),
  byte-equal to the live renderer. Awakened BOOAs are listed first.
  ?token={id} opens a BOOA in Configure; ?token={id}&awakened=1 (after
- Awaken) and the old ?highlight= read the awakened list fresh.
+ Awaken) and the old ?highlight= read the awakened list fresh
+ (/api/awakened?fresh=1: one fresh scan per IP per 20 s and 6 per chain
+ per minute, otherwise the cached list). A BOOA awakened in this browser
+ session is also remembered locally, so it shows as awakened and is not
+ offered again while the list catches up.
 
  One BOOA at a time: the art and its links (OpenSea, Checker, 8004scan,
  Adapter) and an Agent card on the left; Profile, Configure and Export
@@ -260,7 +264,8 @@
                the paint cap; it lands as unsaved changes
                one free edit per BOOA ever (Redis paint-ai:free:{id}, claimed
                with SET NX, given back on a failure or, up to twice, when
-               nothing usable came back); after that the user's own Gemini
+               nothing usable came back), at most 5 free attempts per BOOA
+               per day; after that the user's own Gemini
                key (x-gemini-key, never stored on the server), unlimited
                every request logs one "paint-ai" line (outcome, ms per
                step, px, tokens) and adds to Redis paint-ai:metrics:{day}

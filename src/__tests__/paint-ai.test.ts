@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import sharp from 'sharp';
+import { ContractFunctionExecutionError, ContractFunctionRevertedError } from 'viem';
+import { getBooaAgent } from '@/lib/server/booa';
 import { lookRgba, settle, holeMask, keyFor, paintPrompt, PAINT_AI_SCALE } from '@/lib/paint-ai';
 import { bgSlot, outsideMask, posterize, BOOA_PALETTES } from '@/lib/booa-palettes';
 
@@ -156,7 +158,8 @@ describe('AI paint settle', () => {
 
 const store = new Map<string, string>();
 const generateMock = vi.fn();
-const reads = { owner: '0x00000000000000000000000000000000000000aa', bitmap: '' };
+const HOLDER = '0x00000000000000000000000000000000000000aa';
+const reads: { owner: string | Error; bitmap: string } = { owner: HOLDER, bitmap: '' };
 
 vi.mock('@/lib/server/redis', () => ({
   getRedis: () => ({
@@ -168,6 +171,7 @@ vi.mock('@/lib/server/redis', () => ({
     del: vi.fn(async (k: string) => (store.delete(k) ? 1 : 0)),
     exists: vi.fn(async (k: string) => (store.has(k) ? 1 : 0)),
     incr: vi.fn(async (k: string) => { const n = Number(store.get(k) ?? 0) + 1; store.set(k, String(n)); return n; }),
+    expire: vi.fn(async () => 1),
   }),
 }));
 vi.mock('@/lib/ratelimit', () => ({ heavyLimiter: { limit: vi.fn(async () => ({ success: true })) } }));
@@ -187,7 +191,11 @@ vi.mock('viem', async (orig) => {
   return {
     ...real,
     createPublicClient: () => ({
-      readContract: vi.fn(async ({ functionName }: { functionName: string }) => (functionName === 'ownerOf' ? reads.owner : reads.bitmap)),
+      readContract: vi.fn(async ({ functionName }: { functionName: string }) => {
+        if (functionName !== 'ownerOf') return reads.bitmap;
+        if (reads.owner instanceof Error) throw reads.owner;
+        return reads.owner;
+      }),
     }),
   };
 });
@@ -209,11 +217,13 @@ async function modelReply(addShape: boolean, backdrop?: string) {
   return { candidates: [{ content: { parts: [{ inlineData: { data: png.toString('base64'), mimeType: 'image/png' } }] } }] };
 }
 
+const noPicture = { candidates: [], usageMetadata: { promptTokenCount: 1300 } };
+
 async function post(headers: Record<string, string> = {}) {
   const { POST } = await import('@/app/api/paint-ai/route');
   return POST(new NextRequest('http://localhost:3000/api/paint-ai', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-siwe-address': reads.owner, ...headers },
+    headers: { 'content-type': 'application/json', 'x-siwe-address': HOLDER, ...headers },
     body: JSON.stringify({ tokenId: 7, prompt: 'a small moon', palette: 0, levels: 16, bg: '', paint: [] }),
   }));
 }
@@ -223,6 +233,7 @@ describe('POST /api/paint-ai free edit', () => {
     store.clear();
     events.length = 0;
     generateMock.mockReset();
+    reads.owner = HOLDER;
     reads.bitmap = bitmapHex(figureGrid());
   });
 
@@ -276,5 +287,75 @@ describe('POST /api/paint-ai free edit', () => {
     expect(res.status).toBe(403);
     expect(generateMock).not.toHaveBeenCalled();
     expect(store.size).toBe(0);
+  });
+
+  it('gives the free edit back when the model returns no picture', async () => {
+    generateMock.mockResolvedValue(noPicture);
+    expect((await post()).status).toBe(502);
+    expect(store.has('paint-ai:free:7')).toBe(false);
+  });
+
+  it('stops paying for free attempts on one BOOA after the daily limit', async () => {
+    generateMock.mockResolvedValue(noPicture);
+    const statuses: number[] = [];
+    for (let i = 0; i < 12; i++) statuses.push((await post()).status);
+    expect(generateMock).toHaveBeenCalledTimes(5);
+    expect(statuses.slice(0, 5)).toEqual([502, 502, 502, 502, 502]);
+    expect(statuses.slice(5).every((s) => s === 429)).toBe(true);
+    expect(store.has('paint-ai:free:7')).toBe(false);
+    expect(events.at(-1)?.outcome).toBe('free_limit');
+  });
+
+  it('counts attempts that end in a model error too', async () => {
+    generateMock.mockRejectedValue(new Error('upstream down'));
+    for (let i = 0; i < 12; i++) await post();
+    expect(generateMock).toHaveBeenCalledTimes(5);
+  });
+
+  it('does not count attempts made with the holder\'s own key', async () => {
+    generateMock.mockResolvedValue(noPicture);
+    for (let i = 0; i < 8; i++) expect((await post({ 'x-gemini-key': `AIza${'a'.repeat(35)}` })).status).toBe(502);
+    expect(generateMock).toHaveBeenCalledTimes(8);
+    expect((await post()).status).toBe(502);
+    expect(generateMock).toHaveBeenCalledTimes(9);
+  });
+
+  it('refuses a BOOA that is not awakened', async () => {
+    vi.mocked(getBooaAgent).mockResolvedValueOnce(null);
+    const res = await post();
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toMatch(/awaken/i);
+  });
+
+  it('treats a BOOA that does not exist on Ethereum as not held', async () => {
+    const call = { abi: [], functionName: 'ownerOf' };
+    const nonexistentToken = `0x7e273289${'0'.repeat(63)}7` as const;
+    reads.owner = new ContractFunctionExecutionError(new ContractFunctionRevertedError({ ...call, data: nonexistentToken }), call);
+    expect((await post()).status).toBe(403);
+    expect(generateMock).not.toHaveBeenCalled();
+  });
+
+  it('reports an RPC internal error as a failed read, though viem labels it a revert', async () => {
+    const call = { abi: [], functionName: 'ownerOf' };
+    reads.owner = new ContractFunctionExecutionError(new ContractFunctionRevertedError({ ...call, message: 'internal error' }), call);
+    const res = await post();
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).not.toMatch(/holder/i);
+  });
+
+  it('reports a failed chain read as a failed read, not as a missing holder', async () => {
+    reads.owner = new Error('rpc down');
+    const res = await post();
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).not.toMatch(/holder/i);
+    expect(generateMock).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed agent lookup as a failed read, not as an asleep BOOA', async () => {
+    vi.mocked(getBooaAgent).mockRejectedValueOnce(new Error('index unavailable'));
+    const res = await post();
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).not.toMatch(/awaken/i);
+    expect(generateMock).not.toHaveBeenCalled();
   });
 });

@@ -76,11 +76,14 @@ describe('Auth Routes', () => {
     Object.keys(mockSession).forEach((key) => delete mockSession[key]);
   });
 
+  const nonceRequest = (site?: string, mode = 'cors') =>
+    new Request('http://localhost:3000/api/auth/nonce', { headers: site ? { 'sec-fetch-site': site, 'sec-fetch-mode': mode } : {} });
+
   describe('GET /api/auth/nonce', () => {
     it('should return a 32-char hex nonce and store it in session', async () => {
       const { GET } = await import('@/app/api/auth/nonce/route');
 
-      const response = await GET();
+      const response = await GET(nonceRequest());
       const body = await response.json();
 
       expect(body.nonce).toMatch(/^[0-9a-f]{32}$/);
@@ -93,8 +96,8 @@ describe('Auth Routes', () => {
     it('should generate a fresh nonce on each request', async () => {
       const { GET } = await import('@/app/api/auth/nonce/route');
 
-      const first = await (await GET()).json();
-      const second = await (await GET()).json();
+      const first = await (await GET(nonceRequest())).json();
+      const second = await (await GET(nonceRequest())).json();
 
       expect(first.nonce).not.toBe(second.nonce);
     });
@@ -105,11 +108,35 @@ describe('Auth Routes', () => {
 
       const { GET } = await import('@/app/api/auth/nonce/route');
 
-      await GET();
+      await GET(nonceRequest());
 
       expect(mockSession.address).toBeUndefined();
       expect(mockSession.chainId).toBeUndefined();
       expect(mockSession.nonce).toMatch(/^[0-9a-f]{32}$/);
+    });
+
+    it('serves a same-origin request', async () => {
+      const { GET } = await import('@/app/api/auth/nonce/route');
+      expect((await GET(nonceRequest('same-origin'))).status).toBe(200);
+    });
+
+    it.each([
+      ['cross-site', 'cors'],
+      ['same-site', 'cors'],
+      ['none', 'navigate'],
+      ['same-origin', 'navigate'],
+    ])('leaves the session alone on a %s %s request', async (site, mode) => {
+      mockSession.address = '0x1234';
+      mockSession.chainId = 1;
+
+      const { GET } = await import('@/app/api/auth/nonce/route');
+      const response = await GET(nonceRequest(site, mode));
+
+      expect(response.status).toBe(403);
+      expect(mockSession.address).toBe('0x1234');
+      expect(mockSession.chainId).toBe(1);
+      expect(mockSession.nonce).toBeUndefined();
+      expect(mockSave).not.toHaveBeenCalled();
     });
   });
 

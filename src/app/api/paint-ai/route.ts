@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Modality, ThinkingLevel } from '@google/genai';
 import sharp from 'sharp';
-import { createPublicClient, fallback, hexToBytes, http, parseAbi } from 'viem';
+import { BaseError, ContractFunctionRevertedError, createPublicClient, fallback, hexToBytes, http, parseAbi } from 'viem';
 import { mainnet } from 'viem/chains';
 import { generate, AiBudgetExceeded } from '@/lib/server/gemini';
 import { getRedis } from '@/lib/server/redis';
@@ -19,10 +19,12 @@ export const maxDuration = 60;
 
 const ADDRESS_RE = /^0x[a-fA-F0-9]{40}$/;
 const HEX = /^[0-9A-F]{6}$/;
-const PENDING_TTL = 300;
+const PENDING_TTL = 90;
 const MAX_FREE_RETRIES = 2;
+const MAX_FREE_TRIES_PER_DAY = 5;
 const freeKey = (id: number) => `paint-ai:free:${id}`;
 const retryKey = (id: number) => `paint-ai:retry:${id}`;
+const triesKey = (id: number) => `paint-ai:tries:${id}:${new Date().toISOString().slice(0, 10)}`;
 
 const alchemy = process.env.ALCHEMY_API_KEY;
 const client = createPublicClient({
@@ -38,13 +40,19 @@ function fail(error: string, status: number) {
   return NextResponse.json({ error }, { status });
 }
 
-async function holderCheck(id: number, wallet: string): Promise<string | null> {
+// viem also wraps an RPC internal error (-32603) as a revert; only one with revert data is the contract's answer.
+const reverted = (e: unknown) =>
+  e instanceof BaseError && e.walk((x) => x instanceof ContractFunctionRevertedError && !!x.raw && x.raw !== '0x') !== null;
+
+async function holderCheck(id: number, wallet: string): Promise<{ error: string; status: number } | null> {
   const [owner, agent] = await Promise.all([
-    client.readContract({ address: BOOA_ETH_ADDRESS, abi: OWNER_ABI, functionName: 'ownerOf', args: [BigInt(id)] }).catch(() => null),
-    getBooaAgent(id).catch(() => null),
+    client.readContract({ address: BOOA_ETH_ADDRESS, abi: OWNER_ABI, functionName: 'ownerOf', args: [BigInt(id)] })
+      .catch((e) => (reverted(e) ? null : undefined)),
+    getBooaAgent(id).catch(() => undefined),
   ]);
-  if (!owner || owner.toLowerCase() !== wallet) return 'Only the holder of this BOOA can use AI paint.';
-  if (!agent) return 'AI paint is for awakened BOOAs. Awaken this BOOA first.';
+  if (owner === undefined || agent === undefined) return { error: 'Could not read this BOOA from the chain. Try again.', status: 502 };
+  if (!owner || owner.toLowerCase() !== wallet) return { error: 'Only the holder of this BOOA can use AI paint.', status: 403 };
+  if (!agent) return { error: 'AI paint is for awakened BOOAs. Awaken this BOOA first.', status: 403 };
   return null;
 }
 
@@ -100,7 +108,7 @@ export async function POST(request: NextRequest) {
 
   const denied = await holderCheck(id, wallet);
   ms.check = Date.now() - started;
-  if (denied) { done('denied'); return fail(denied, 403); }
+  if (denied) { done(denied.status === 403 ? 'denied' : 'error'); return fail(denied.error, denied.status); }
 
   const grid = await readGrid(id);
   ms.chain = Date.now() - started - ms.check;
@@ -123,12 +131,21 @@ export async function POST(request: NextRequest) {
 
   const redis = getRedis();
   const useFree = !userApiKey;
+  const refund = () => (useFree ? redis.del(freeKey(id)).catch(() => null) : Promise.resolve(null));
   if (useFree) {
     const claimed = await redis.set(freeKey(id), `pending:${wallet}`, { nx: true, ex: PENDING_TTL }).catch(() => undefined);
     if (claimed === undefined) return fail('Service temporarily unavailable. Please try again later.', 503);
     if (claimed !== 'OK') { done('free_used'); return fail('The free AI edit for this BOOA is used. Add your own Gemini key to keep going.', 402); }
+    const today = triesKey(id);
+    const tries = await redis.incr(today).catch(() => null);
+    if (tries === 1) await redis.expire(today, 2 * 86400).catch(() => null);
+    if (tries === null || tries > MAX_FREE_TRIES_PER_DAY) {
+      await refund();
+      if (tries === null) return fail('Service temporarily unavailable. Please try again later.', 503);
+      done('free_limit');
+      return fail('Too many free AI attempts on this BOOA today. Try again tomorrow, or add your own Gemini key.', 429);
+    }
   }
-  const refund = () => (useFree ? redis.del(freeKey(id)).catch(() => null) : Promise.resolve(null));
 
   try {
     const holes = holeMask(mask, paint);
@@ -172,7 +189,7 @@ export async function POST(request: NextRequest) {
         done('empty_refunded', outcome);
         return NextResponse.json({ ...result, free: true, refunded: true });
       }
-      await redis.set(freeKey(id), JSON.stringify({ by: wallet, at: Date.now() }));
+      await redis.set(freeKey(id), JSON.stringify({ by: wallet, at: Date.now() })).catch(() => null);
     }
     done('ok', outcome);
     return NextResponse.json({ ...result, free: false, refunded: false });

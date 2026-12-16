@@ -34,7 +34,10 @@ export async function POST(
   }
 
   const ip = getIP(req);
-  const rl = await heavyLimiter.limit(`migration:tickets:${ip}`);
+  const rl = await heavyLimiter.limit(`migration:tickets:${ip}`).catch(() => null);
+  if (!rl) {
+    return NextResponse.json({ error: 'Service temporarily unavailable. Please try again later.' }, { status: 503 });
+  }
   if (!rl.success) {
     return NextResponse.json(
       { error: 'Too many requests. Please wait and retry.' },

@@ -1,4 +1,5 @@
 import { Ratelimit } from '@upstash/ratelimit';
+import { strict } from '@/lib/ratelimit-strict';
 import { getRedis } from '@/lib/server/redis';
 
 const redis = getRedis();
@@ -7,29 +8,29 @@ const redis = getRedis();
  * General API rate limiter: 60 requests per 60 seconds per IP.
  * Sliding window algorithm for smooth limiting.
  */
-export const generalLimiter = new Ratelimit({
+export const generalLimiter = strict(new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(60, '60 s'),
   prefix: 'rl:general',
-});
+}));
 
 /**
  * Rate limiter for write operations (POST/DELETE): 30 per 60s per IP.
  */
-export const writeLimiter = new Ratelimit({
+export const writeLimiter = strict(new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(30, '60 s'),
   prefix: 'rl:write',
-});
+}));
 
 /**
  * Rate limiter for CPU-heavy operations (img2boa): 10 per 60s per IP.
  */
-export const heavyLimiter = new Ratelimit({
+export const heavyLimiter = strict(new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(10, '60 s'),
   prefix: 'rl:heavy',
-});
+}));
 
 /**
  * Helper to extract IP from Next.js request.
