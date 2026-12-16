@@ -3,7 +3,7 @@
 ║                   User Flows + API Map (Ethereum)                    ║
 ╚══════════════════════════════════════════════════════════════════════╝
 
- Updated 2026-11-15. The Shape mint and the AI generator (Create, Import
+ Updated 2026-12-16. The Shape mint and the AI generator (Create, Import
  and Manual modes, the mint-request route) are retired; see LEGACY at the end.
 
 
@@ -255,8 +255,14 @@
                getHolderBooas, getAwakenedAgents, searchBooaDocs (docs,
                blog, SKILL.md, agent-defense, privacy, terms)
 
- Pixel Forge   POST /api/pixel-forge-replicate
-               Replicate, signed-in holders, daily cap
+ Pixel Forge   images on the user's own key, called from the browser:
+               Gemini (gemini-nano-banana-3) or OpenRouter
+               (openai/gpt-5.4-image-2); Replicate (retro-diffusion/rd-plus)
+               goes through POST /api/pixel-forge-replicate (signed-in
+               holders, daily cap)
+
+ Spriteworks   sprite atlases on the user's own key, from the browser:
+               Gemini (gemini-nano-banana-3) or OpenRouter
 
 
 ═══════════════════════════════════════════════════════════════════════

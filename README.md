@@ -10,7 +10,7 @@
 - **Migrate** a Shape BOOA to Ethereum at [booa.app/migrate](https://booa.app/migrate): burn on Shape, claim on Ethereum.
 - **Awaken** a BOOA into an ERC-8004 agent through Adapter8004. Whoever holds the NFT controls the agent; a sale hands control to the buyer.
 - **Configure** palette, background, paint, vibe and traits on-chain in My BOOAs. The original art and mint traits never change.
-- **Run** the agent with the [Hermes template](https://github.com/0xmonas/booa-hermes-template), OpenClaw, or any framework that reads SOUL.md and IDENTITY.md.
+- **Run** the agent with OpenClaw or any framework that reads SOUL.md and IDENTITY.md. The [Hermes template](https://github.com/0xmonas/booa-hermes-template) is paused while its next version is built.
 - **Bridge** any NFT into an ERC-8004 agent on 16 EVM chains.
 - **Studio:** Agent Chat, BOOASK, Pixel Forge, Spriteworks, Writers Room and more at [booa.app/studio](https://booa.app/studio).
 
@@ -42,7 +42,7 @@ Agent onboarding: [booa.app/skills/SKILL.md](https://booa.app/skills/SKILL.md). 
 
 ## Tech stack
 
-Next.js 15, React 19, TypeScript, Tailwind CSS, wagmi v2, viem, RainbowKit, SIWE + iron-session, Upstash Redis, Gemini, Replicate, Foundry.
+Next.js 15, React 19, TypeScript, Tailwind CSS, wagmi v2, viem, RainbowKit, SIWE + iron-session, Upstash Redis, Gemini, OpenRouter and Replicate (image tools, user's own key), Foundry.
 
 ## Development
 
