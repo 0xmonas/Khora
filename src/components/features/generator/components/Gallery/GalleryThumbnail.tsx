@@ -7,10 +7,11 @@ interface GalleryThumbnailProps {
   tokenId: bigint;
   name: string;
   isOwned: boolean;
+  isAgent?: boolean;
   onClick?: () => void;
 }
 
-export function GalleryThumbnail({ tokenId, name, isOwned, onClick }: GalleryThumbnailProps) {
+export function GalleryThumbnail({ tokenId, name, isOwned, isAgent, onClick }: GalleryThumbnailProps) {
   const [hovered, setHovered] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -37,6 +38,8 @@ export function GalleryThumbnail({ tokenId, name, isOwned, onClick }: GalleryThu
           onError={() => setFailed(true)}
         />
       )}
+
+      {isAgent && <span title="Awakened agent" className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-green-500 ring-1 ring-black/40" />}
 
       {hovered && (
         <div className="absolute inset-x-0 bottom-0 bg-black/70 px-1 py-0.5 text-center">
