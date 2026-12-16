@@ -323,7 +323,7 @@ export async function POST(request: NextRequest) {
         temperature: 1.0,
         topP: 0.95,
       },
-    }, usingOwnKey ? userApiKey! : undefined);
+    }, { tool: 'lore', userApiKey: usingOwnKey ? userApiKey! : undefined });
     const value = response.text?.trim() || '';
     return value.length > MAX_RESPONSE_CHARS ? value.slice(0, MAX_RESPONSE_CHARS) : value;
   };
@@ -349,7 +349,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (err) {
     if (err instanceof AiBudgetExceeded) {
-      return NextResponse.json({ error: `The site's AI budget for this ${err.period} is used up. Add your own Gemini API key to continue, or try again later.`, remaining: 0, quotaExceeded: true, quotaScope: 'global' }, { status: 503 });
+      return NextResponse.json({ error: `The AI budget for this ${err.period} is used up. Add your own Gemini API key to continue, or try again later.`, remaining: 0, quotaExceeded: true, quotaScope: 'global' }, { status: 503 });
     }
     const msg = err instanceof Error ? err.message : 'Lore generation failed.';
     const isQuota = /quota|rate|429/i.test(msg);

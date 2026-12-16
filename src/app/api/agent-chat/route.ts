@@ -437,7 +437,7 @@ export async function POST(request: NextRequest) {
         temperature: 0.8,
         maxOutputTokens: 512,
       },
-    }, usingOwnKey ? userApiKey! : undefined);
+    }, { tool: 'chat', userApiKey: usingOwnKey ? userApiKey! : undefined });
 
     const reply = response.text?.trim() || '';
     if (!reply) {
@@ -451,7 +451,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     if (error instanceof AiBudgetExceeded) {
-      return NextResponse.json({ error: `The site's AI budget for this ${error.period} is used up. Add your own Gemini API key to continue, or try again later.`, remaining: 0, quotaExceeded: true, quotaScope: 'global' }, { status: 503 });
+      return NextResponse.json({ error: `The AI budget for this ${error.period} is used up. Add your own Gemini API key to continue, or try again later.`, remaining: 0, quotaExceeded: true, quotaScope: 'global' }, { status: 503 });
     }
     console.error('agent-chat error:', error instanceof Error ? error.message : error);
     return NextResponse.json({ error: 'Chat service temporarily unavailable' }, { status: 500 });

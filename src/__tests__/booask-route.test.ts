@@ -271,7 +271,7 @@ describe('POST /api/booask — LLM error handling', () => {
 describe('POST /api/booask — AI budget', () => {
   it('tells the user which budget period is used up', async () => {
     const { AiBudgetExceeded } = await import('@/lib/server/gemini');
-    runBooaskMock.mockRejectedValue(new AiBudgetExceeded('week'));
+    runBooaskMock.mockRejectedValue(new AiBudgetExceeded('week', 'booask'));
     const res = await callRoute({ message: 'What is BOOA?' });
     expect(res.status).toBe(503);
     const data = await res.json();

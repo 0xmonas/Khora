@@ -183,7 +183,7 @@ export async function runBooask(opts: {
         temperature: 0.3,
         maxOutputTokens: 1024,
       },
-    }, opts.userApiKey);
+    }, { tool: 'booask', userApiKey: opts.userApiKey });
 
     // Accumulate token usage across all iterations (Gemini reports per-call)
     const usage = (response as { usageMetadata?: GeminiUsageMetadata }).usageMetadata;

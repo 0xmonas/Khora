@@ -191,7 +191,7 @@ export async function POST(request: NextRequest) {
       errorKind,
     });
     if (e instanceof AiBudgetExceeded) {
-      return NextResponse.json({ error: `The site's AI budget for this ${e.period} is used up. Add your own Gemini API key to continue, or try again later.`, quotaExceeded: true, quotaScope: 'global' }, { status: 503 });
+      return NextResponse.json({ error: `The AI budget for this ${e.period} is used up. Add your own Gemini API key to continue, or try again later.`, quotaExceeded: true, quotaScope: 'global' }, { status: 503 });
     }
     if (errorKind === 'gemini_quota') {
       return NextResponse.json(

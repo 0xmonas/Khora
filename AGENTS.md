@@ -6,7 +6,7 @@
 ## Tech Stack
 - **Frontend:** Next.js 15 (App Router), TypeScript, Tailwind CSS, wagmi v2, viem, RainbowKit
 - **Contracts:** Solidity, Foundry (`~/.foundry/bin/forge`, `~/.foundry/bin/cast`)
-- **AI:** Gemini `gemini-3.5-flash-lite` on the site key (Agent Chat, Agent Lore, BOOASK), every call through `generate()` in `src/lib/server/gemini.ts` with a $10/day, $20/week, $50/month budget. Pixel Forge and Spriteworks run on the user's own key (Gemini `gemini-nano-banana-3`, OpenRouter, Replicate)
+- **AI:** Gemini `gemini-3.5-flash-lite` on the site key (Agent Chat, Agent Lore, BOOASK), every call through `generate()` in `src/lib/server/gemini.ts` with a site budget of $10/day, $20/week, $50/month and a per-tool cap that can only be lower. Pixel Forge and Spriteworks run on the user's own key (Gemini `gemini-nano-banana-3`, OpenRouter, Replicate)
 - **Auth:** SIWE + iron-session. `verify` recovers EOA signatures offline; only smart-account signatures hit the chain (`RPC_URL_<chainId>` or the chain default, 4 s, no retry)
 - **DB/Cache:** Upstash Redis (rate limiting, caches, AI spend counters)
 - **Font:** Departure Mono (`--font-departure-mono`)

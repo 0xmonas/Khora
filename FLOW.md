@@ -232,10 +232,13 @@
 ═══════════════════════════════════════════════════════════════════════
 
  Budget        every site-key Gemini call goes through generate() in
-               src/lib/server/gemini.ts: $10/day, $20/week, $50/month
-               (UTC; Redis ai:spend:{d,w,m}:*), worst case reserved
-               before the call and settled to the real cost after; over a
-               cap the tool answers 503 and points to the user's own key
+               src/lib/server/gemini.ts: site cap $10/day, $20/week,
+               $50/month for all tools together, plus a cap per tool
+               (chat, lore, booask) that defaults to the site cap and can
+               only be lower (AI_BUDGET_<TOOL>_<PERIOD>_USD); UTC, Redis
+               ai:spend:{site|tool}:{d,w,m}:*; worst case reserved before
+               the call, real cost settled after; over any cap the tool
+               answers 503 and points to the user's own key
 
  Agent Chat    /studio/agent-chat → POST /api/agent-chat
                signed in + owns the BOOA; Gemini (GEMINI_CHAT_MODEL,
