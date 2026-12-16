@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { rejectUnknownParams } from '@/lib/server/query-params';
 import { createPublicClient, http, fallback } from 'viem';
 import { CHAIN_CONFIG } from '@/types/agent';
 import type { SupportedChain } from '@/types/agent';
@@ -66,6 +67,8 @@ function parseAgentURI(agentURI: string): Record<string, unknown> {
 }
 
 export async function GET(request: NextRequest) {
+  const badParam = rejectUnknownParams(request.nextUrl.searchParams, ['chain', 'agentId']);
+  if (badParam) return badParam;
   const chain = request.nextUrl.searchParams.get('chain') as SupportedChain;
   const agentIdStr = request.nextUrl.searchParams.get('agentId');
 

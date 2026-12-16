@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { rejectUnknownParams } from '@/lib/server/query-params';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { caipRef, getBooaCurrent, isTokenId, readArt } from '@/lib/server/booa';
@@ -27,6 +28,8 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ chainId: string; tokenId: string; file?: string[] }> },
 ) {
+  const badParam = rejectUnknownParams(req.nextUrl.searchParams, []);
+  if (badParam) return badParam;
   const { chainId: chainIdStr, tokenId: tokenIdStr, file } = await params;
   const chainId = Number(chainIdStr);
   const tokenId = Number(tokenIdStr);

@@ -1,10 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
-    remotePatterns: [
-      { protocol: 'https', hostname: 'nft-cdn.alchemy.com' },
-      { protocol: 'https', hostname: '*.g.alchemy.com' },
-      { protocol: 'https', hostname: 'res.cloudinary.com' },
+    // No remote images, and only these local folders: anything else the optimizer
+    // can be pointed at (an /api route that proxies outside art, say) is billed work.
+    localPatterns: [
+      { pathname: '/opensea.png', search: '' },
+      { pathname: '/chains/**', search: '' },
+      { pathname: '/studio/**', search: '' },
     ],
     qualities: [75],
     minimumCacheTTL: 2678400,

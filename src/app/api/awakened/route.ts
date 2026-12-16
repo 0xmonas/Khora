@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { rejectUnknownParams } from '@/lib/server/query-params';
 import { scanAwakenings } from '@/lib/server/awakened';
 import { getAdapterAddress } from '@/lib/contracts/booa-adapter';
 import { getV2Address } from '@/lib/contracts/booa-v2';
@@ -43,6 +44,8 @@ const ZERO = '0x0000000000000000000000000000000000000000';
  * getAgentWallet); cached in Redis so the shared adapter isn't rescanned per hit.
  */
 export async function GET(req: NextRequest) {
+  const badParam = rejectUnknownParams(req.nextUrl.searchParams, ['chainId', 'fresh']);
+  if (badParam) return badParam;
   const chainId = Number(req.nextUrl.searchParams.get('chainId') || ETH_MAINNET);
   if (!Number.isInteger(chainId) || !Object.values(CHAIN_CONFIG).some((c) => c.chainId === chainId)) {
     return NextResponse.json({ error: 'Invalid chainId' }, { status: 400 });

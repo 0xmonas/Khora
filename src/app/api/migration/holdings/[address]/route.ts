@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { rejectUnknownParams } from '@/lib/server/query-params';
 import { getShapeBooaAddress } from '@/lib/contracts/booa-eth';
 
 export const maxDuration = 30;
@@ -14,6 +15,8 @@ export async function GET(
   _req: NextRequest,
   context: { params: Promise<{ address: string }> },
 ) {
+  const badParam = rejectUnknownParams(_req.nextUrl.searchParams, []);
+  if (badParam) return badParam;
   const { address } = await context.params;
   if (!ADDR_RE.test(address)) {
     return NextResponse.json({ error: 'Invalid address' }, { status: 400 });

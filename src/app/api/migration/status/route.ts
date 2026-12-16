@@ -1,9 +1,12 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { rejectUnknownParams } from '@/lib/server/query-params';
 import { migrationConfig, readClaimsOpen } from '@/lib/server/migration';
 
 export const maxDuration = 10;
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const badParam = rejectUnknownParams(req.nextUrl.searchParams, []);
+  if (badParam) return badParam;
   const cfg = migrationConfig();
   // Live only when BOTH the env config exists AND the contract is unpaused.
   // Keeps the UI in "not live" state between deploy day and launch day, so

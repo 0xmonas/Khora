@@ -386,7 +386,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
 
               if (isBooaOriginContract(o.contract)) {
                 try {
-                  const tRes = await fetch(`/api/booa-token?network=mainnet&tokenId=${o.tokenId}`);
+                  const tRes = await fetch(`/api/booa-token?network=mainnet&tokenId=${Number(o.tokenId)}`);
                   if (tRes.ok) {
                     const tData = await tRes.json();
                     const tAttrs = (tData.attributes || []) as { trait_type: string; value: string }[];
@@ -799,7 +799,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     setRegisterTxHash(null);
 
     try {
-      const res = await fetch(`/api/booa-token?network=mainnet&tokenId=${preservedNftOrigin.tokenId}`);
+      const res = await fetch(`/api/booa-token?network=mainnet&tokenId=${Number(preservedNftOrigin.tokenId)}`);
       if (!res.ok) throw new Error('Could not load BOOA traits. Try again.');
       const data = await res.json();
       const attributes = (data.attributes || []) as { trait_type: string; value: string }[];

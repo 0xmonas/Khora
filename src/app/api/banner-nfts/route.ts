@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { rejectUnknownParams } from '@/lib/server/query-params';
 
 export const maxDuration = 30;
 
@@ -27,6 +28,8 @@ export interface BannerNft {
 }
 
 export async function GET(request: NextRequest) {
+  const badParam = rejectUnknownParams(request.nextUrl.searchParams, ['address', 'chain']);
+  if (badParam) return badParam;
   const address = request.nextUrl.searchParams.get('address');
   const chain = request.nextUrl.searchParams.get('chain') || 'shape-sepolia';
 

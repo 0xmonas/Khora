@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { rejectUnknownParams } from '@/lib/server/query-params';
 import { Modality, ThinkingLevel } from '@google/genai';
 import sharp from 'sharp';
 import { BaseError, ContractFunctionRevertedError, createPublicClient, fallback, hexToBytes, http, parseAbi } from 'viem';
@@ -69,6 +70,8 @@ async function readGrid(id: number): Promise<Uint8Array | null> {
 }
 
 export async function GET(request: NextRequest) {
+  const badParam = rejectUnknownParams(request.nextUrl.searchParams, ['tokenId']);
+  if (badParam) return badParam;
   const id = Number(request.nextUrl.searchParams.get('tokenId'));
   if (!isTokenId(id)) return fail('Invalid token ID.', 400);
   const used = await getRedis().exists(freeKey(id)).catch(() => null);

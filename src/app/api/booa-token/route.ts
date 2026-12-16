@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { rejectUnknownParams } from '@/lib/server/query-params';
 import { BOOA_V2_RENDERER_ABI, getV2RendererAddress } from '@/lib/contracts/booa-v2';
 import { isTokenId, readArt } from '@/lib/server/booa';
 import { CHAIN_CONFIG } from '@/types/agent';
@@ -13,10 +14,15 @@ export const maxDuration = 15;
  * Returns parsed metadata (name, image, attributes) for our collection only.
  */
 export async function GET(request: NextRequest) {
+  const badParam = rejectUnknownParams(request.nextUrl.searchParams, ['network', 'tokenId']);
+  if (badParam) return badParam;
   const network = request.nextUrl.searchParams.get('network') || 'mainnet';
   const tokenIdStr = request.nextUrl.searchParams.get('tokenId');
 
-  if (!tokenIdStr || !Number.isInteger(Number(tokenIdStr)) || Number(tokenIdStr) < 0) {
+  if (network !== 'mainnet' && network !== 'testnet') {
+    return NextResponse.json({ error: 'Invalid network' }, { status: 400 });
+  }
+  if (!tokenIdStr || !/^(0|[1-9]\d{0,4})$/.test(tokenIdStr)) {
     return NextResponse.json({ error: 'Invalid tokenId' }, { status: 400 });
   }
 
@@ -40,10 +46,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Failed to fetch token' }, { status: 502 });
     }
   }
-  // Post-migration canonical chain is Ethereum. Read from the RENDERER (not the
-  // token contract) so all 3,333 render even for tokens not yet migrated/minted
-  // on Ethereum — storage holds the full collection, renderer isn't ownership-gated.
-  const chain: SupportedChain = network === 'mainnet' ? 'ethereum' : 'shape-sepolia';
+  const chain: SupportedChain = 'shape-sepolia';
   const config = CHAIN_CONFIG[chain];
   const rendererAddress = getV2RendererAddress(config.chainId);
 

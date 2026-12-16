@@ -97,7 +97,10 @@
  5. tickets    POST /api/migration/tickets/{address}
                the server waits for Shape confirmations, checks every burn
                on chain, then signs one claim ticket per token, bound to
-               that address
+               that address (the burn index says which block the burn is
+               in and the event is read again from the chain at that block;
+               asking about tokens the address did not burn costs nothing
+               more, and a read that fails is retried, never guessed)
  6. switch     wallet → Ethereum
  7. claim      BOOAEth.claim(ids, signatures) gives the same token IDs on
                Ethereum

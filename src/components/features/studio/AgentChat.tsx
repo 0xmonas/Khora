@@ -274,6 +274,7 @@ export function AgentChat() {
                 height={22}
                 className="rounded"
                 style={{ imageRendering: 'pixelated' }}
+                unoptimized
               />
             )}
             <span className="truncate max-w-[180px]">{agentMeta?.emoji || ''} {agentMeta?.name || `#${selectedTokenId}`}</span>
@@ -302,6 +303,7 @@ export function AgentChat() {
                       height={18}
                       className="rounded flex-shrink-0"
                       style={{ imageRendering: 'pixelated' }}
+                      unoptimized
                     />
                   )}
                   <span className="truncate">{token.name || `BOOA #${token.tokenId}`}</span>

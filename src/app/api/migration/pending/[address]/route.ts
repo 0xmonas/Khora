@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { rejectUnknownParams } from '@/lib/server/query-params';
 import { getAddress } from 'viem';
 import { findBurnedUnclaimed } from '@/lib/server/migration';
 
@@ -15,6 +16,8 @@ export async function GET(
   req: NextRequest,
   context: { params: Promise<{ address: string }> },
 ) {
+  const badParam = rejectUnknownParams(req.nextUrl.searchParams, []);
+  if (badParam) return badParam;
   const { address } = await context.params;
   if (!ADDR_RE.test(address)) {
     return NextResponse.json({ error: 'Invalid address' }, { status: 400 });

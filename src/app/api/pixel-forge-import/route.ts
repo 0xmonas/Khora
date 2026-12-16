@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { rejectUnknownParams } from '@/lib/server/query-params';
 
 export const maxDuration = 15;
 
@@ -14,6 +15,8 @@ const COLLECTIONS: Record<string, { url: (id: number) => string; max: number }> 
 };
 
 export async function GET(request: NextRequest) {
+  const badParam = rejectUnknownParams(request.nextUrl.searchParams, ['collection', 'id']);
+  if (badParam) return badParam;
   const col = request.nextUrl.searchParams.get('collection');
   const idStr = request.nextUrl.searchParams.get('id');
 
@@ -21,7 +24,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid collection' }, { status: 400 });
   }
   const id = Number(idStr);
-  if (!Number.isInteger(id) || id < 0 || id > COLLECTIONS[col].max) {
+  if (!idStr || !/^(0|[1-9]\d{0,3})$/.test(idStr) || id > COLLECTIONS[col].max) {
     return NextResponse.json({ error: 'Invalid token ID' }, { status: 400 });
   }
 
@@ -36,7 +39,7 @@ export async function GET(request: NextRequest) {
     return new NextResponse(buffer, {
       headers: {
         'Content-Type': 'image/png',
-        'Cache-Control': 'public, max-age=86400',
+        'Cache-Control': 'public, max-age=86400, s-maxage=86400',
       },
     });
   } catch {

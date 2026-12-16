@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { rejectUnknownParams } from '@/lib/server/query-params';
 import { toERC8004 } from '@/utils/helpers/exportFormats';
 import { getRegistryAddress } from '@/lib/contracts/identity-registry';
 import { getAdapterAddress } from '@/lib/contracts/booa-adapter';
@@ -610,6 +611,8 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ chainId: string; tokenId: string }> },
 ) {
+  const badParam = rejectUnknownParams(req.nextUrl.searchParams, []);
+  if (badParam) return badParam;
   const { chainId, tokenId } = await params;
   const chainIdNum = Number(chainId);
   const tokenIdNum = Number(tokenId);
