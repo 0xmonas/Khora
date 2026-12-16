@@ -19,23 +19,20 @@ export function ThemeProvider({
   defaultTheme = 'light',
 }: ThemeProviderProps) {
   const [theme, setTheme] = useState<Theme>(defaultTheme);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const saved = localStorage.getItem('theme');
+    if (saved === 'light' || saved === 'dark') setTheme(saved);
+    setLoaded(true);
+  }, []);
 
   useEffect(() => {
     const root = window.document.documentElement;
     root.classList.remove('light', 'dark');
     root.classList.add(theme);
-    
-    // LocalStorage'a kaydet
-    localStorage.setItem('theme', theme);
-  }, [theme]);
-
-  // Sayfa yüklendiğinde localStorage'dan theme'i al
-  useEffect(() => {
-    const savedTheme = localStorage.getItem('theme') as Theme;
-    if (savedTheme) {
-      setTheme(savedTheme);
-    }
-  }, []);
+    if (loaded) localStorage.setItem('theme', theme);
+  }, [theme, loaded]);
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme }}>
