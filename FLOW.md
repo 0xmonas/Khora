@@ -35,8 +35,8 @@
    purge               POST /api/refresh-metadata/{id} (holder) clears current + agent
 
    Served as GET /api/v1/booas/{id} and GET /api/v1/booas/{id}/{file}.
-   Also read by booa-image, agent-files, booa-token, agent-chat, agent-lore,
-   the wiki and the Ident Card OG image.
+   Also read by booa-image, agent-files, booa-token, agent-chat, agent-lore
+   and the Ident Card OG image.
 
 
 ═══════════════════════════════════════════════════════════════════════
@@ -225,8 +225,6 @@
  GET /api/agent-registry/1/{id}
      registration, verified, bound, controller, agentWallet,
      agentWalletStale
- GET /api/wiki/{id}[?format=md]
-     wiki page and chronicle
 
 
 ═══════════════════════════════════════════════════════════════════════
@@ -257,10 +255,6 @@
                getHolderBooas, getAwakenedAgents, searchBooaDocs (docs,
                blog, SKILL.md, agent-defense, privacy, terms)
 
- Wiki          /studio/wiki/{id} ← GET /api/wiki/{id}
-               identity from the single source; Gemini writes the
-               chronicle (Redis wiki:v1:{id}, lock wiki:lock:{id})
-
  Pixel Forge   POST /api/pixel-forge-replicate
                Replicate, signed-in holders, daily cap
 
@@ -269,10 +263,10 @@
                                STUDIO
 ═══════════════════════════════════════════════════════════════════════
 
- /studio, 18 tools, each with a 32x32 C64 pixel logo (public/studio/*.svg)
+ /studio, 17 tools, each with a 32x32 C64 pixel logo (public/studio/*.svg)
 
    Awaken · My Agents · Bridge · Agent Console · BOOASK · Ident Cards
-   BOOA Wiki · Writers Room · Spriteworks · BOOASCII · Img2Booa
+   Writers Room · Spriteworks · BOOASCII · Img2Booa
    Agent Sound · Banner Builder · Agent Chat · Agent Lore · Persona Quiz
    Agent Layers · Pixel Forge
 
@@ -287,14 +281,14 @@
 
  Middleware, every /api/* and /_next/image, per IP (Upstash sliding window):
    GET 60/min · other methods 30/min · /api/booa-image + /_next/image 240/min
- heavyLimiter 10/min: img2boa, migration tickets, wiki
+ heavyLimiter 10/min: img2boa, migration tickets
  AI daily caps: see AI above
  x-siwe-* request headers are stripped on entry and set again only after
  the session is verified
 
 
 ═══════════════════════════════════════════════════════════════════════
-                           API MAP (41 routes)
+                           API MAP (40 routes)
 ═══════════════════════════════════════════════════════════════════════
 
  BOOA data (single source)
@@ -303,7 +297,6 @@
    GET   /api/booa-image/{tokenId}              live SVG, URL inside 8004 records
    GET   /api/agent-files/{chainId}/{tokenId}/… older file path
    GET   /api/booa-token                        older raw ERC-721 metadata
-   GET   /api/wiki/{tokenId}                    wiki + chronicle
    POST  /api/refresh-metadata/{tokenId}        holder: marketplace refresh + purge
 
  ERC-8004

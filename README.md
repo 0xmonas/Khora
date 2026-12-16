@@ -12,7 +12,7 @@
 - **Configure** palette, background, paint, vibe and traits on-chain in My BOOAs. The original art and mint traits never change.
 - **Run** the agent with the [Hermes template](https://github.com/0xmonas/booa-hermes-template), OpenClaw, or any framework that reads SOUL.md and IDENTITY.md.
 - **Bridge** any NFT into an ERC-8004 agent on 16 EVM chains.
-- **Studio:** Agent Chat, BOOASK, Wiki, Pixel Forge, Spriteworks, Writers Room and more at [booa.app/studio](https://booa.app/studio).
+- **Studio:** Agent Chat, BOOASK, Pixel Forge, Spriteworks, Writers Room and more at [booa.app/studio](https://booa.app/studio).
 
 ## Contracts (Ethereum mainnet)
 

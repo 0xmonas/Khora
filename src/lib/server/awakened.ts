@@ -2,7 +2,7 @@
 //
 // An "awakening" is an AgentBound event on the adapter for the BOOA contract —
 // a BOOA that became an onchain ERC-8004 agent. This module is the single place
-// every surface (Agent Chat, BOOASK, Wiki, /api/awakened) resolves binding facts
+// every surface (Agent Chat, BOOASK, /api/awakened) resolves binding facts
 // from, so the numbers never disagree.
 
 import { createPublicClient, fallback, http, parseAbiItem } from 'viem';

@@ -6,7 +6,7 @@
 ## Tech Stack
 - **Frontend:** Next.js 15 (App Router), TypeScript, Tailwind CSS, wagmi v2, viem, RainbowKit
 - **Contracts:** Solidity, Foundry (`~/.foundry/bin/forge`, `~/.foundry/bin/cast`)
-- **AI:** Google Gemini (Agent Chat, Agent Lore, BOOASK, wiki chronicle), Replicate (Pixel Forge)
+- **AI:** Google Gemini (Agent Chat, Agent Lore, BOOASK), Replicate (Pixel Forge)
 - **Auth:** SIWE + iron-session. `verify` recovers EOA signatures offline; only smart-account signatures hit the chain (`RPC_URL_<chainId>` or the chain default, 4 s, no retry)
 - **DB/Cache:** Upstash Redis (rate limiting + caches)
 - **Font:** Departure Mono (`--font-departure-mono`)
@@ -40,7 +40,7 @@ cd contracts && ~/.foundry/bin/forge test     # Run tests
 src/
   app/           # Pages + API routes
   components/
-    features/    # Gallery (generator/), Bridge, Migrate, My Agents, Studio, Wiki
+    features/    # Gallery (generator/), Bridge, Migrate, My Agents, Studio
     layouts/     # Header, Footer, hero sections
     providers/   # Web3, Theme, SIWE
     ui/          # Primitives (shadcn-style)

@@ -124,7 +124,7 @@ Rules:
 - Restore original removes everything at once. Paint is saved separately from the other settings.
 - Gas only, no fee. Each save is one transaction.
 
-Where it shows: tokenURI immediately; OpenSea and other marketplaces after their refresh (My BOOAs asks for one after each save); My BOOAs and the gallery show the live render straight away. Agent files (soul.md, identity.md, avatar.svg) follow the live identity; the original stays under mint in booa.app/api/v1/booas/{tokenId}, and the wiki records every change.
+Where it shows: tokenURI immediately; OpenSea and other marketplaces after their refresh (My BOOAs asks for one after each save); My BOOAs and the gallery show the live render straight away. Agent files (soul.md, identity.md, avatar.svg) follow the live identity; the original stays under mint in booa.app/api/v1/booas/{tokenId}.
 
 Contracts (Ethereum Mainnet):
 - BOOAConfig: 0x12F02647aBB0E0779D5a8d9AF21b4885ae13cf7F
@@ -524,8 +524,6 @@ BOOASK — Ask anything about a BOOA, an agent, or how BOOA works. Read-only, no
 
 Ident Cards — Look up any BOOA by token ID: pixel art, traits, and ERC-8004 identity.
 
-BOOA Wiki — A living wiki page for every agent, with a chronicle of holder changes.
-
 Writers Room — 30-day collaborative comic. Holders pitch the next page; the most-liked submission wins.
 
 Spriteworks — Animate your BOOA into a game-ready sprite sheet.
@@ -572,7 +570,6 @@ BOOA (one live source):
 GET /api/v1/booas/{tokenId} — Live identity, mint identity, owner, agent link
 GET /api/v1/booas/{tokenId}/{file} — image.svg, soul.md, identity.md, agent.json, erc8004.json, openclaw.zip
 GET /api/booa-image/{tokenId} — Live SVG (the image inside ERC-8004 records)
-GET /api/wiki/{tokenId} — Wiki page and chronicle
 
 Registry:
 GET /api/agent-registry/{chainId}/{tokenId} — Registration status + verification

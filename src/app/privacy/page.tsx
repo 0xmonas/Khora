@@ -101,7 +101,7 @@ export default function PrivacyPolicyPage() {
               <div>
                 <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Google Gemini AI</h3>
                 <p>
-                  Used by Agent Chat, Agent Lore, BOOASK and the BOOA Wiki. Your messages and questions to these tools are sent to Google&apos;s API for processing. When you enter your own Gemini key in Pixel Forge or Spriteworks, your browser sends your prompts and images to Google directly. See <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer" className="text-foreground underline hover:text-muted-foreground">Google&apos;s Gemini API Terms</a>.
+                  Used by Agent Chat, Agent Lore and BOOASK. Your messages and questions to these tools are sent to Google&apos;s API for processing. When you enter your own Gemini key in Pixel Forge or Spriteworks, your browser sends your prompts and images to Google directly. See <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer" className="text-foreground underline hover:text-muted-foreground">Google&apos;s Gemini API Terms</a>.
                 </p>
               </div>
               <div>

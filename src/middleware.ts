@@ -38,7 +38,6 @@ const PUBLIC_READ_PATHS = [
   '/api/booa-token',
   '/api/banner-nfts',
   '/api/booask',
-  '/api/wiki',
   '/api/migration',
   '/api/booa-image',
   '/api/awakened',

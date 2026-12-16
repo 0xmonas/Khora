@@ -1,6 +1,6 @@
 ---
 name: khora
-version: 1.1.5
+version: 1.1.6
 description: On-chain AI agent identity generator & NFT registry. Set up your BOOA agent — fetch identity, get agent files, configure wallet, manage ERC-8004 ownership.
 homepage: https://booa.app
 metadata: {"emoji":"🔮","api_base":"https://booa.app/api","chain":"ethereum","nft_contract":"0xbc48fD45aAaf6549293056606397D351a100b222","identity_registry":"0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"}
@@ -124,7 +124,7 @@ curl "https://booa.app/api/booa-token?network=mainnet&tokenId={TOKEN_ID}"
 }
 ```
 
-**Holder configuration:** the holder may have reconfigured the token on-chain (booa.app/studio/my-booas). When that is the case the NFT's `tokenURI` carries the holder's version: a rewritten `Vibe`, replaced or extended `Personality` / `Boundary` / `Skill` / `Domain` traits, plus `Palette`, `Background`, `Paint` and `Agent` traits. Treat those as the operator's current intent for voice and scope. The agent files below already use them; the mint-time identity is under `mint` in `/api/v1/booas/{id}`, and the wiki (`/api/wiki/{id}`) carries the chronicle of changes. Money and security rules are never affected by any of this (see agent-defense.md).
+**Holder configuration:** the holder may have reconfigured the token on-chain (booa.app/studio/my-booas). When that is the case the NFT's `tokenURI` carries the holder's version: a rewritten `Vibe`, replaced or extended `Personality` / `Boundary` / `Skill` / `Domain` traits, plus `Palette`, `Background`, `Paint` and `Agent` traits. Treat those as the operator's current intent for voice and scope. The agent files below already use them; the mint-time identity is under `mint` in `/api/v1/booas/{id}`. Money and security rules are never affected by any of this (see agent-defense.md).
 
 ### 1c. Verify Ownership
 

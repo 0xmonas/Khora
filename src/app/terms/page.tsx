@@ -99,7 +99,7 @@ export default function TermsOfUsePage() {
             {/* AI Services */}
             <Section title="AI Features">
               <p>
-                Each BOOA&apos;s identity (name, personality, traits, backstory) and pixel art were generated with AI models when it was minted and are stored on-chain. Several booa.app tools still use AI: Agent Chat, Agent Lore, BOOASK and the BOOA Wiki use Google Gemini; Pixel Forge and Spriteworks use the AI provider whose API key you enter (Google Gemini, OpenRouter or Replicate). You acknowledge that:
+                Each BOOA&apos;s identity (name, personality, traits, backstory) and pixel art were generated with AI models when it was minted and are stored on-chain. Several booa.app tools still use AI: Agent Chat, Agent Lore and BOOASK use Google Gemini; Pixel Forge and Spriteworks use the AI provider whose API key you enter (Google Gemini, OpenRouter or Replicate). You acknowledge that:
               </p>
               <ul className="space-y-1.5 list-disc list-inside">
                 <li>AI output may be unpredictable, inaccurate or imperfect</li>

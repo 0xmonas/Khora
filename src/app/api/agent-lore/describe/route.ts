@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { generate, AiBudgetExceeded } from '@/lib/server/gemini';
 import { checkLoreQuota } from '@/lib/ratelimit';
 import { getRedis } from '@/lib/server/redis';
-import { readWikiContext, type WikiContext } from '@/lib/server/wiki';
 import { normalizeGeminiKey } from '@/lib/server/byok';
 import { isAllowedOrigin } from '@/lib/server/origin';
 import { getBooaCurrent } from '@/lib/server/booa';
@@ -123,7 +122,6 @@ function buildLorePrompt(
   traits: Trait[],
   previousLines: string[] = [],
   retryNote?: string,
-  wiki?: WikiContext | null,
 ): string {
   const get = (k: string) => sanitizeTrait(traits.find((t) => t.trait_type === k)?.value || '');
   const getAll = (k: string) =>
@@ -185,15 +183,6 @@ HARD RULES
 - Only normal keyboard punctuation. No em dash, en dash or ellipsis.
 - Do not use markdown, headers, code fences or system disclaimers.
 
-${
-  wiki && (wiki.entries.length || wiki.transfers || wiki.registrations)
-    ? `LIVED HISTORY (this agent's own recorded life — use as continuity, never recite or quote it)
-${wiki.entries.map((e, i) => `${i + 1}. ${e}`).join('\n') || 'No chronicle entries yet.'}
-Facts: ${wiki.transfers} transfer(s), ${wiki.registrations} registration(s)${wiki.bound ? ', bound to an agent wallet' : ''}.
-An agent with more history should sound more settled and specific, never boastful.
-`
-    : ''
-}
 VARIETY
 Variation must come from a new character insight, behaviour, situation, emotion or observation. Do not create variety by swapping synonyms into the same sentence shape.
 - Do not open with the same word or construction as any recent line below.
@@ -324,12 +313,11 @@ export async function POST(request: NextRequest) {
   }
 
   const previousLines = sanitizePreviousLines(body.previousLines);
-  const wiki = await readWikiContext(tokenId);
 
   const askModel = async (retryNote?: string) => {
     const response = await generate({
       model: MODEL,
-      contents: buildLorePrompt(tokenId, traits, previousLines, retryNote, wiki),
+      contents: buildLorePrompt(tokenId, traits, previousLines, retryNote),
       config: {
         maxOutputTokens: MAX_OUTPUT_TOKENS,
         temperature: 1.0,

@@ -12,7 +12,6 @@ vi.mock('@/lib/server/redis', () => ({
   getRedis: () => ({ get: vi.fn(async () => null), set: vi.fn(async () => 'OK'), incr: vi.fn(async () => 1), expire: vi.fn(async () => 1) }),
 }));
 vi.mock('@/lib/ratelimit', () => ({ checkLoreQuota: vi.fn(async () => ({ allowed: true, remaining: 0 })) }));
-vi.mock('@/lib/server/wiki', () => ({ readWikiContext: vi.fn(async () => null) }));
 vi.mock('viem', () => ({
   createPublicClient: () => ({
     readContract: async ({ functionName }: { functionName: string }) => (functionName === 'ownerOf' ? WALLET : traits('Methodical')),

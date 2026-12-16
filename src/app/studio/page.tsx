@@ -77,14 +77,6 @@ const TOOLS: ToolCard[] = [
     tag: 'LIVE',
   },
   {
-    id: 'wiki',
-    title: 'BOOA Wiki',
-    description: 'A living wiki page for every agent. On-chain record, ERC-8004 trail, and a chronicle that compounds as the chain speaks.',
-    href: '/studio/wiki',
-    media: 'wiki.svg',
-    tag: 'NEW',
-  },
-  {
     id: 'writers-room',
     title: 'Writers Room',
     description: '30-day collaborative comic. Holders pitch the next page; the most-liked submission wins. The visual editor is op-managed.',

@@ -63,7 +63,7 @@ Third-Party Services
 
 Google Gemini AI
 
-Used by Agent Chat, Agent Lore, BOOASK and the BOOA Wiki. Your messages and questions to these tools are sent to Google's API for processing. When you enter your own Gemini key in Pixel Forge or Spriteworks, your browser sends your prompts and images to Google directly. See Google's Gemini API Terms .
+Used by Agent Chat, Agent Lore and BOOASK. Your messages and questions to these tools are sent to Google's API for processing. When you enter your own Gemini key in Pixel Forge or Spriteworks, your browser sends your prompts and images to Google directly. See Google's Gemini API Terms .
 
 Replicate
 
@@ -207,7 +207,7 @@ CC0 applies to the generated pixel art and visual assets only. It does not trans
 
 AI Features
 
-Each BOOA's identity (name, personality, traits, backstory) and pixel art were generated with AI models when it was minted and are stored on-chain. Several booa.app tools still use AI: Agent Chat, Agent Lore, BOOASK and the BOOA Wiki use Google Gemini; Pixel Forge and Spriteworks use the AI provider whose API key you enter (Google Gemini, OpenRouter or Replicate). You acknowledge that:
+Each BOOA's identity (name, personality, traits, backstory) and pixel art were generated with AI models when it was minted and are stored on-chain. Several booa.app tools still use AI: Agent Chat, Agent Lore and BOOASK use Google Gemini; Pixel Forge and Spriteworks use the AI provider whose API key you enter (Google Gemini, OpenRouter or Replicate). You acknowledge that:
 
 - AI output may be unpredictable, inaccurate or imperfect
 

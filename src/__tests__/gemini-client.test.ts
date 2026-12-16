@@ -5,7 +5,7 @@ vi.mock('@google/genai', () => ({
   GoogleGenAI: class { constructor(opts: unknown) { ctor(opts); } },
 }));
 
-describe('wiki Gemini client', () => {
+describe('Gemini client', () => {
   beforeEach(() => {
     vi.resetModules();
     ctor.mockClear();
