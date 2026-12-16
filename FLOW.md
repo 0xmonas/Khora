@@ -70,7 +70,7 @@
                        HOLDER: CONNECT + SIGN IN
 ═══════════════════════════════════════════════════════════════════════
 
- Header: BOOA · Migrate · Studio ............ My BOOAs · My Agents · Connect
+ Header: BOOA · Migrate · Studio ............ My BOOAs · Connect
 
  Sign in (SIWE):
    GET /api/auth/nonce → wallet signs → POST /api/auth/verify
@@ -79,7 +79,7 @@
 
  Owned BOOAs:
    GET /api/fetch-nfts?address=…&chain=ethereum&contract=BOOA
-   one route for My BOOAs, My Agents, Awaken, Bridge,
+   one route for My BOOAs, Awaken, Bridge,
    BOOASK and the gallery's "mine" filter
    GET /api/migration/holdings/{address} adds BOOAs still on Shape
 
@@ -135,7 +135,13 @@
  /studio/my-booas
 
  Grid drawn in the browser from chain data (bitmap + config + paint),
- byte-equal to the live renderer.
+ byte-equal to the live renderer. Awakened BOOAs are listed first.
+ ?token={id} opens a BOOA in Configure; ?token={id}&awakened=1 (after
+ Awaken) and the old ?highlight= read the awakened list fresh.
+
+ One BOOA at a time: the art and its links (OpenSea, Checker, 8004scan,
+ Adapter) and an Agent card on the left; Profile, Configure and Export
+ on the right. The Agent card is the old My Agents tile (see below).
 
  Configure (awakened BOOAs only, current holder only, gas only):
    palette (11 palettes, fold to 2/4/8 tones) · background · paint
@@ -147,18 +153,21 @@
 
  Settings follow the holder. After a sale the BOOA shows the original
  until the new holder restores the settings or sets their own.
- Restore original is one transaction. Agent files download from here
+ Restore original loads the mint look and words into the editor; saving
+ it is one transaction. Agent files download from here
  (live identity).
 
 
 ═══════════════════════════════════════════════════════════════════════
-                  HOLDER: MY AGENTS + AGENT WALLET
+                  HOLDER: AGENT CARD + AGENT WALLET
 ═══════════════════════════════════════════════════════════════════════
 
- /studio/my-agents
+ /studio/my-booas, Agent card (/studio/my-agents redirects here)
 
- every BOOA with its agent: awakened or not, agentId, verified, agent wallet
-   not awakened              → Awaken
+ agentId, awakened date, verified, agent wallet, services and skills
+ from GET /api/agent-registry/1/{id}; Chat (/studio/agent-chat?token=),
+ Ident (/agent/ethereum/{id}), Bridge
+   not awakened              → Awaken (/studio/awaken?token={id})
    wallet set by an earlier
    holder (walletStale)      → warning + Relink
 
@@ -234,11 +243,28 @@
  Budget        every site-key Gemini call goes through generate() in
                src/lib/server/gemini.ts: site cap $10/day, $20/week,
                $50/month for all tools together, plus a cap per tool
-               (chat, lore, booask) that defaults to the site cap and can
+               (chat, lore, booask, paint) that defaults to the site cap and can
                only be lower (AI_BUDGET_<TOOL>_<PERIOD>_USD); UTC, Redis
                ai:spend:{site|tool}:{d,w,m}:*; worst case reserved before
                the call, real cost settled after; over any cap the tool
                answers 503 and points to the user's own key
+
+ AI paint      /studio/my-booas, Look → Paint → AI → POST /api/paint-ai
+               signed in + holds an awakened BOOA; gemini-nano-banana-3
+               edits a render of the current look, holes inside the
+               silhouette marked in magenta to be filled as part of the
+               character; the reply is snapped to
+               the 64x64 grid and the palette; a new backdrop becomes the
+               background colour (free), the rest becomes paint on
+               background pixels, gaps inside the outline first, trimmed to
+               the paint cap; it lands as unsaved changes
+               one free edit per BOOA ever (Redis paint-ai:free:{id}, claimed
+               with SET NX, given back on a failure or, up to twice, when
+               nothing usable came back); after that the user's own Gemini
+               key (x-gemini-key, never stored on the server), unlimited
+               every request logs one "paint-ai" line (outcome, ms per
+               step, px, tokens) and adds to Redis paint-ai:metrics:{day}
+               (90 days); npx tsx --env-file=.env scripts/paint-ai-report.ts
 
  Agent Chat    /studio/agent-chat → POST /api/agent-chat
                signed in + owns the BOOA; Gemini (GEMINI_CHAT_MODEL,
@@ -274,7 +300,7 @@
 
  /studio, 17 tools, each with a 32x32 C64 pixel logo (public/studio/*.svg)
 
-   Awaken · My Agents · Bridge · Agent Console · BOOASK · Ident Cards
+   Awaken · My BOOAs · Bridge · Agent Console · BOOASK · Ident Cards
    Writers Room · Spriteworks · BOOASCII · Img2Booa
    Agent Sound · Banner Builder · Agent Chat · Agent Lore · Persona Quiz
    Agent Layers · Pixel Forge
@@ -297,7 +323,7 @@
 
 
 ═══════════════════════════════════════════════════════════════════════
-                           API MAP (40 routes)
+                           API MAP (41 routes)
 ═══════════════════════════════════════════════════════════════════════
 
  BOOA data (single source)
@@ -332,6 +358,7 @@
  AI
    POST  /api/agent-chat                        signed in + owner
    POST  /api/agent-lore/describe               signed in
+   GET/POST /api/paint-ai                        free-edit status; signed in + holder of an awakened BOOA
    POST  /api/booask                            public, quota
    POST  /api/pixel-forge-replicate             holder
 

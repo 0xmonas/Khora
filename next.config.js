@@ -28,6 +28,7 @@ const nextConfig = {
       { source: '/blog/your-agent-your-rules', destination: '/blog', permanent: true },
       { source: '/blog/activate-your-agent', destination: '/blog', permanent: true },
       { source: '/blog/booa-api', destination: '/blog', permanent: true },
+      { source: '/studio/my-agents', destination: '/studio/my-booas', permanent: true },
     ];
   },
   async headers() {

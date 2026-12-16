@@ -40,7 +40,7 @@ cd contracts && ~/.foundry/bin/forge test     # Run tests
 src/
   app/           # Pages + API routes
   components/
-    features/    # Gallery (generator/), Bridge, Migrate, My Agents, Studio
+    features/    # Gallery (generator/), BOOA (My BOOAs), Bridge, Migrate, Studio
     layouts/     # Header, Footer, hero sections
     providers/   # Web3, Theme, SIWE
     ui/          # Primitives (shadcn-style)

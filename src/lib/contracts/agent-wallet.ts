@@ -1,6 +1,6 @@
 // Agent wallet linking: ERC-8004's agentWallet, set through Adapter8004 for bound agents.
 //
-// A BOOA runtime (e.g. the Hermes template) registers its own operating wallet
+// A BOOA runtime registers its own operating wallet
 // as the agent's onchain wallet via `adapter.setAgentWallet(agentId, newWallet,
 // deadline, signature)`. The signature is an EIP-712 consent from `newWallet`
 // itself — the identity registry recovers the signer and requires it to equal

@@ -37,11 +37,11 @@ const TOOLS: ToolCard[] = [
     tag: 'NEW',
   },
   {
-    id: 'my-agents',
-    title: 'My Agents',
-    description: 'Your BOOAs and their onchain agents in one place. Awaken status, agent wallet, verified badge, and quick links to the ident card, chat, and 8004scan.',
-    href: '/studio/my-agents',
-    media: 'my-agents.svg',
+    id: 'my-booas',
+    title: 'My BOOAs',
+    description: 'Your BOOAs and their onchain agents in one place. Change the look, paint and words, link the agent wallet, check the verified badge, export agent files, and jump to chat or the ident card.',
+    href: '/studio/my-booas',
+    media: 'my-booas.svg',
     tag: 'NEW',
   },
   {

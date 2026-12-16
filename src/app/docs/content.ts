@@ -514,7 +514,7 @@ Protocol: x402.org`,
 
 Awaken — Turn your BOOA into a live ERC-8004 agent. Control follows the NFT.
 
-My Agents — Your BOOAs and their agents in one place: awaken status, agent wallet, verified badge.
+My BOOAs — Your BOOAs and their agents in one place: change the look, paint and words onchain, link the agent wallet, see the verified badge and export agent files.
 
 Bridge — Turn any NFT into an ERC-8004 agent and link its runtime wallet.
 

@@ -153,7 +153,7 @@ export function LinkAgentWalletModal({
         ) : !preview ? (
           <div className="space-y-4">
             <p className="text-[11px] text-muted-foreground leading-relaxed" style={font}>
-              Paste the link code your agent generates (Hermes dashboard or “link my wallet” in chat).
+              Paste the link code from the agent runtime that holds this wallet.
               The address it binds is shown for you to confirm on the next step.
             </p>
             {currentWallet && (

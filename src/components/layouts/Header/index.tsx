@@ -117,7 +117,6 @@ const NAV_LINKS: NavLink[] = [
 
 const ACCOUNT_LINKS: NavLink[] = [
   { href: '/studio/my-booas', label: 'My BOOAs' },
-  { href: '/studio/my-agents', label: 'My Agents' },
 ];
 
 export function Header() {

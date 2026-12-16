@@ -149,7 +149,7 @@ export async function fetchBOOAAgent(chain: SupportedChain, tokenId: number): Pr
 
     // Awaken binds through the adapter and never writes the Redis registry key, so a
     // freshly awakened BOOA would render the "not registered yet" placeholder. Fall
-    // back to the onchain AgentBound scan, which is the same source My Agents uses.
+    // back to the onchain AgentBound scan, which is the same source My BOOAs uses.
     if (registryAgentId === null) {
       try {
         const { findAwakening } = await import('@/lib/server/awakened');

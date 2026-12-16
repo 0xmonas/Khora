@@ -53,7 +53,7 @@ function downloadBlob(blob: Blob, filename: string) {
   document.body.removeChild(a);
 }
 
-async function downloadFormat(
+export async function downloadFormat(
   agent: BooaAgent,
   svgString: string | null,
   format: 'json' | 'erc8004' | 'openclaw' | 'png' | 'svg',

@@ -40,7 +40,6 @@ export function posterize(colors: string[], levels: number): string[] {
   });
 }
 
-export const BG_SWATCHES = ['FFFFFF', 'F4E4C1', '1A1A2E', '0F380F', '7739D1', 'E14D9C', 'FFB000', '29ADFF'];
 
 export function applyBackground(svg: string, bg: string): string {
   if (!bg) return svg;

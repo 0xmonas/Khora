@@ -302,8 +302,8 @@ export function AgentConsole() {
                       : 'This wallet does not control this agent.'}
               </p>
               {selected.agentId === null && (
-                <a href="/studio/my-agents" className="inline-block text-xs underline underline-offset-2">
-                  Go to My Agents
+                <a href="/studio/my-booas" className="inline-block text-xs underline underline-offset-2">
+                  Go to My BOOAs
                 </a>
               )}
             </div>

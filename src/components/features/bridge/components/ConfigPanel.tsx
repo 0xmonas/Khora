@@ -208,7 +208,7 @@ export function ConfigPanel() {
               </p>
             ) : (
               <p className="font-mono text-[11px] text-neutral-400 dark:text-neutral-500">
-                No agent wallet set. Paste the link code your agent generates (Hermes dashboard or &quot;link my wallet&quot; in chat).
+                No agent wallet set. Paste the link code from the agent runtime that holds this wallet.
                 A bare address can&apos;t be set: the contract requires the wallet&apos;s own co-signature, and the link code is
                 that address + signature packed together.
               </p>

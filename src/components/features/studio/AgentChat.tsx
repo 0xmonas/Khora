@@ -85,10 +85,9 @@ export function AgentChat() {
         // Filter to only BOOA contract tokens
         const booa = nfts.filter((n) => n.contractAddress.toLowerCase() === booaContract);
         setOwnedTokens(booa);
-        // Auto-select first if nothing selected
-        if (booa.length > 0 && !selectedTokenId) {
-          setSelectedTokenId(booa[0].tokenId);
-        }
+        const want = new URLSearchParams(window.location.search).get('token');
+        const pick = booa.find((n) => n.tokenId === want) ?? booa[0];
+        if (pick && !selectedTokenId) setSelectedTokenId(pick.tokenId);
       })
       .catch(() => setOwnedTokens([]))
       .finally(() => setTokensLoading(false));

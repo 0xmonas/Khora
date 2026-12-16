@@ -42,6 +42,7 @@ const PUBLIC_READ_PATHS = [
   '/api/booa-image',
   '/api/awakened',
   '/api/v1/booas',
+  '/api/paint-ai',
 ];
 
 // Public for reads, but writes must carry a verified session. PUBLIC_READ_PATHS is
@@ -49,6 +50,7 @@ const PUBLIC_READ_PATHS = [
 // would bypass the session check entirely.
 const AUTHENTICATED_WRITE_PREFIXES = [
   '/api/agent-registry',
+  '/api/paint-ai',
 ];
 
 const BOOA_SUPPLY = 3333;

@@ -99,7 +99,11 @@ export default function AwakenPage() {
       }
 
       setAwakenedCount(owned.filter((n) => awakenedIds.has(Number(n.tokenId))).length);
-      setBoois(owned.filter((n) => !awakenedIds.has(Number(n.tokenId))));
+      const open = owned.filter((n) => !awakenedIds.has(Number(n.tokenId)));
+      setBoois(open);
+      const want = new URLSearchParams(window.location.search).get('token');
+      const pre = want ? open.find((n) => n.tokenId === want) : null;
+      if (pre) setSelected(pre);
 
       if (shapeRes && shapeRes.ok) {
         const shapeData = await shapeRes.json();
@@ -168,14 +172,14 @@ export default function AwakenPage() {
 
   const reset = () => { setState('idle'); setError(null); setResult(null); setSelected(null); setNote(''); void load(true); };
 
-  const myAgentsHref = result
-    ? `/studio/my-agents?highlight=${result.agentId || selected?.tokenId || ''}`
-    : '/studio/my-agents';
+  const myBooasHref = result && selected
+    ? `/studio/my-booas?token=${selected.tokenId}&awakened=1`
+    : '/studio/my-booas';
 
-  // Onboard the holder straight into My Agents after a successful awaken.
+  // Onboard the holder straight into My BOOAs after a successful awaken.
   useEffect(() => {
     if (state !== 'done') return;
-    const t = setTimeout(() => router.push(myAgentsHref), 3500);
+    const t = setTimeout(() => router.push(myBooasHref), 3500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
@@ -234,8 +238,8 @@ export default function AwakenPage() {
                       <p className="text-xs text-muted-foreground max-w-xs leading-relaxed" style={font}>
                         Bound onchain to your BOOA. Whoever holds it controls the agent.
                       </p>
-                      <Link href={myAgentsHref} className="mt-1 inline-flex items-center gap-1.5 text-[11px] px-4 py-2 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black hover:opacity-90 transition-opacity uppercase tracking-wider" style={font}>
-                        View in My Agents <ArrowUpRight className="w-3 h-3" />
+                      <Link href={myBooasHref} className="mt-1 inline-flex items-center gap-1.5 text-[11px] px-4 py-2 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black hover:opacity-90 transition-opacity uppercase tracking-wider" style={font}>
+                        View in My BOOAs <ArrowUpRight className="w-3 h-3" />
                       </Link>
                       <p className="text-[10px] text-muted-foreground/60" style={font}>Taking you there…</p>
                       <div className="flex items-center gap-3 pt-1">
@@ -270,8 +274,8 @@ export default function AwakenPage() {
                                 <p className="text-[11px] text-muted-foreground max-w-xs leading-relaxed" style={font}>
                                   Each BOOA binds to one onchain agent, so there is nothing left to awaken in this wallet.
                                 </p>
-                                <Link href="/studio/my-agents" className="mt-1 text-[11px] px-4 py-2 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black hover:opacity-90 transition-opacity uppercase tracking-wider" style={font}>
-                                  View My Agents
+                                <Link href="/studio/my-booas" className="mt-1 text-[11px] px-4 py-2 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black hover:opacity-90 transition-opacity uppercase tracking-wider" style={font}>
+                                  View My BOOAs
                                 </Link>
                               </>
                             ) : shapeCount > 0 ? (
@@ -322,8 +326,8 @@ export default function AwakenPage() {
                         {!loading && awakenedCount > 0 && boois.length > 0 && (
                           <p className="mt-3 text-[10px] text-muted-foreground/70 text-center" style={font}>
                             {awakenedCount} already awakened and hidden ·{' '}
-                            <Link href="/studio/my-agents" className="underline hover:text-foreground transition-colors">
-                              My Agents
+                            <Link href="/studio/my-booas" className="underline hover:text-foreground transition-colors">
+                              My BOOAs
                             </Link>
                           </p>
                         )}

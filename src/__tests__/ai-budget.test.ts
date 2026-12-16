@@ -50,6 +50,14 @@ describe('AI budget', () => {
     );
   });
 
+  it('prices image tokens and thinking tokens of the image model separately', async () => {
+    generateContent.mockResolvedValue({ usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 1120, thoughtsTokenCount: 6000 } });
+    const { generate } = await import('@/lib/server/gemini');
+    await generate({ model: 'gemini-nano-banana-3', contents: 'draw' }, { tool: 'paint' });
+    // 1000 * 1.5 + 1120 * 30 + 6000 * 7.5 = 80,100 micro-USD
+    expect(spent().map(([, v]) => v)).toEqual([80100, 80100, 80100, 80100, 80100, 80100]);
+  });
+
   it('refuses before calling the model when the daily cap would be passed', async () => {
     vi.stubEnv('AI_BUDGET_DAILY_USD', '0.001');
     const { generate, AiBudgetExceeded } = await import('@/lib/server/gemini');

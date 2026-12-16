@@ -11,14 +11,15 @@ export function getAI(): GoogleGenAI {
   return _ai;
 }
 
-// Micro-USD per token (input, output incl. thinking). A model missing here is refused,
+// Micro-USD per token (input, output, thinking). A model missing here is refused,
 // so an env override can never spend at an unknown price.
-const PRICES: Record<string, [number, number]> = {
-  'gemini-3.5-flash-lite': [0.3, 2.5],
+const PRICES: Record<string, [number, number, number]> = {
+  'gemini-3.5-flash-lite': [0.3, 2.5, 2.5],
+  'gemini-nano-banana-3': [1.5, 30, 7.5],
 };
 
 type Period = 'day' | 'week' | 'month';
-export type AiTool = 'chat' | 'lore' | 'booask';
+export type AiTool = 'chat' | 'lore' | 'booask' | 'paint';
 
 export class AiBudgetExceeded extends Error {
   constructor(public period: Period, public scope: 'site' | AiTool) {
@@ -71,7 +72,7 @@ export async function generate(
 
   const price = PRICES[params.model];
   if (!price) throw new Error(`No price for model ${params.model}; refusing to spend`);
-  const [inPrice, outPrice] = price;
+  const [inPrice, outPrice, thinkPrice] = price;
   const inputChars = JSON.stringify([params.contents, params.config?.systemInstruction, params.config?.tools]).length;
   const reserve = Math.ceil((inputChars / 3) * inPrice + (params.config?.maxOutputTokens ?? 8192) * outPrice);
 
@@ -92,7 +93,7 @@ export async function generate(
   }
   const u = response.usageMetadata;
   if (u?.promptTokenCount !== undefined) {
-    const actual = Math.ceil(u.promptTokenCount * inPrice + ((u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0)) * outPrice);
+    const actual = Math.ceil(u.promptTokenCount * inPrice + (u.candidatesTokenCount ?? 0) * outPrice + (u.thoughtsTokenCount ?? 0) * thinkPrice);
     await addSpend(keys, actual - reserve).catch(() => {});
   }
   return response;
