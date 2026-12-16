@@ -169,6 +169,10 @@ export function ShaderLogo({ src = '/booalogo.svg', type = 'image' }: ShaderLogo
       const ch = canvas.clientHeight;
       const w = Math.floor(cw * dpr);
       const h = Math.floor(ch * dpr);
+      if (w < 1 || h < 1) {
+        rafRef.current = requestAnimationFrame(render);
+        return;
+      }
 
       if (canvas.width !== w || canvas.height !== h || sizeRef.current.w !== w) {
         canvas.width = w;
@@ -273,6 +277,10 @@ export function ShaderLogo({ src = '/booalogo.svg', type = 'image' }: ShaderLogo
       const ch = canvas.clientHeight;
       const w = Math.floor(cw * dpr);
       const h = Math.floor(ch * dpr);
+      if (w < 1 || h < 1) {
+        rafRef.current = requestAnimationFrame(render);
+        return;
+      }
 
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
