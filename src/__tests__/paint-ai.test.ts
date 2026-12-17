@@ -85,6 +85,32 @@ describe('AI paint settle', () => {
     expect(r.bg).toBeNull();
   });
 
+  it('keeps a dark detail the model draws in the background colour once the backdrop changes', () => {
+    const notched = figureGrid();
+    for (let y = 34; y < 36; y++) for (let x = 20; x < 26; x++) notched[y * 64 + x] = 6;
+    const nIdx = bgSlot(notched);
+    const nMask = outsideMask(notched, nIdx);
+    const cells = lookRgba(notched, nMask, palette, '', nIdx, []);
+    for (let pos = 0; pos < 4096; pos++) if (nMask[pos]) paintCell(cells, pos & 63, pos >> 6, palette[14]);
+    for (let y = 34; y < 36; y++) for (let x = 20; x < 26; x++) paintCell(cells, x, y, palette[nIdx]);
+    const r = settle({ ...base, grid: notched, mask: nMask, bgSlot: nIdx, rgba: upscale(cells) });
+    expect(r.bg).toBe(palette[14].toUpperCase());
+    const notch = r.paint.filter((e) => (e.pos >> 6) >= 34 && (e.pos >> 6) < 36 && (e.pos & 63) >= 20 && (e.pos & 63) < 26);
+    expect(notch).toHaveLength(12);
+    expect(notch.every((e) => e.slot !== nIdx && palette[e.slot].toUpperCase() !== palette[14].toUpperCase() && palette[e.slot] !== palette[nIdx])).toBe(true);
+  });
+
+  it('leaves a hole alone when the model keeps it in the background colour and the backdrop stays', () => {
+    const notched = figureGrid();
+    for (let y = 34; y < 36; y++) for (let x = 20; x < 26; x++) notched[y * 64 + x] = 6;
+    const nIdx = bgSlot(notched);
+    const nMask = outsideMask(notched, nIdx);
+    const cells = lookRgba(notched, nMask, palette, '', nIdx, []);
+    const r = settle({ ...base, grid: notched, mask: nMask, bgSlot: nIdx, rgba: upscale(cells) });
+    expect(r.changed).toBe(0);
+    expect(r.bg).toBeNull();
+  });
+
   it('takes a wide negative area the model fills with the character colour', () => {
     const cells = lookRgba(grid, mask, palette, '', bgIdx, []);
     for (let y = 30; y < 40; y++) for (let x = 44; x < 50; x++) paintCell(cells, x, y, palette[0]);

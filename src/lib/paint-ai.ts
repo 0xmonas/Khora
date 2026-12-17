@@ -221,6 +221,18 @@ export function settle({ rgba, width, height, grid, mask, palette, bg, bgSlot, p
     }
     return bestD <= base * LIFT_RATIO ? best : -1;
   };
+  // Paint cannot use the background slot, so a detail drawn in that colour (an outline,
+  // a dark stripe on a hat) would show the new backdrop instead. It takes the nearest
+  // colour paint can store that still differs from the backdrop.
+  const stand = (pos: number, backdrop: string) => {
+    let best = -1, bestD = Infinity;
+    for (let i = 0; i < hex.length; i++) {
+      if (i === bgSlot || hex[i] === hex[bgSlot] || hex[i] === backdrop || hex[i] === keyLookalike) continue;
+      const d = gap(pos, i);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  };
   const current = new Map(paint.map((e) => [e.pos, e.slot]));
   const gaps = gapArea(mask, HOLE_RADIUS);
 
@@ -253,9 +265,15 @@ export function settle({ rgba, width, height, grid, mask, palette, bg, bgSlot, p
         c = lift(pos, c);
         if (c < 0) continue;
       }
-      const slot = slotFor.get(hex[c]);
-      if (slot === undefined) { lost++; continue; }
       if (gaps[pos] && hex[c] === keyLookalike) continue;
+      let slot = slotFor.get(hex[c]);
+      if (slot === undefined) {
+        lost++;
+        const near = stand(pos, shown(pos));
+        if (near < 0) continue;
+        slot = slotFor.get(hex[near]);
+        if (slot === undefined) continue;
+      }
       out.set(pos, slot);
     }
     for (const pos of [...out.keys()]) {
