@@ -82,6 +82,9 @@
    one route for My BOOAs, Awaken, Bridge,
    BOOASK and the gallery's "mine" filter
    GET /api/migration/holdings/{address} adds BOOAs still on Shape
+   Both read the owner of every token at one block from the chain
+   (Redis booa:owners:v1:{1|360}, at most 15 s old, one refresh at a
+   time); the Alchemy indexer answers only when that reading fails.
 
 
 ═══════════════════════════════════════════════════════════════════════
@@ -356,7 +359,7 @@
    POST  /api/fetch-agent                         raw registration
 
  Wallet + collection
-   GET   /api/fetch-nfts                        NFTs in a wallet (Alchemy)
+   GET   /api/fetch-nfts                        NFTs in a wallet (BOOA: chain; others: Alchemy)
    GET   /api/gallery                           collection via Alchemy; its art can
                                                 lag behind holder edits; booa.app
                                                 no longer calls it

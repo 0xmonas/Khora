@@ -1,7 +1,8 @@
-import { BaseError, ContractFunctionRevertedError, createPublicClient, http, getAddress, parseAbiItem, type Hex } from 'viem';
+import { createPublicClient, http, getAddress, parseAbiItem, type Hex } from 'viem';
 import { shape, mainnet } from 'viem/chains';
 import { privateKeyToAccount } from 'viem/accounts';
 import { getRedis } from '@/lib/server/redis';
+import { saysNonexistent } from '@/lib/server/ownership';
 import {
   claimDigest,
   getBooaEthAddress,
@@ -364,13 +365,6 @@ const MISSING_KEY = (tokenId: number) => `migration:burns:missing:${tokenId}`;
 const MISSING_GRACE_MS = 60_000;
 const DAY_SECONDS = 86_400;
 const CONFIRM_BLOCKS_AT_ONCE = 10;
-
-/** True only when the token contract itself answered "this token does not exist". */
-function saysNonexistent(error: unknown): boolean {
-  if (!(error instanceof BaseError)) return false;
-  const revert = error.walk((e) => e instanceof ContractFunctionRevertedError);
-  return revert instanceof ContractFunctionRevertedError && revert.data?.errorName === 'ERC721NonexistentToken';
-}
 
 /**
  * A token that is gone on Shape and unclaimed on Ethereum, while the complete index

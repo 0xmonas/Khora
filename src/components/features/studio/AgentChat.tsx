@@ -107,12 +107,12 @@ export function AgentChat() {
     const attrs = token?.raw?.attributes || [];
     const getAttr = (t: string) => attrs.find((a) => a.trait_type === t)?.value || '';
 
-    const nameFromAttrs = getAttr('Name') || token?.name || '';
+    const nameFromAttrs = getAttr('Name');
     const emojiFromAttrs = getAttr('Emoji');
     const creatureFromAttrs = getAttr('Creature');
 
-    // If we have trait data from Alchemy, use it directly
-    if (nameFromAttrs && nameFromAttrs !== `#${selectedTokenId}`) {
+    // If the list carried the traits, use them directly
+    if (nameFromAttrs) {
       setAgentMeta({
         name: nameFromAttrs,
         emoji: emojiFromAttrs || undefined,

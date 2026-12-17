@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getAddress } from 'viem';
 import { IDENTITY_REGISTRY_MAINNET, IDENTITY_REGISTRY_TESTNET } from '@/lib/contracts/identity-registry';
 import { rejectUnknownParams } from '@/lib/server/query-params';
 import { isBooaContract } from '@/lib/contracts/booa-v2';
+import { BOOA_ETH_ADDRESS, getShapeBooaAddress } from '@/lib/contracts/booa-eth';
+import { ownedBooas, type OwnershipChain } from '@/lib/server/ownership';
 
 export const maxDuration = 30;
 
@@ -78,6 +81,30 @@ export interface NFTItem {
 
 const MAX_CONTRACT_PAGES = 34;
 
+/** The BOOA contract a list is read from the chain for, or null for any other list. */
+function booaChain(chain: string, contract: string | undefined): OwnershipChain | null {
+  const c = contract?.toLowerCase();
+  if (!c) return null;
+  if (chain === 'ethereum' && c === BOOA_ETH_ADDRESS.toLowerCase()) return 1;
+  if (chain === 'shape' && c === getShapeBooaAddress()?.toLowerCase()) return 360;
+  return null;
+}
+
+function booaItem(tokenId: number, contractAddress: string, chain: string, chainId: number): NFTItem {
+  return {
+    contractAddress,
+    tokenId: String(tokenId),
+    name: `BOOA #${tokenId}`,
+    description: 'BOOA on-chain AI agent PFP',
+    image: `/api/booa-image/${tokenId}`,
+    collection: 'BOOA',
+    tokenType: 'ERC721',
+    chain,
+    chainId,
+    raw: { attributes: [], external_url: '' },
+  };
+}
+
 export async function GET(request: NextRequest) {
   const badParam = rejectUnknownParams(request.nextUrl.searchParams, ['address', 'chain', 'pageKey', 'contract']);
   if (badParam) return badParam;
@@ -91,16 +118,27 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid address' }, { status: 400 });
   }
 
-  if (!ALCHEMY_API_KEY) {
-    return NextResponse.json({ error: 'Alchemy API key not configured' }, { status: 500 });
-  }
-
   const network = CHAIN_TO_NETWORK[chain];
   if (!network) {
     return NextResponse.json({ error: `Unsupported chain: ${chain}` }, { status: 400 });
   }
 
   const chainId = CHAIN_IDS[chain] || 0;
+
+  // BOOA lists are read from the chain, so a sale shows up in seconds; the indexer
+  // below is the fallback when that reading is not available, and is not cached then.
+  const fromChain = pageKey ? null : booaChain(chain, contractFilter);
+  if (fromChain) {
+    const ids = await ownedBooas(fromChain, address).catch(() => null);
+    if (ids) {
+      const nfts = ids.map((id) => booaItem(id, getAddress(contractFilter!), chain, chainId));
+      return NextResponse.json({ nfts, totalCount: nfts.length, pageKey: null }, { headers: { 'Cache-Control': 'no-store' } });
+    }
+  }
+
+  if (!ALCHEMY_API_KEY) {
+    return NextResponse.json({ error: 'Alchemy API key not configured' }, { status: 500 });
+  }
 
   try {
     const singleContract = !!contractFilter && /^0x[a-fA-F0-9]{40}$/.test(contractFilter);
@@ -174,7 +212,7 @@ export async function GET(request: NextRequest) {
       totalCount: filtered.length,
       pageKey: data.pageKey || null,
     }, {
-      headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120' },
+      headers: { 'Cache-Control': fromChain ? 'no-store' : 'public, s-maxage=60, stale-while-revalidate=120' },
     });
   } catch (error) {
     console.error('fetch-nfts error:', error);

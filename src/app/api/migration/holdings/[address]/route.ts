@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { rejectUnknownParams } from '@/lib/server/query-params';
 import { getShapeBooaAddress } from '@/lib/contracts/booa-eth';
+import { ownedBooas } from '@/lib/server/ownership';
 
 export const maxDuration = 30;
 
@@ -8,8 +9,8 @@ const ADDR_RE = /^0x[a-fA-F0-9]{40}$/;
 
 /**
  * List the Shape BOOA token ids currently owned by `address`.
- * These are the tokens still eligible to be burned + migrated. Burned tokens
- * disappear from this list automatically (Alchemy stops returning them).
+ * These are the tokens still eligible to be burned + migrated. Read from the chain
+ * (`ownedBooas`); the NFT indexer is the fallback when that reading is unavailable.
  */
 export async function GET(
   _req: NextRequest,
@@ -25,6 +26,14 @@ export async function GET(
   const shapeBooa = getShapeBooaAddress();
   if (!shapeBooa) {
     return NextResponse.json({ error: 'Shape BOOA not configured' }, { status: 500 });
+  }
+
+  const fromChain = await ownedBooas(360, address).catch(() => null);
+  if (fromChain) {
+    return NextResponse.json(
+      { address, count: fromChain.length, tokenIds: fromChain },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
   }
 
   const key = process.env.ALCHEMY_API_KEY;
