@@ -8,6 +8,7 @@ import {
   BOOA_ETH_ABI, BURN_HELPER_ABI, SHAPE_BOOA_ABI,
   ETH_MAINNET_CHAIN_ID, SHAPE_MAINNET_CHAIN_ID,
 } from '@/lib/contracts/booa-eth';
+import { pollTickets } from '@/lib/migrate-poll';
 
 export type MigrateStep =
   | 'idle' | 'approving' | 'burning' | 'awaiting_tickets' | 'switching' | 'claiming' | 'done' | 'error';
@@ -22,12 +23,6 @@ export interface MigrationStatus {
   ethChainId: number;
   shapeChainId: number;
   confirmations: number;
-}
-
-interface TicketResult {
-  tokenId: number;
-  signature: `0x${string}` | null;
-  status: 'ready' | 'not_burned' | 'unconfirmed' | 'already_claimed' | 'error';
 }
 
 interface MigrateState {
@@ -61,8 +56,6 @@ export function useMigrate(): MigrateState {
   if (!v) throw new Error('useMigrate must be used within MigrateProvider');
   return v;
 }
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function MigrateProvider({ children }: { children: ReactNode }) {
   const { address, chainId } = useAccount();
@@ -228,17 +221,30 @@ export function MigrateProvider({ children }: { children: ReactNode }) {
         args: [bigIds],
       });
       setBurnTxHash(burnTx);
-      await shapeClient.waitForTransactionReceipt({ hash: burnTx });
+      const replaced = { away: false };
+      const burnReceipt = await shapeClient.waitForTransactionReceipt({
+        hash: burnTx,
+        onReplaced: (r) => { replaced.away = r.reason !== 'repriced'; },
+      });
+      if (burnReceipt.status !== 'success' || replaced.away) {
+        void refreshHoldings();
+        return fail('The burn did not go through on Shape. Nothing was burned; your BOOA are still in your wallet.');
+      }
 
       // ── 3. Wait for the backend to confirm burns + return signed tickets ──
       setStep('awaiting_tickets');
       const confirmations = status.confirmations || 10;
       setProgressNote(`Waiting for ${confirmations} Shape confirmations, then signing tickets…`);
 
-      const tickets = await pollTickets(address, ids);
+      const tickets = await pollTickets(address, ids, { justBurned: true }).catch(() => [] as Awaited<ReturnType<typeof pollTickets>>);
       const ready = tickets.filter((t) => t.status === 'ready' && t.signature);
       if (ready.length === 0) {
-        return fail('No tickets were issued. Burns may still be confirming — retry in a minute.');
+        void refreshHoldings();
+        void refreshPending();
+        if (tickets.length > 0 && tickets.every((t) => t.status === 'already_claimed')) {
+          return fail('These BOOA are already claimed on Ethereum.');
+        }
+        return fail('Your burn is on Shape, but the tickets are not ready yet. Nothing is lost: the burned BOOA can be claimed from this page. If they are not listed yet, reload in a minute.');
       }
 
       // ── 4. Switch to Ethereum and claim ──
@@ -269,7 +275,7 @@ export function MigrateProvider({ children }: { children: ReactNode }) {
       // Surface the common wallet rejection cleanly.
       fail(/user rejected|denied/i.test(msg) ? 'Transaction rejected in wallet.' : msg);
     }
-  }, [address, status, selected, chainId, shapeClient, ethClient, switchChainAsync, writeContractAsync, refreshHoldings, fail]);
+  }, [address, status, selected, chainId, shapeClient, ethClient, switchChainAsync, writeContractAsync, refreshHoldings, refreshPending, fail]);
 
   // Claim-only recovery: the burn already happened; skip approve+burn and go
   // straight to tickets → switch → claim. Fixes strandings where the claim tx
@@ -328,36 +334,4 @@ export function MigrateProvider({ children }: { children: ReactNode }) {
     toggle, selectAll, clearSelection, refreshHoldings, refreshPending, migrate, claimBurned, reset]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
-}
-
-/**
- * Poll the ticket endpoint until burns confirm. The backend only signs after
- * MIGRATION_CONFIRMATIONS Shape blocks, so early calls return `unconfirmed`.
- */
-async function pollTickets(
-  address: `0x${string}`,
-  tokenIds: number[],
-  attempts = 20,
-  intervalMs = 6000,
-): Promise<TicketResult[]> {
-  let last: TicketResult[] = [];
-  for (let i = 0; i < attempts; i++) {
-    const res = await fetch(`/api/migration/tickets/${address}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ tokenIds }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      last = data.tickets ?? [];
-      const pending = last.filter((t) => t.status === 'unconfirmed').length;
-      const ready = last.filter((t) => t.status === 'ready').length;
-      if (pending === 0 || ready === tokenIds.length) return last;
-    } else if (res.status === 429) {
-      await sleep(intervalMs * 2);
-      continue;
-    }
-    await sleep(intervalMs);
-  }
-  return last;
 }

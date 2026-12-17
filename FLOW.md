@@ -117,6 +117,11 @@
  /studio/awaken
 
  pick a BOOA → switch to Ethereum →
+ GET /api/awakened/check?tokenId={id}: was it awakened as of a chain
+   head read in the last 10 s? The adapter would accept a second register
+   and mint a second agent, so nothing is sent until this answers "no".
+   It cannot see a register still in the mempool, or one mined while the
+   wallet prompt is open. Bridge runs the same check for a BOOA →
  adapter.register(ERC721, BOOA, tokenId, agentURI)
    • the registry mints a new 8004 agent, owned by the adapter
    • whoever holds the NFT controls the agent; a sale moves control,
@@ -331,7 +336,7 @@
 
 
 ═══════════════════════════════════════════════════════════════════════
-                           API MAP (41 routes)
+                           API MAP (42 routes)
 ═══════════════════════════════════════════════════════════════════════
 
  BOOA data (single source)
@@ -345,6 +350,7 @@
  ERC-8004
    GET   /api/agent-registry/{chainId}/{tokenId}  status; POST is signed in
    GET   /api/awakened                            awakened BOOAs
+   GET   /api/awakened/check                      one BOOA, checked up to the chain head
    GET   /api/agent-card                          any agent: card + scores
    GET   /api/discover-agents                     agents owned by a wallet
    POST  /api/fetch-agent                         raw registration

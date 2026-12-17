@@ -8,7 +8,7 @@ import { mainnet } from 'wagmi/chains';
 import { ArrowLeft, Loader2, Check, ArrowUpRight, RefreshCw } from 'lucide-react';
 import { Header } from '@/components/layouts/Header';
 import { Footer } from '@/components/layouts/Footer';
-import { awakenedHere, forgetAwakening, rememberAwakening } from '@/lib/awakened-here';
+import { awakenedHere, awakenedOnChain, forgetAwakening, rememberAwakening } from '@/lib/awakened-here';
 import { ConnectPrompt } from '@/components/features/generator/components/ConnectPrompt';
 import {
   BOOA_ADAPTER_ABI, getAdapterAddress, TOKEN_STANDARD_ERC721,
@@ -139,8 +139,17 @@ export default function AwakenPage() {
       }
 
       setState('awakening');
-      setNote(`Awakening ${selected.name || `BOOA #${selected.tokenId}`}`);
+      setNote('Checking it is not awakened already');
       const agentURI = await buildAgentURI(selected, address);
+      const existing = await awakenedOnChain(selected.tokenId);
+      if (existing !== null) {
+        rememberAwakening(selected.tokenId, existing);
+        setState('error');
+        setError(`${selected.name || `BOOA #${selected.tokenId}`} is already awakened as agent #${existing}. Nothing was sent.`);
+        void load();
+        return;
+      }
+      setNote(`Awakening ${selected.name || `BOOA #${selected.tokenId}`}`);
       const hash = await writeContractAsync({
         chainId: mainnet.id,
         address: adapterAddress,
@@ -178,7 +187,7 @@ export default function AwakenPage() {
       setError(/user rejected|denied/i.test(msg) ? 'Transaction rejected in wallet.' : msg);
       sfx.playError();
     }
-  }, [address, selected, chainId, publicClient, switchChainAsync, writeContractAsync]);
+  }, [address, selected, chainId, publicClient, switchChainAsync, writeContractAsync, load]);
 
   const reset = () => { setState('idle'); setError(null); setResult(null); setSelected(null); setNote(''); void load(true); };
 
@@ -359,7 +368,7 @@ export default function AwakenPage() {
                           {!onEthereum ? (
                             <span className="text-[11px] text-amber-500" style={font}>Awaken runs on Ethereum</span>
                           ) : error ? (
-                            <span className="text-[11px] text-red-400 truncate block" style={font}>{error}</span>
+                            <span className="text-[11px] text-red-400 block break-words" style={font}>{error}</span>
                           ) : busy ? (
                             <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground" style={font}><Loader2 className="w-3 h-3 animate-spin" /> {note}</span>
                           ) : (

@@ -46,3 +46,22 @@ export function awakenedHere(): Record<string, number> {
   }
   return out;
 }
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Asks the server whether this BOOA is awakened right now, waiting while the answer is
+ * still being checked. Returns its agent id, or null when it is not awakened. Throws
+ * when no answer comes, so the caller never sends a register on a guess.
+ */
+export async function awakenedOnChain(tokenId: string, { tries = 15, intervalMs = 2000, sleep = wait } = {}): Promise<number | null> {
+  for (let i = 0; i < tries; i++) {
+    const res = await fetch(`/api/awakened/check?tokenId=${Number(tokenId)}`).catch(() => null);
+    if (res?.status === 200) {
+      const d = await res.json().catch(() => null);
+      if (d && typeof d.awakened === 'boolean') return d.awakened ? Number(d.agentId) : null;
+    }
+    await sleep(intervalMs);
+  }
+  throw new Error('Could not check whether this BOOA is already awakened. Nothing was sent. Try again in a moment.');
+}

@@ -2,7 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
 const scanAwakenings = vi.fn(async (..._args: unknown[]) => []);
-vi.mock('@/lib/server/awakened', () => ({ scanAwakenings: (...args: unknown[]) => scanAwakenings(...args) }));
+vi.mock('@/lib/server/awakened', async (orig) => ({
+  ...(await orig<typeof import('@/lib/server/awakened')>()),
+  scanAwakenings: (...args: unknown[]) => scanAwakenings(...args),
+}));
 
 const store = new Map<string, { v: unknown; until: number }>();
 let redisDown = false;
@@ -29,6 +32,7 @@ vi.mock('@/lib/server/redis', () => ({
       store.set(k, { v: n, until: live(k)?.until ?? Infinity });
       return n;
     },
+    del: async (k: string) => (store.delete(k) ? 1 : 0),
     expire: async (k: string, s: number) => {
       const e = live(k);
       if (e) e.until = Date.now() + s * 1000;
@@ -81,22 +85,23 @@ describe('/api/awakened fresh scans', () => {
     expect(freshScans()).toBe(2);
   });
 
-  it('does not let one IP that keeps asking use up the chain\'s minute', async () => {
+  it('does not let one IP that keeps asking take every fresh scan', async () => {
     for (let s = 0; s < 49; s++) {
       await get('?chainId=1&fresh=1', '10.0.0.9');
       wait(1);
     }
     expect(freshScans()).toBe(3);
+    wait(2);
     await get('?chainId=1&fresh=1', '10.0.0.2');
     expect(freshScans()).toBe(4);
   });
 
-  it('caps fresh scans per chain across many IPs, then opens again the next minute', async () => {
+  it('runs one fresh scan per chain every 10 seconds, however many IPs ask', async () => {
     for (let i = 0; i < 50; i++) expect((await get('?chainId=1&fresh=1', `10.1.0.${i}`)).status).toBe(200);
-    expect(freshScans()).toBe(6);
-    wait(60);
+    expect(freshScans()).toBe(1);
+    wait(11);
     await get('?chainId=1&fresh=1', '10.2.0.1');
-    expect(freshScans()).toBe(7);
+    expect(freshScans()).toBe(2);
   });
 
   it('counts each chain on its own', async () => {

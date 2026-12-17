@@ -62,3 +62,44 @@ describe('BOOAs awakened in this browser session', () => {
     expect(here.awakenedHere()).toEqual({ '7': 5600 });
   });
 });
+
+describe('awakenedOnChain', () => {
+  const noWait = async () => {};
+  let answers: (number | Record<string, unknown>)[] = [];
+  const fetchMock = vi.fn(async () => {
+    const next = answers.length > 1 ? answers.shift()! : answers[0];
+    if (typeof next === 'number') return new Response('{}', { status: next });
+    return new Response(JSON.stringify(next), { status: 200 });
+  });
+
+  beforeEach(() => {
+    fetchMock.mockClear();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('returns the agent of an awakened BOOA', async () => {
+    answers = [{ awakened: true, agentId: 56996 }];
+    expect(await (await fresh()).awakenedOnChain('315', { sleep: noWait })).toBe(56996);
+  });
+
+  it('returns null for a BOOA that is not awakened', async () => {
+    answers = [{ awakened: false, agentId: null }];
+    expect(await (await fresh()).awakenedOnChain('7', { sleep: noWait })).toBeNull();
+  });
+
+  it('waits while the server is still checking', async () => {
+    answers = [202, 202, 503, { awakened: false, agentId: null }];
+    expect(await (await fresh()).awakenedOnChain('7', { sleep: noWait })).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it('gives up with an error, never with "not awakened", when no answer comes', async () => {
+    answers = [202];
+    await expect((await fresh()).awakenedOnChain('7', { tries: 4, sleep: noWait })).rejects.toThrow();
+    answers = [{ unexpected: true }];
+    await expect((await fresh()).awakenedOnChain('7', { tries: 2, sleep: noWait })).rejects.toThrow();
+  });
+});

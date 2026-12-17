@@ -51,6 +51,8 @@ const SEED_SPAN = BigInt(120_000);
 // Skip re-scanning when the index is caught up and was refreshed this recently.
 const FRESH_WINDOW_MS = 60_000;
 const HEAD_SLACK = BigInt(5);
+// Blocks read again on every scan, so an event a reorg moved or a lagging node missed is found.
+const RESCAN_BLOCKS = BigInt(12);
 
 export interface Awakening {
   agentId: number;
@@ -92,27 +94,39 @@ async function makeClient(chainId: number) {
 const INDEX_KEY = (chainId: number) => `awakened:index:v2:${chainId}`;
 
 export async function scanAwakenings(chainId: number, fresh = false): Promise<Awakening[]> {
+  return (await scan(chainId, fresh)).agents;
+}
+
+/**
+ * `head`: the chain head this result covers, or null when it may miss recent blocks.
+ * `startedAt`: when that head was read, so an answer's age counts from there.
+ */
+async function scan(chainId: number, fresh: boolean): Promise<{ agents: Awakening[]; head: bigint | null; startedAt: number }> {
+  const startedAt = Date.now();
   const adapter = getAdapterAddress(chainId);
   const booa = getV2Address(chainId);
-  if (!adapter || !booa || booa.length <= 2) return [];
+  if (!adapter || !booa || booa.length <= 2) return { agents: [], head: null, startedAt };
 
   const client = await makeClient(chainId);
-  if (!client) return [];
+  if (!client) return { agents: [], head: null, startedAt };
 
   // A failed read must throw: treating it as "no index yet" would rescan from the
   // deploy block on every request for as long as Redis is down.
   const index = await getRedis().get<AwakenedIndex>(INDEX_KEY(chainId));
 
-  const latest = await client.getBlockNumber();
+  const latest = await client.getBlockNumber(fresh ? { cacheTime: 0 } : undefined);
   const caughtUp = index !== null && BigInt(index.cursor) >= latest - HEAD_SLACK;
   if (index && !fresh && caughtUp && Date.now() - index.updatedAt < FRESH_WINDOW_MS) {
-    return index.agents;
+    return { agents: index.agents, head: null, startedAt };
   }
 
   const floor = DEPLOY_BLOCK[chainId] ?? (latest > SEED_SPAN ? latest - SEED_SPAN : BigInt(0));
-  const fromBlock = index ? BigInt(index.cursor) + BigInt(1) : floor;
+  const resume = index ? BigInt(index.cursor) + BigInt(1) - RESCAN_BLOCKS : floor;
+  const fromBlock = resume < floor ? floor : resume;
   if (fromBlock > latest) {
-    return index?.agents ?? [];
+    const agents = index?.agents ?? [];
+    if (fresh && index) await publishCheck(chainId, agents, startedAt);
+    return { agents, head: index ? latest : null, startedAt };
   }
 
   const event = parseAbiItem(AGENT_BOUND_EVENT);
@@ -121,7 +135,7 @@ export async function scanAwakenings(chainId: number, fresh = false): Promise<Aw
   const fresh_raw: { agentId: number; tokenId: number; awakenedBy: string; block: bigint; txHash: string }[] = [];
   const walletRaw: { agentId: number; by: string | null; block: number; logIndex: number }[] = [];
   let cursor = fromBlock;
-  let scannedTo = index ? BigInt(index.cursor) : floor - BigInt(1);
+  let scannedTo = fromBlock - BigInt(1);
   for (let i = 0; i < CATCHUP_PAGES && cursor <= latest; i++) {
     const to = cursor + LOG_PAGE > latest ? latest : cursor + LOG_PAGE;
     try {
@@ -201,11 +215,71 @@ export async function scanAwakenings(chainId: number, fresh = false): Promise<Aw
     await getRedis().set(INDEX_KEY(chainId), next);
   } catch { /* best effort — next call re-scans the same delta */ }
 
-  return merged;
+  const head = scannedTo >= latest ? latest : null;
+  if (fresh && head !== null) await publishCheck(chainId, merged, startedAt);
+  return { agents: merged, head, startedAt };
 }
 
 /** The current awakening for one BOOA token (newest binding), or null. */
 export async function findAwakening(chainId: number, tokenId: number): Promise<Awakening | null> {
   const all = await scanAwakenings(chainId);
   return all.find((a) => a.tokenId === tokenId) ?? null;
+}
+
+const CHECK_KEY = (chainId: number) => `awakened:check:${chainId}`;
+const CHECK_AGENTS = (chainId: number) => `awakened:check:agents:${chainId}`;
+const SCAN_LOCK = (chainId: number) => `awakened:scan:lock:${chainId}`;
+const CHECK_FRESH_MS = 10_000;
+const FRESH_PER_IP_S = 20;
+
+/** Per-token answers only grow (a binding never goes away), so a late write cannot hide one. */
+async function publishCheck(chainId: number, agents: Awakening[], startedAt: number): Promise<void> {
+  const redis = getRedis();
+  try {
+    if (agents.length) await redis.hset(CHECK_AGENTS(chainId), Object.fromEntries(agents.map((a) => [String(a.tokenId), a.agentId])));
+    await redis.set(CHECK_KEY(chainId), { at: startedAt });
+  } catch { /* the next fresh scan publishes again */ }
+}
+
+/**
+ * Permission for one fresh scan of `chainId`: one at a time per CHECK_FRESH_MS for
+ * everyone together, and one per FRESH_PER_IP_S for one IP. Every fresh scan publishes
+ * what it saw, so whoever runs it, everyone else is answered from it.
+ */
+export async function claimFreshScan(chainId: number, ip: string): Promise<boolean> {
+  const redis = getRedis();
+  if ((await redis.set(SCAN_LOCK(chainId), 1, { nx: true, ex: CHECK_FRESH_MS / 1000 })) !== 'OK') return false;
+  if ((await redis.set(`awakened:fresh:${chainId}:${ip}`, 1, { nx: true, ex: FRESH_PER_IP_S })) !== 'OK') {
+    await redis.del(SCAN_LOCK(chainId));
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Whether a BOOA on Ethereum was awakened as of a chain head read in the last
+ * CHECK_FRESH_MS, for a page about to send a register transaction: the adapter
+ * accepts a second register for the same token and mints a second agent.
+ * Null means "not known yet": the caller waits and asks again, and never registers on it.
+ *
+ * Not covered: a register still in the mempool, and one mined while the holder's own
+ * wallet prompt is open.
+ */
+export async function checkAwakened(tokenId: number, ip: string): Promise<{ agentId: number | null } | null> {
+  const chainId = 1;
+  const redis = getRedis();
+  const [last, stored] = await Promise.all([
+    redis.get<{ at: number }>(CHECK_KEY(chainId)),
+    redis.hget<number>(CHECK_AGENTS(chainId), String(tokenId)),
+  ]);
+  const known = stored === null || stored === undefined ? null : Number(stored);
+  if (last && Date.now() - last.at < CHECK_FRESH_MS) return { agentId: known };
+
+  if (!(await claimFreshScan(chainId, ip))) return null;
+  const { agents, head, startedAt } = await scan(chainId, true);
+  if (head === null || Date.now() - startedAt >= CHECK_FRESH_MS) return null;
+  const seen = agents.find((a) => a.tokenId === tokenId)?.agentId;
+  if (seen !== undefined) return { agentId: seen };
+  const after = await redis.hget<number>(CHECK_AGENTS(chainId), String(tokenId));
+  return { agentId: after === null || after === undefined ? known : Number(after) };
 }

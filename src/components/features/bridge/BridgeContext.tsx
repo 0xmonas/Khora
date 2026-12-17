@@ -11,6 +11,7 @@ import { friendlyError } from '@/utils/helpers/friendlyError';
 import { ensureSmallImageURI } from '@/utils/helpers/ensureSmallImageURI';
 import { toAgentDataURI, traitsToAgent, toERC8004, nftOriginTokenId } from '@/utils/helpers/exportFormats';
 import { getV2Address, isBooaContract } from '@/lib/contracts/booa-v2';
+import { awakenedOnChain } from '@/lib/awakened-here';
 import {
   decodeAgentWalletBlob,
   checkAgentWalletBlobSignature,
@@ -595,6 +596,14 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
       const adapterAddress = getAdapterAddress(targetChainId);
       const sameChainNFT = selectedNFT.chain === registryChain && selectedNFT.contractAddress !== '0x8004';
       const goAdapter = !!adapterAddress && sameChainNFT && useAdapterForNewRegister;
+
+      // The adapter mints a second agent for a BOOA that is already bound; ask first.
+      if (goAdapter && targetChainId === 1 && isBooaContract(selectedNFT.contractAddress)) {
+        const existing = await awakenedOnChain(selectedNFT.tokenId);
+        if (existing !== null) {
+          throw new Error(`This BOOA is already awakened as agent #${existing}. Nothing was sent.`);
+        }
+      }
 
       const hash = goAdapter
         ? await writeContractAsync({

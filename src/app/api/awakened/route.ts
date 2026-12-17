@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { rejectUnknownParams } from '@/lib/server/query-params';
-import { scanAwakenings } from '@/lib/server/awakened';
+import { claimFreshScan, scanAwakenings } from '@/lib/server/awakened';
 import { getAdapterAddress } from '@/lib/contracts/booa-adapter';
 import { getV2Address } from '@/lib/contracts/booa-v2';
 import { CHAIN_CONFIG } from '@/types/agent';
@@ -13,22 +13,6 @@ const ETH_MAINNET = 1;
 const MULTICALL3 = '0xcA11bde05977b3631167028862bE2a173976CA11' as `0x${string}`;
 const CACHE_KEY = (chainId: number) => `awakened:v1:${chainId}`;
 const CACHE_TTL = 120; // seconds
-const FRESH_PER_IP = 20; // seconds between fresh scans from one IP
-const FRESH_PER_MINUTE = 6; // fresh scans per chain per minute, all callers together
-
-async function mayScanFresh(chainId: number, ip: string): Promise<boolean> {
-  try {
-    const redis = getRedis();
-    if ((await redis.set(`awakened:fresh:${chainId}:${ip}`, 1, { nx: true, ex: FRESH_PER_IP })) !== 'OK') return false;
-    const minute = `awakened:fresh:${chainId}:m:${Math.floor(Date.now() / 60_000)}`;
-    const scans = await redis.incr(minute);
-    await redis.expire(minute, 120);
-    return scans <= FRESH_PER_MINUTE;
-  } catch {
-    return false;
-  }
-}
-
 const OWNER_OF_ABI = [
   { type: 'function', name: 'ownerOf', stateMutability: 'view', inputs: [{ name: 'tokenId', type: 'uint256' }], outputs: [{ name: '', type: 'address' }] },
 ] as const;
@@ -52,10 +36,10 @@ export async function GET(req: NextRequest) {
   }
 
   // `fresh=1` skips the read so a holder who just awakened sees it immediately instead
-  // of waiting out the 120s window. Each IP gets one fresh scan per FRESH_PER_IP and
-  // each chain FRESH_PER_MINUTE in total; past either, the request reads the cache.
+  // of waiting out the 120s window, within the shared fresh-scan allowance
+  // (`claimFreshScan`); past it, the request reads the cache.
   const wantsFresh = req.nextUrl.searchParams.get('fresh') === '1';
-  const fresh = wantsFresh && (await mayScanFresh(chainId, getIP(req)));
+  const fresh = wantsFresh && (await claimFreshScan(chainId, getIP(req)).catch(() => false));
 
   const redis = getRedis();
   if (!fresh) {
