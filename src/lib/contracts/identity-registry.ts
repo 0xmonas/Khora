@@ -89,19 +89,6 @@ export const IDENTITY_REGISTRY_ABI = [
     ],
     outputs: [{ name: '', type: 'bytes' }],
   },
-  // ERC-721 approval surface (registry IS an ERC-721 for agent tokens).
-  // Used by the bindExisting flow: holder approves the adapter to take
-  // ownership of their existing native agent NFT, then calls adapter.bindExisting.
-  {
-    type: 'function',
-    name: 'approve',
-    stateMutability: 'nonpayable',
-    inputs: [
-      { name: 'to', type: 'address' },
-      { name: 'tokenId', type: 'uint256' },
-    ],
-    outputs: [],
-  },
   {
     type: 'function',
     name: 'getApproved',

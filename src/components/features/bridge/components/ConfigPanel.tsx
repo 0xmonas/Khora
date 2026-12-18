@@ -10,7 +10,6 @@ import type { AgentService } from '@/types/agent';
 import { VISIBLE_CHAIN_OPTIONS } from '@/utils/constants/chains';
 import { getAdapterAddress, isBindingChain } from '@/lib/contracts/booa-adapter';
 import { AgentBindingCard } from '@/components/features/AgentBindingCard';
-import { shape } from 'wagmi/chains';
 
 const CHAIN_OPTIONS = VISIBLE_CHAIN_OPTIONS;
 
@@ -40,7 +39,6 @@ export function ConfigPanel() {
     selectedNFT, clearSelection, isExistingAgent, isAdapterBound, configLoading, boundAgentId,
     ogDrift, canSyncToOG, syncToOG,
     agentWallet, linkStatus, linkError, linkTxHash, prepareLink, pendingLinkBlob,
-    canUpgradeToAdapter, upgradeStatus, upgradeError, upgradeAgentToAdapter,
     canUseAdapterForNewRegister, useAdapterForNewRegister, setUseAdapterForNewRegister,
     agentName, setAgentName,
     agentDescription, setAgentDescription,
@@ -540,7 +538,7 @@ export function ConfigPanel() {
         <button
           type="button"
           onClick={isExistingAgent ? updateAgent : register}
-          disabled={!agentName.trim() || isBusy || configLoading || upgradeStatus !== 'idle' || (!isExistingAgent && boundAgentId !== null && registryChain === selectedNFT.chain)}
+          disabled={!agentName.trim() || isBusy || configLoading || (!isExistingAgent && boundAgentId !== null && registryChain === selectedNFT.chain)}
           className="w-full h-12 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-700 dark:bg-neutral-200 text-white dark:text-neutral-900 font-mono text-sm hover:bg-neutral-600 dark:hover:bg-neutral-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           {!isExistingAgent && boundAgentId !== null && registryChain === selectedNFT.chain
@@ -551,52 +549,6 @@ export function ConfigPanel() {
           }
         </button>
 
-        {canUpgradeToAdapter && (() => {
-          const agentChainId = selectedNFT && CHAIN_CONFIG[selectedNFT.chain as SupportedChain]?.chainId;
-          const adapterAddr = agentChainId ? getAdapterAddress(agentChainId) : null;
-          const isMainnet = agentChainId === shape.id;
-          const explorerBase = isMainnet ? 'https://shapescan.xyz' : 'https://sepolia.shapescan.xyz';
-          const adapterScan = adapterAddr ? `${explorerBase}/address/${adapterAddr}` : '#';
-          const shortAdapter = adapterAddr ? `${adapterAddr.slice(0, 6)}...${adapterAddr.slice(-4)}` : '';
-          return (
-          <div className="mt-3 pt-3 border-t border-neutral-300 dark:border-neutral-700 space-y-1">
-            <button
-              type="button"
-              onClick={upgradeAgentToAdapter}
-              disabled={isBusy || configLoading || upgradeStatus === 'approving' || upgradeStatus === 'binding'}
-              className="w-full h-10 rounded-md border border-amber-600 dark:border-amber-400 text-amber-700 dark:text-amber-300 bg-transparent font-mono text-xs hover:bg-amber-600 hover:text-white dark:hover:bg-amber-400 dark:hover:text-neutral-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {upgradeStatus === 'approving' && 'APPROVING ADAPTER...'}
-              {upgradeStatus === 'binding' && 'BINDING TO ADAPTER...'}
-              {upgradeStatus === 'success' && 'UPGRADED ✓'}
-              {(upgradeStatus === 'idle' || upgradeStatus === 'error') && 'UPGRADE TO ADAPTER'}
-            </button>
-            {upgradeStatus === 'idle' && (
-              <p className="font-mono text-[9px] text-neutral-500 leading-tight">
-                Approves adapter{' '}
-                <a
-                  href={adapterScan}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={adapterAddr || ''}
-                  className="text-neutral-700 dark:text-neutral-200 hover:underline"
-                >
-                  {shortAdapter}
-                </a>
-                {' '}then binds your existing agent to your NFT. 2 transactions, your agent ID stays the same.
-              </p>
-            )}
-            {upgradeStatus === 'error' && upgradeError && (
-              <p className="font-mono text-[10px] text-red-500">{upgradeError}</p>
-            )}
-            {upgradeStatus === 'success' && (
-              <p className="font-mono text-[10px] text-green-600 dark:text-green-400">
-                Bound to adapter. Same agent ID, now controlled via the bound NFT. Refresh to see the badge.
-              </p>
-            )}
-          </div>
-          );
-        })()}
         <p className="font-mono text-[10px] text-neutral-400 text-center mt-1">
           gas only, no fee
         </p>

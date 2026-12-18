@@ -135,8 +135,10 @@
  → awakened index (Redis awakened:index:v2:1)
  → /api/awakened, /api/agent-registry/1/{id}, /api/v1/booas/{id}
 
- The BOOA already has an 8004 agent? Bridge → Agents → bind it
- (approve the 8004 token to the adapter, then adapter.bindExisting).
+ The BOOA already has an 8004 agent registered straight on the registry?
+ It stays wallet-owned: the adapter has no call that takes over an
+ existing agent. Awaken registers a new one; the older agent can still
+ be edited from Bridge → Agents.
 
 
 ═══════════════════════════════════════════════════════════════════════
@@ -218,10 +220,12 @@
                Agents tab: /api/discover-agents (existing 8004 agents)
  2. configure  name, description, services, OASF skills and domains,
                x402, trust; register on the NFT's chain or another one
- 3. sign       new agent       registry.register(agentURI)
+ 3. sign       new agent       adapter.register(ERC721, NFT, tokenId,
+                               agentURI) when the adapter is on the NFT's
+                               chain (Ethereum, Base), else
+                               registry.register(agentURI)
                existing agent  registry.setAgentURI(agentId, agentURI)
                                (POST /api/fetch-agent pre-fills it)
-               BOOA + agent    approve, then adapter.bindExisting
                runtime wallet  adapter.setAgentWallet (EIP-712 consent)
  4. done       agentId from the Registered event
 

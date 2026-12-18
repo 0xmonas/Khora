@@ -119,14 +119,6 @@ interface BridgeContextType {
   pendingLinkBlob: string | null;
   pendingLinkAgentId: number | null;
 
-  // Upgrade legacy native agent → adapter-bound (via Adapter8004.bindExisting)
-  canUpgradeToAdapter: boolean;
-  upgradeStatus: 'idle' | 'approving' | 'binding' | 'success' | 'error';
-  upgradeError: string | null;
-  upgradeApproveTxHash: `0x${string}` | null;
-  upgradeBindTxHash: `0x${string}` | null;
-  upgradeAgentToAdapter: () => Promise<void>;
-
   // Adapter-vs-native choice for new registrations (only shown when adapter is available + same-chain)
   canUseAdapterForNewRegister: boolean;
   useAdapterForNewRegister: boolean;
@@ -165,10 +157,6 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
   const [isExistingAgent, setIsExistingAgent] = useState(false);
   const [isAdapterBound, setIsAdapterBound] = useState(false);
   const [configLoading, setConfigLoading] = useState(false);
-  const [upgradeStatus, setUpgradeStatus] = useState<'idle' | 'approving' | 'binding' | 'success' | 'error'>('idle');
-  const [upgradeError, setUpgradeError] = useState<string | null>(null);
-  const [upgradeApproveTxHash, setUpgradeApproveTxHash] = useState<`0x${string}` | null>(null);
-  const [upgradeBindTxHash, setUpgradeBindTxHash] = useState<`0x${string}` | null>(null);
   const [useAdapterForNewRegister, setUseAdapterForNewRegister] = useState(true);
   const [preservedNftOrigin, setPreservedNftOrigin] = useState<{
     contract: string;
@@ -448,10 +436,6 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     setIsExistingAgent(false);
     setIsAdapterBound(false);
     setConfigLoading(false);
-    setUpgradeStatus('idle');
-    setUpgradeError(null);
-    setUpgradeApproveTxHash(null);
-    setUpgradeBindTxHash(null);
     setAgentName('');
     setAgentDescription('');
     setAgentImage('');
@@ -995,16 +979,6 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     }
   }, [linkPreview, walletChainId, switchChainAsync, writeContractAsync, wagmiConfig, publicClient]);
 
-  // Compute upgrade eligibility: legacy native agent + current owner + adapter chain + has nftOrigin.
-  const agentChainIdForUpgrade = selectedNFT && CHAIN_IDS[selectedNFT.chain];
-  const canUpgradeToAdapter = !!(
-    isExistingAgent &&
-    !isAdapterBound &&
-    preservedNftOrigin &&
-    agentChainIdForUpgrade &&
-    getAdapterAddress(agentChainIdForUpgrade)
-  );
-
   // Compute adapter eligibility for NEW registrations.
   const registryChainId = CHAIN_IDS[registryChain];
   const canUseAdapterForNewRegister = !!(
@@ -1015,112 +989,6 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     registryChainId &&
     getAdapterAddress(registryChainId)
   );
-
-  // Upgrade legacy native agent → adapter-bound via Adapter8004.bindExisting (v0.0.6+).
-  // Two transactions:
-  //   1. registry.approve(adapter, agentId)  — let the adapter transfer the agent NFT
-  //   2. adapter.bindExisting(agentId, ERC721, BOOA, tokenId)  — adapter takes ownership,
-  //      writes binding metadata, leaves agentURI + non-binding metadata intact
-  // Same agentId is preserved (no orphan), the agent's URI and history stay attached.
-  const upgradeAgentToAdapter = useCallback(async () => {
-    if (!selectedNFT || !address || !isAuthenticated) return;
-    if (!preservedNftOrigin) {
-      setUpgradeError('Agent has no nftOrigin metadata — cannot derive the bound NFT.');
-      setUpgradeStatus('error');
-      return;
-    }
-
-    const agentTokenId = parseInt(selectedNFT.tokenId);
-    const agentChainId = CHAIN_IDS[selectedNFT.chain];
-    const adapterAddress = agentChainId ? getAdapterAddress(agentChainId) : null;
-    if (!adapterAddress || !agentChainId) {
-      setUpgradeError('No adapter deployed on this chain.');
-      setUpgradeStatus('error');
-      return;
-    }
-    if (!isSupportedRegistryChain(agentChainId)) {
-      setUpgradeError('This chain is not supported for agent binding.');
-      setUpgradeStatus('error');
-      return;
-    }
-
-    const contractMatch = preservedNftOrigin.contract.match(/^eip155:(\d+):(0x[a-fA-F0-9]{40})$/);
-    if (!contractMatch) {
-      setUpgradeError('Invalid nftOrigin format on the existing agent.');
-      setUpgradeStatus('error');
-      return;
-    }
-    const boundChainId = parseInt(contractMatch[1]);
-    const boundContract = contractMatch[2] as `0x${string}`;
-    if (boundChainId !== agentChainId) {
-      setUpgradeError('Cross-chain nftOrigin upgrade not supported yet.');
-      setUpgradeStatus('error');
-      return;
-    }
-
-    if (walletChainId !== agentChainId) {
-      try {
-        await switchChainAsync({ chainId: agentChainId });
-      } catch {
-        setUpgradeError('Please switch your wallet to the agent chain.');
-        setUpgradeStatus('error');
-        return;
-      }
-    }
-
-    setUpgradeError(null);
-    setUpgradeApproveTxHash(null);
-    setUpgradeBindTxHash(null);
-    setIsModalOpen(true);
-
-    try {
-      const registryAddress = getRegistryAddress(agentChainId);
-      const client = getPublicClient(wagmiConfig, { chainId: agentChainId }) || publicClient;
-      if (!client) throw new Error('No public client');
-
-      // Step 1 — approve adapter to transfer the agent NFT on the registry.
-      setUpgradeStatus('approving');
-      const approveHash = await writeContractAsync({
-        address: registryAddress,
-        chainId: agentChainId,
-        abi: IDENTITY_REGISTRY_ABI,
-        functionName: 'approve',
-        args: [adapterAddress, BigInt(agentTokenId)],
-      });
-      setUpgradeApproveTxHash(approveHash);
-      await client.waitForTransactionReceipt({ hash: approveHash });
-
-      // Step 2 — call adapter.bindExisting. Adapter transfers the agent NFT from
-      // holder → adapter and writes the canonical binding metadata. agentURI and
-      // non-binding metadata are preserved by the adapter; same agentId continues.
-      setUpgradeStatus('binding');
-      const bindHash = await writeContractAsync({
-        address: adapterAddress,
-        chainId: agentChainId,
-        abi: BOOA_ADAPTER_ABI,
-        functionName: 'bindExisting',
-        args: [
-          BigInt(agentTokenId),
-          TOKEN_STANDARD_ERC721,
-          boundContract,
-          BigInt(preservedNftOrigin.tokenId),
-        ],
-      });
-      setUpgradeBindTxHash(bindHash);
-      await client.waitForTransactionReceipt({ hash: bindHash });
-
-      setUpgradeStatus('success');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Upgrade failed';
-      if (msg.includes('User rejected') || msg.includes('user rejected') || msg.includes('denied')) {
-        setUpgradeStatus('idle');
-        setIsModalOpen(false);
-        return;
-      }
-      setUpgradeError(friendlyError(msg));
-      setUpgradeStatus('error');
-    }
-  }, [selectedNFT, address, isAuthenticated, preservedNftOrigin, walletChainId, switchChainAsync, writeContractAsync, wagmiConfig, publicClient]);
 
   const reset = useCallback(() => {
     clearSelection();
@@ -1146,7 +1014,6 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
       registryChain, setRegistryChain,
       step, registryAgentId, registerTxHash, error, register, updateAgent, reset,
       isModalOpen, closeModal,
-      canUpgradeToAdapter, upgradeStatus, upgradeError, upgradeApproveTxHash, upgradeBindTxHash, upgradeAgentToAdapter,
       ogDrift, canSyncToOG, syncToOG,
       agentWallet, linkStatus, linkError, linkTxHash,
       linkPreview, prepareLink, confirmLink, cancelLink,

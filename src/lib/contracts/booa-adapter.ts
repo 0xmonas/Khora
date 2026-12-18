@@ -1,6 +1,6 @@
 import { shape, shapeSepolia, mainnet, base } from 'wagmi/chains';
 
-// Adapter8004 (v0.0.6 surface) — an ERC-8217 binding contract by the standard's
+// Adapter8004 (v0.0.17 surface) — an ERC-8217 binding contract by the standard's
 // author, from github.com/nxt3d/adapter-nxt3d, behind per-chain UUPS proxies (NOT
 // CREATE2 deterministic). Premm's Ethereum + Base deployments are Safe-owned
 // (multisig 0x03302Df40186D9B85faEA4fbb6cC5da028B23149), audited (Pashov +
@@ -83,18 +83,6 @@ export const BOOA_ADAPTER_ABI = [
       },
     ],
     outputs: [{ name: 'agentId', type: 'uint256' }],
-  },
-  {
-    type: 'function',
-    name: 'bindExisting',
-    stateMutability: 'nonpayable',
-    inputs: [
-      { name: 'agentId', type: 'uint256' },
-      { name: 'standard', type: 'uint8' },
-      { name: 'tokenContract', type: 'address' },
-      { name: 'tokenId', type: 'uint256' },
-    ],
-    outputs: [],
   },
   // ─────────────────────────────────────────────────────────────────
   // Canonical (on-chain) controller-gated mutations
@@ -216,24 +204,6 @@ export const BOOA_ADAPTER_ABI = [
     stateMutability: 'view',
     inputs: [{ name: 'agentId', type: 'uint256' }],
     outputs: [{ name: '', type: 'string' }],
-  },
-  {
-    type: 'function',
-    name: 'registrationHash',
-    stateMutability: 'view',
-    inputs: [
-      { name: 'standard', type: 'uint8' },
-      { name: 'tokenContract', type: 'address' },
-      { name: 'tokenId', type: 'uint256' },
-    ],
-    outputs: [{ name: '', type: 'bytes32' }],
-  },
-  {
-    type: 'function',
-    name: 'counterfactualPayloadVersion',
-    stateMutability: 'pure',
-    inputs: [],
-    outputs: [{ name: '', type: 'uint8' }],
   },
   {
     type: 'function',
