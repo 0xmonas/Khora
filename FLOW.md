@@ -244,6 +244,11 @@
  GET /api/v1/booas/{id}/{file}
      image.svg (?variant=original), soul.md, identity.md, agent.json,
      erc8004.json, openclaw.zip
+ GET /api/v1/booas/{id}/history
+     every Paint and Look change (save, clear, moderation) with who sent
+     it, decoded from BOOAPaint and BOOAConfig events read through
+     Etherscan (ETHERSCAN_API_KEY; Alchemy free tier caps eth_getLogs at
+     10 blocks)
  GET /api/agent-files/1/{id}[/file]
      older path, same source; the Hermes template reads this one
  GET /api/agent-registry/1/{id}
@@ -339,12 +344,13 @@
 
 
 ═══════════════════════════════════════════════════════════════════════
-                           API MAP (42 routes)
+                           API MAP (43 routes)
 ═══════════════════════════════════════════════════════════════════════
 
  BOOA data (single source)
    GET   /api/v1/booas/{id}                     identity, owner, agent link
    GET   /api/v1/booas/{id}/{file}              files + image.svg
+   GET   /api/v1/booas/{id}/history             Paint and Look changes, who sent them
    GET   /api/booa-image/{tokenId}              live SVG, URL inside 8004 records
    GET   /api/agent-files/{chainId}/{tokenId}/… older file path
    GET   /api/booa-token                        older raw ERC-721 metadata

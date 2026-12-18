@@ -35,7 +35,7 @@ interface Attr { trait_type: string; value: string }
 interface Registry { verified: boolean; agentWallet: string | null; stale: boolean; setBy: string | null; services: number; skills: number }
 interface Live { attributes: Attr[]; agent: { agentId: number; awakenedAt: number | null; agentWallet: string | null } | null }
 type Section = 'profile' | 'configure' | 'export';
-type Tab = 'look' | 'voice' | 'traits';
+type Tab = 'look' | 'voice' | 'traits' | 'history';
 type View = 'preview' | 'onchain' | 'original';
 
 const CARD = 'rounded-lg border border-neutral-200 dark:border-neutral-800 bg-background';
@@ -48,7 +48,7 @@ const SECTIONS: [Section, string, string][] = [
   ['configure', 'Configure', 'Look, paint, voice, traits'],
   ['export', 'Export', 'Files for agents and apps'],
 ];
-const TABS: [Tab, string][] = [['look', 'Look'], ['voice', 'Voice'], ['traits', 'Traits']];
+const TABS: [Tab, string][] = [['look', 'Look'], ['voice', 'Voice'], ['traits', 'Traits'], ['history', 'History']];
 const TRAIT_GROUPS = [['Personality', 'Personality', 'personality'], ['Boundaries', 'Boundary', 'boundaries'], ['Skills', 'Skill', 'skills'], ['Domains', 'Domain', 'domains']] as const;
 const EXPORTS = [
   ['json', 'Agent JSON', '.json', 'Name, vibe, traits and skills in one file. Works with most agent tools.'],
@@ -147,6 +147,75 @@ function PickList({ title, cats, max, picked, onChange, original, keep, onKeep }
           );
         })}
       </div>
+    </div>
+  );
+}
+
+interface ArtChange { part: 'paint' | 'look'; action: 'set' | 'clear' | 'flag' | 'unflag'; by: string | null; owner: string | null; pixels: number | null; tx: string; logIndex: number; at: number | null }
+
+const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+
+function describeChange(c: ArtChange): string {
+  const part = c.part === 'paint' ? 'Paint' : 'Look';
+  if (c.action === 'set') return c.part === 'paint' ? `Paint saved · ${c.pixels} px` : 'Look saved';
+  if (c.action === 'clear') return `${part} reset to original`;
+  return `${part} ${c.action === 'flag' ? 'hidden' : 'shown again'} by moderation`;
+}
+
+function ArtHistory({ tokenId, you }: { tokenId: string; you?: string }) {
+  const [state, setState] = useState<{ changes: ArtChange[]; complete: boolean } | 'loading' | 'error'>('loading');
+  useEffect(() => {
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    setState('loading');
+    const load = (retry: boolean) => fetch(`/api/v1/booas/${tokenId}/history`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => { if (alive) setState({ changes: d.changes, complete: d.complete }); })
+      .catch(() => {
+        if (!alive) return;
+        if (retry) timer = setTimeout(() => load(false), 3000);
+        else setState('error');
+      });
+    load(true);
+    return () => { alive = false; clearTimeout(timer); };
+  }, [tokenId]);
+  const who = (a: string) => (you && a === you.toLowerCase() ? 'you' : short(a));
+
+  return (
+    <div className="space-y-3 max-w-2xl">
+      <p className="text-[11px] text-muted-foreground leading-relaxed" style={font}>
+        Every Paint and Look change saved onchain for this BOOA. A change shows only while the wallet that saved it holds the BOOA; after a transfer the new holder can restore it and save it as theirs.
+      </p>
+      {state === 'loading' ? (
+        <p className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground" style={font}><Loader2 className="w-3 h-3 animate-spin" /> Reading onchain history</p>
+      ) : state === 'error' ? (
+        <p className="text-[11px] text-red-400" style={font}>History is unavailable right now. Try again in a minute.</p>
+      ) : (
+        <>
+          {!state.complete && <p className="text-[11px] text-amber-700 dark:text-amber-300" style={font}>Still catching up with the chain, older changes may be missing.</p>}
+          {state.changes.length === 0 ? (
+            <p className="text-[11px] text-muted-foreground" style={font}>No changes yet. This BOOA shows its original art.</p>
+          ) : (
+            <ul className="divide-y divide-neutral-100 dark:divide-neutral-800 border border-neutral-100 dark:border-neutral-800 rounded-md">
+              {state.changes.map((c) => (
+                <li key={`${c.tx}:${c.logIndex}`} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-xs text-foreground" style={font}>{describeChange(c)}</p>
+                    <p className="text-[10px] text-muted-foreground" style={font}>
+                      {c.at ? new Date(c.at).toLocaleString() : 'date unknown'}
+                      {c.by && <> · by {who(c.by)}</>}
+                      {c.owner && c.by && c.owner !== c.by && <> for {who(c.owner)}</>}
+                    </p>
+                  </div>
+                  <a href={`${ETH_SCAN}/tx/${c.tx}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors" style={font}>
+                    Transaction <ArrowUpRight className="w-3 h-3" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
     </div>
   );
 }
@@ -459,6 +528,36 @@ export default function MyBooasPage() {
     chainId: mainnet.id,
     query: { enabled: !!paintAddress && !!selected },
   });
+  const paintHidden = !!onchainPaint && !onchainPaint[1];
+  const { data: rawPaint } = useReadContract({
+    address: paintAddress ?? undefined,
+    abi: BOOA_PAINT_ABI,
+    functionName: 'raw',
+    args: selected ? [BigInt(selected.tokenId)] : undefined,
+    chainId: mainnet.id,
+    query: { enabled: !!paintAddress && !!selected && paintHidden },
+  });
+  const { data: paintFlagged } = useReadContract({
+    address: paintAddress ?? undefined,
+    abi: BOOA_PAINT_ABI,
+    functionName: 'paintFlag',
+    args: selected ? [BigInt(selected.tokenId)] : undefined,
+    chainId: mainnet.id,
+    query: { enabled: !!paintAddress && !!selected && paintHidden },
+  });
+  const [previousPaint, setPreviousPaint] = useState<{ entries: PaintEntry[]; by: string } | null>(null);
+  useEffect(() => {
+    setPreviousPaint(null);
+    const ptr = rawPaint?.ptr;
+    if (!paintHidden || paintFlagged !== false || !publicClient || !ptr || /^0x0+$/.test(ptr)) return;
+    let alive = true;
+    publicClient.getCode({ address: ptr }).then((code) => {
+      if (!alive || !code || code.length < 4) return;
+      const entries = decodePaint(code.slice(4));
+      if (entries.length) setPreviousPaint({ entries, by: rawPaint.setBy });
+    }).catch(() => null);
+    return () => { alive = false; };
+  }, [paintHidden, paintFlagged, publicClient, rawPaint]);
   const paintGrid = useMemo(() => (svg ? svgToGrid(svg) : null), [svg]);
   const paintMeta = useMemo(() => {
     if (!paintGrid) return null;
@@ -977,9 +1076,13 @@ export default function MyBooasPage() {
                                     <p className="text-[11px] text-muted-foreground" style={font}>Change how it looks and talks. The original art and mint traits stay onchain.</p>
                                   </div>
                                   <div className="flex flex-wrap gap-1.5">
-                                    {!customized && previous && !dirty && (
-                                      <button onClick={() => { sfx.playClick(); applyForm(previous.form); }} disabled={busy}
-                                        title={`Set by ${previous.by}. Applies their palette, tones, background and text picks; save to make it yours.`}
+                                    {((!customized && previous) || (!painted && previousPaint)) && !dirty && (
+                                      <button onClick={() => {
+                                        sfx.playClick();
+                                        if (!customized && previous) applyForm(previous.form);
+                                        if (!painted && previousPaint) setPaintEntries(previousPaint.entries);
+                                      }} disabled={busy}
+                                        title={`Set by ${(!customized && previous ? previous.by : previousPaint?.by) ?? ''}. Applies their ${!customized && previous ? 'palette, tones, background and text picks' : ''}${!customized && previous && !painted && previousPaint ? ' and ' : ''}${!painted && previousPaint ? 'paint' : ''}; save to make it yours.`}
                                         className={`inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 hover:border-amber-500 transition-colors disabled:opacity-30 ${WARN}`} style={font}>
                                         <RotateCcw className="w-3 h-3" /> Restore previous holder&apos;s look
                                       </button>
@@ -1086,6 +1189,8 @@ export default function MyBooasPage() {
                                         original={agent?.domains || []} keep={!!(keep & KEEP.domains)} onKeep={(v) => setKeep((k) => (v ? k | KEEP.domains : k & ~KEEP.domains))} />
                                     </div>
                                   )}
+
+                                  {tab === 'history' && <ArtHistory key={`${selected.tokenId}:${liveKey}`} tokenId={selected.tokenId} you={address} />}
                                 </div>
 
                                 <div className="sticky bottom-0 z-10 rounded-b-lg border-t border-neutral-100 dark:border-neutral-800 bg-background">
