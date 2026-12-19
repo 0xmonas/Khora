@@ -253,6 +253,12 @@
      it, decoded from BOOAPaint and BOOAConfig events read through
      Etherscan (ETHERSCAN_API_KEY; Alchemy free tier caps eth_getLogs at
      10 blocks)
+ GET /api/v1/booas/{id}/agents
+     every agent record of a BOOA: all agents bound to it through the
+     adapter (the newest is the current one) and the older wallet-owned
+     registrations saved through booa.app on any of the 17 chains, each
+     re-read from the chain; `unchecked` lists chains that could not be
+     read, `complete` is false while the bound list is still being read
  GET /api/agent-files/1/{id}[/file]
      older path, same source; the Hermes template reads this one
  GET /api/agent-registry/1/{id}
@@ -348,13 +354,14 @@
 
 
 ═══════════════════════════════════════════════════════════════════════
-                           API MAP (43 routes)
+                           API MAP (44 routes)
 ═══════════════════════════════════════════════════════════════════════
 
  BOOA data (single source)
    GET   /api/v1/booas/{id}                     identity, owner, agent link
    GET   /api/v1/booas/{id}/{file}              files + image.svg
    GET   /api/v1/booas/{id}/history             Paint and Look changes, who sent them
+   GET   /api/v1/booas/{id}/agents              every agent record of a BOOA, by network
    GET   /api/booa-image/{tokenId}              live SVG, URL inside 8004 records
    GET   /api/agent-files/{chainId}/{tokenId}/… older file path
    GET   /api/booa-token                        older raw ERC-721 metadata

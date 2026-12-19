@@ -34,6 +34,29 @@ export interface AgentData {
   registryAgentId: number | null;
 }
 
+/**
+ * The agent an Ident card shows for a BOOA on `chainId`. On Ethereum the agent bound
+ * to the NFT comes first; a saved wallet-owned registration is used only when nothing
+ * is bound. Other chains show their saved registration.
+ */
+export async function identAgentId(chainId: number, tokenId: number): Promise<number | null> {
+  const bound = async () => {
+    try {
+      const { findAwakening } = await import('@/lib/server/awakened');
+      return (await findAwakening(chainId, tokenId))?.agentId ?? null;
+    } catch {
+      return null;
+    }
+  };
+  if (chainId === 1) {
+    const agentId = await bound();
+    if (agentId !== null) return agentId;
+  }
+  const saved = await redis.get<{ agentId: number }>(`agent:registry:${chainId}:${tokenId}`).catch(() => null);
+  if (saved) return saved.agentId;
+  return chainId === 1 ? null : bound();
+}
+
 export async function fetchBOOAAgent(chain: SupportedChain, tokenId: number): Promise<AgentData | null> {
   try {
     const { createPublicClient, http, fallback } = await import('viem');
@@ -138,25 +161,7 @@ export async function fetchBOOAAgent(chain: SupportedChain, tokenId: number): Pr
     let x402Support = false;
     let supportedTrust: string[] = [];
 
-    try {
-      const registryKey = `agent:registry:${chainId}:${tokenId}`;
-      const registryData = await redis.get<{ agentId: number }>(registryKey);
-      if (registryData) {
-        registryAgentId = registryData.agentId;
-      }
-
-    } catch { /* empty */ }
-
-    // Awaken binds through the adapter and never writes the Redis registry key, so a
-    // freshly awakened BOOA would render the "not registered yet" placeholder. Fall
-    // back to the onchain AgentBound scan, which is the same source My BOOAs uses.
-    if (registryAgentId === null) {
-      try {
-        const { findAwakening } = await import('@/lib/server/awakened');
-        const awakening = await findAwakening(chainId, tokenId);
-        if (awakening) registryAgentId = awakening.agentId;
-      } catch { /* leave null — placeholder is correct if nothing is bound */ }
-    }
+    registryAgentId = await identAgentId(chainId, tokenId);
 
     if (registryAgentId !== null) {
       try {

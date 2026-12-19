@@ -313,6 +313,52 @@ async function findOwnedRegistrations(
 }
 
 /**
+ * The agent bound to this BOOA through the adapter, if it is still held by the adapter.
+ * The AgentBound event scan resolves a bound NFT straight to its agentId; the id-range
+ * scan stops at 3000 and can never reach mainnet's 36k+ agent ids.
+ */
+async function boundRegistration(
+  tokenIdNum: number,
+  chainIdNum: number,
+  currentNftOwner: string,
+): Promise<VerificationResult | null> {
+  const adapterForChain = getAdapterAddress(chainIdNum);
+  if (!adapterForChain) return null;
+  try {
+    const { findAwakening } = await import('@/lib/server/awakened');
+    const awakening = await findAwakening(chainIdNum, tokenIdNum);
+    if (!awakening) return null;
+    const { createPublicClient, http, fallback } = await import('viem');
+    const { IDENTITY_REGISTRY_ABI } = await import('@/lib/contracts/identity-registry');
+    const { CHAIN_CONFIG } = await import('@/types/agent');
+    const chainEntry = Object.values(CHAIN_CONFIG).find(c => c.chainId === chainIdNum);
+    if (!chainEntry) return null;
+    const client = createPublicClient({
+      transport: fallback(chainEntry.rpcUrls.map((url: string) => http(url))),
+    });
+    const owner8004 = (await client.readContract({
+      address: getRegistryAddress(chainIdNum),
+      abi: IDENTITY_REGISTRY_ABI,
+      functionName: 'ownerOf',
+      args: [BigInt(awakening.agentId)],
+    }) as string).toLowerCase();
+    // Still bound (adapter owns the agent) → controller == NFT owner by construction.
+    // findAwakening resolves via AgentBound logs already filtered to tokenContract
+    // == BOOA (awakened.ts), so this is a validated BOOA binding.
+    if (owner8004 !== adapterForChain.toLowerCase()) return null;
+    return {
+      verified: true,
+      currentNftOwner,
+      agentId: awakening.agentId,
+      registeredBy: owner8004,
+      boundToBooa: true,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Find the verified 8004 registration for a BOOA token.
  * Uses Redis first, falls back to on-chain scan.
  * Single pass: no duplicate RPC calls.
@@ -325,6 +371,13 @@ async function resolveAndVerify(
   const currentNftOwner = await getNftOwner(tokenIdNum, chainIdNum);
   if (!currentNftOwner) {
     return { verified: false, currentNftOwner: null, agentId: cachedRegistry?.agentId ?? null, registeredBy: cachedRegistry?.registeredBy ?? null, boundToBooa: false };
+  }
+
+  // On Ethereum the agent bound to the NFT is the BOOA's agent, ahead of any saved
+  // wallet-owned registration.
+  if (chainIdNum === 1) {
+    const bound = await boundRegistration(tokenIdNum, chainIdNum, currentNftOwner);
+    if (bound) return bound;
   }
 
   // If we have cached data, verify it directly without full scan
@@ -444,44 +497,9 @@ async function resolveAndVerify(
     }
   }
 
-  // Adapter-bound (Awakened) lookup first: the AgentBound event scan resolves a
-  // bound NFT straight to its agentId. The id-range scan below stops at 3000 and
-  // can never reach mainnet's 36k+ agent ids, so awakened agents would 404 here.
-  const adapterForChain = getAdapterAddress(chainIdNum);
-  if (adapterForChain) {
-    try {
-      const { findAwakening } = await import('@/lib/server/awakened');
-      const awakening = await findAwakening(chainIdNum, tokenIdNum);
-      if (awakening) {
-        const { createPublicClient, http, fallback } = await import('viem');
-        const { IDENTITY_REGISTRY_ABI } = await import('@/lib/contracts/identity-registry');
-        const { CHAIN_CONFIG } = await import('@/types/agent');
-        const chainEntry = Object.values(CHAIN_CONFIG).find(c => c.chainId === chainIdNum);
-        if (chainEntry) {
-          const client = createPublicClient({
-            transport: fallback(chainEntry.rpcUrls.map((url: string) => http(url))),
-          });
-          const owner8004 = (await client.readContract({
-            address: getRegistryAddress(chainIdNum),
-            abi: IDENTITY_REGISTRY_ABI,
-            functionName: 'ownerOf',
-            args: [BigInt(awakening.agentId)],
-          }) as string).toLowerCase();
-          // Still bound (adapter owns the agent) → controller == NFT owner by construction.
-          // findAwakening resolves via AgentBound logs already filtered to tokenContract
-          // == BOOA (awakened.ts), so this is a validated BOOA binding.
-          if (owner8004 === adapterForChain.toLowerCase()) {
-            return {
-              verified: true,
-              currentNftOwner,
-              agentId: awakening.agentId,
-              registeredBy: owner8004,
-              boundToBooa: true,
-            };
-          }
-        }
-      }
-    } catch { /* fall through to the range scan */ }
+  if (chainIdNum !== 1) {
+    const bound = await boundRegistration(tokenIdNum, chainIdNum, currentNftOwner);
+    if (bound) return bound;
   }
 
   const scanMissKey = `agent:scanmiss:${chainIdNum}:${tokenIdNum}`;

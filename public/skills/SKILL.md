@@ -425,6 +425,7 @@ All endpoints are public. No API key required.
 ```
 GET  /api/v1/booas/{tokenId}                              # Live identity, mint identity, owner, agent link
 GET  /api/v1/booas/{tokenId}/image.svg                    # Live art (?variant=original for the mint art)
+GET  /api/v1/booas/{tokenId}/agents                       # Every agent record of the BOOA, by network
 GET  /api/v1/booas/{tokenId}/{soul.md|identity.md|agent.json|erc8004.json|openclaw.zip}
 GET  /api/agent-registry/{chainId}/{tokenId}              # Registration status + verification
 GET  /api/agent-files/{chainId}/{tokenId}                  # ZIP (all files)

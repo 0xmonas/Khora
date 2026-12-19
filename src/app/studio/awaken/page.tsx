@@ -9,6 +9,7 @@ import { ArrowLeft, Loader2, Check, ArrowUpRight, RefreshCw } from 'lucide-react
 import { Header } from '@/components/layouts/Header';
 import { Footer } from '@/components/layouts/Footer';
 import { awakenedHere, awakenedOnChain, forgetAwakening, rememberAwakening } from '@/lib/awakened-here';
+import { AgentRecords } from '@/components/features/AgentRecords';
 import { ConnectPrompt } from '@/components/features/generator/components/ConnectPrompt';
 import {
   BOOA_ADAPTER_ABI, getAdapterAddress, TOKEN_STANDARD_ERC721,
@@ -361,6 +362,13 @@ export default function AwakenPage() {
                           </p>
                         )}
                       </div>
+
+                      {selected && (
+                        <div className="px-4 pb-3 empty:hidden">
+                          <AgentRecords tokenId={Number(selected.tokenId)} viewer={address ?? null} only="wallet-owned"
+                            lead="This BOOA already has agent records. Awaken opens a new agent bound to the NFT. The older ones stay with the wallet that owns them." />
+                        </div>
+                      )}
 
                       {/* Action bar */}
                       <div className="px-4 py-3 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between gap-3">

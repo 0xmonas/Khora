@@ -117,5 +117,5 @@ export async function getBooaAgent(id: number): Promise<BooaAgentLink | null> {
 }
 
 export async function purgeBooa(id: number): Promise<void> {
-  await getRedis().del(`booa:v1:current:${id}`, `booa:v1:agent:${id}`).catch(() => null);
+  await getRedis().del(`booa:v1:current:${id}`, `booa:v1:agent:${id}`, `booa:v1:agents:${id}`).catch(() => null);
 }

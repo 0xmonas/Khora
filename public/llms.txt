@@ -64,6 +64,10 @@ Response:
 
 Files built from the live identity: image.svg (add ?variant=original for the mint art), soul.md, identity.md, agent.json, erc8004.json, openclaw.zip (IDENTITY.md, SOUL.md, USER.md).
 
+### GET /api/v1/booas/{tokenId}/agents
+
+Every agent record of a BOOA. `records` lists each agent bound to the NFT through the adapter (`kind: "bound"`, the newest has `current: true`, control follows the NFT) and the older registrations made through booa.app (`kind: "wallet-owned"`, owned by the wallet in `owner`, they do not follow the NFT). `unchecked` lists chain ids that could not be read; `complete` is false while the list is still being read. Read this before registering a new agent for a BOOA. Public.
+
 ---
 
 ### GET /api/agent-card

@@ -36,6 +36,7 @@ Public, no key needed. Full reference: [booa.app/llms.txt](https://booa.app/llms
 ```
 GET /api/v1/booas/{id}            live identity, mint identity, owner, agent link
 GET /api/v1/booas/{id}/{file}     image.svg, soul.md, identity.md, agent.json, erc8004.json, openclaw.zip
+GET /api/v1/booas/{id}/agents     every agent record of the BOOA, by network
 ```
 
 Agent onboarding: [booa.app/skills/SKILL.md](https://booa.app/skills/SKILL.md). User flows and the full API map: [FLOW.md](FLOW.md).

@@ -15,6 +15,7 @@ import { BOOA_CONFIG_ABI, OVERRIDE_COMPONENTS, LIMITS, KEEP, getBooaConfigAddres
 import { decodeAbiParameters } from 'viem';
 import { BOOA_PERSONALITY, BOOA_BOUNDARIES, PERSONALITY_LIST, BOUNDARY_LIST, type BooaCategory } from '@/lib/booa-taxonomy';
 import { OASF_SKILLS, OASF_DOMAINS } from '@/lib/oasf-taxonomy';
+import { AgentRecords } from '@/components/features/AgentRecords';
 import { BOOA_PALETTES, C64, LEVELS, posterize, renderPreview, renderGrid, svgToGrid, bgSlot, outsideMask, type PaintEntry } from '@/lib/booa-palettes';
 import { BOOA_V2_STORAGE_ABI, getV2StorageAddress } from '@/lib/contracts/booa-v2';
 import { traitsToAgent } from '@/utils/helpers/exportFormats';
@@ -976,6 +977,7 @@ export default function MyBooasPage() {
                               </Link>
                             </>
                           )}
+                          <AgentRecords tokenId={Number(selected.tokenId)} viewer={address ?? null} />
                         </div>
                       </div>
 

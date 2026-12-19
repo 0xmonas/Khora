@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { CHAIN_CONFIG } from '@/types/agent';
 import type { SupportedChain } from '@/types/agent';
 import { AgentCard } from './AgentCard';
+import { AgentRecords } from '@/components/features/AgentRecords';
 import { Header } from '@/components/layouts/Header';
 import { Footer } from '@/components/layouts/Footer';
 import Image from 'next/image';
@@ -103,6 +104,11 @@ export default async function AgentPage({
             scan8004Url={scan8004Url}
             isLiveScore={isLiveScore}
           />
+          {chainId === 1 && (
+            <div className="w-full max-w-md">
+              <AgentRecords tokenId={agent.tokenId} />
+            </div>
+          )}
         </div>
       </main>
       <Footer />

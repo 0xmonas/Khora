@@ -196,10 +196,10 @@ describe('checkAwakened', () => {
     bound.push(awakening(6, 101, Number(latest)));
     expect(await check(6)).toEqual({ agentId: 101 });
     latest += BigInt(50);
-    const index = store.get('awakened:index:v2:1')!.v as { agents: { tokenId: number }[]; cursor: number };
+    const index = store.get('awakened:index:v3:1')!.v as { agents: { tokenId: number }[]; cursor: number };
     index.agents = index.agents.filter((a) => a.tokenId !== 6);
     index.cursor = Number(latest);
-    store.set('awakened:index:v2:1', { v: index, until: Infinity });
+    store.set('awakened:index:v3:1', { v: index, until: Infinity });
     later(11);
     expect(await check(6)).toEqual({ agentId: 101 });
     later(11);

@@ -86,12 +86,13 @@ async function makeClient(chainId: number) {
  * Cumulative, persisted index of every AgentBound event for the BOOA contract on
  * `chainId`, newest first. Every surface that needs binding facts goes through here,
  * so they cannot disagree. The index scans FORWARD from the token contract's deploy
- * block and never forgets an old binding — an early awakening can't drop off a
- * fixed head-window the way it did before. Each call only scans blocks past the
+ * block and never forgets a binding: every binding of a token is kept, and readers
+ * that want one per token get the newest. Each call only scans blocks past the
  * stored cursor (bounded per call), so cost stays low once caught up. `fresh` forces
  * a delta scan even when the index was refreshed within FRESH_WINDOW_MS.
  */
-const INDEX_KEY = (chainId: number) => `awakened:index:v2:${chainId}`;
+const INDEX_KEY = (chainId: number) => `awakened:index:v3:${chainId}`;
+const PREV_INDEX_KEY = (chainId: number) => `awakened:index:v2:${chainId}`;
 
 export async function scanAwakenings(chainId: number, fresh = false): Promise<Awakening[]> {
   return (await scan(chainId, fresh)).agents;
@@ -101,14 +102,32 @@ export async function scanAwakenings(chainId: number, fresh = false): Promise<Aw
  * `head`: the chain head this result covers, or null when it may miss recent blocks.
  * `startedAt`: when that head was read, so an answer's age counts from there.
  */
-async function scan(chainId: number, fresh: boolean): Promise<{ agents: Awakening[]; head: bigint | null; startedAt: number }> {
+function newestPerToken(all: Awakening[]): Awakening[] {
+  const byToken = new Map<number, Awakening>();
+  for (const a of all) {
+    const prev = byToken.get(a.tokenId);
+    if (!prev || a.block > prev.block) byToken.set(a.tokenId, a);
+  }
+  return Array.from(byToken.values()).sort((a, b) => b.block - a.block);
+}
+
+interface Scan {
+  agents: Awakening[];   // newest binding per token
+  all: Awakening[];      // every binding, newest first
+  caughtUp: boolean;     // the index has reached the chain head
+  head: bigint | null;
+  startedAt: number;
+}
+
+async function scan(chainId: number, fresh: boolean): Promise<Scan> {
   const startedAt = Date.now();
+  const none: Scan = { agents: [], all: [], caughtUp: false, head: null, startedAt };
   const adapter = getAdapterAddress(chainId);
   const booa = getV2Address(chainId);
-  if (!adapter || !booa || booa.length <= 2) return { agents: [], head: null, startedAt };
+  if (!adapter || !booa || booa.length <= 2) return none;
 
   const client = await makeClient(chainId);
-  if (!client) return { agents: [], head: null, startedAt };
+  if (!client) return none;
 
   // A failed read must throw: treating it as "no index yet" would rescan from the
   // deploy block on every request for as long as Redis is down.
@@ -117,16 +136,17 @@ async function scan(chainId: number, fresh: boolean): Promise<{ agents: Awakenin
   const latest = await client.getBlockNumber(fresh ? { cacheTime: 0 } : undefined);
   const caughtUp = index !== null && BigInt(index.cursor) >= latest - HEAD_SLACK;
   if (index && !fresh && caughtUp && Date.now() - index.updatedAt < FRESH_WINDOW_MS) {
-    return { agents: index.agents, head: null, startedAt };
+    return { agents: newestPerToken(index.agents), all: index.agents, caughtUp: true, head: null, startedAt };
   }
 
   const floor = DEPLOY_BLOCK[chainId] ?? (latest > SEED_SPAN ? latest - SEED_SPAN : BigInt(0));
   const resume = index ? BigInt(index.cursor) + BigInt(1) - RESCAN_BLOCKS : floor;
   const fromBlock = resume < floor ? floor : resume;
   if (fromBlock > latest) {
-    const agents = index?.agents ?? [];
+    const all = index?.agents ?? [];
+    const agents = newestPerToken(all);
     if (fresh && index) await publishCheck(chainId, agents, startedAt);
-    return { agents, head: index ? latest : null, startedAt };
+    return { agents, all, caughtUp: !!index, head: index ? latest : null, startedAt };
   }
 
   const event = parseAbiItem(AGENT_BOUND_EVENT);
@@ -192,14 +212,10 @@ async function scan(chainId: number, fresh: boolean): Promise<{ agents: Awakenin
     walletBlock: 0,
   }));
 
-  // Merge into the cumulative set, deduped by tokenId keeping the newest binding.
-  const newestByToken = new Map<number, Awakening>();
-  for (const a of index?.agents ?? []) newestByToken.set(a.tokenId, a);
-  for (const a of newEvents) {
-    const prev = newestByToken.get(a.tokenId);
-    if (!prev || a.block > prev.block) newestByToken.set(a.tokenId, a);
-  }
-  const byAgent = new Map(Array.from(newestByToken.values()).map((a) => [a.agentId, a]));
+  // Merge into the cumulative set: one entry per agent, so every binding of a token stays.
+  const byAgent = new Map<number, Awakening>();
+  for (const a of index?.agents ?? []) byAgent.set(a.agentId, a);
+  for (const a of newEvents) if (!byAgent.has(a.agentId)) byAgent.set(a.agentId, a);
   walletRaw.sort((a, b) => a.block - b.block || a.logIndex - b.logIndex);
   for (const w of walletRaw) {
     const a = byAgent.get(w.agentId);
@@ -208,7 +224,7 @@ async function scan(chainId: number, fresh: boolean): Promise<{ agents: Awakenin
       a.walletBlock = w.block;
     }
   }
-  const merged = Array.from(newestByToken.values()).sort((a, b) => b.block - a.block);
+  const merged = Array.from(byAgent.values()).sort((a, b) => b.block - a.block);
 
   const next: AwakenedIndex = { agents: merged, cursor: Number(scannedTo), updatedAt: Date.now() };
   try {
@@ -216,8 +232,21 @@ async function scan(chainId: number, fresh: boolean): Promise<{ agents: Awakenin
   } catch { /* best effort — next call re-scans the same delta */ }
 
   const head = scannedTo >= latest ? latest : null;
-  if (fresh && head !== null) await publishCheck(chainId, merged, startedAt);
-  return { agents: merged, head, startedAt };
+  const done = scannedTo >= latest - HEAD_SLACK;
+  let agents = newestPerToken(merged);
+  if (!done) {
+    // The index is still reading its way to the head: answer from the one it replaces.
+    const prev = await getRedis().get<AwakenedIndex>(PREV_INDEX_KEY(chainId)).catch(() => null);
+    if (prev) agents = prev.agents;
+  }
+  if (fresh && head !== null) await publishCheck(chainId, agents, startedAt);
+  return { agents, all: merged, caughtUp: done, head, startedAt };
+}
+
+/** Every binding of one BOOA token, newest first. `complete` is false while the index is still reaching the head. */
+export async function listBindings(chainId: number, tokenId: number): Promise<{ bindings: Awakening[]; complete: boolean }> {
+  const { all, caughtUp } = await scan(chainId, false);
+  return { bindings: all.filter((a) => a.tokenId === tokenId), complete: caughtUp };
 }
 
 /** The current awakening for one BOOA token (newest binding), or null. */
