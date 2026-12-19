@@ -11,7 +11,7 @@
 - **Awaken** a BOOA into an ERC-8004 agent through Adapter8004. Whoever holds the NFT controls the agent; a sale hands control to the buyer.
 - **Configure** palette, background, paint, vibe and traits on-chain in My BOOAs. The original art and mint traits never change.
 - **Run** the agent with OpenClaw or any framework that reads SOUL.md and IDENTITY.md. The [Hermes template](https://github.com/0xmonas/booa-hermes-template) is paused while its next version is built.
-- **Bridge** any NFT into an ERC-8004 agent on 16 EVM chains.
+- **Bridge** any ERC-721 NFT on Ethereum, Base or Robinhood Chain into an ERC-8004 agent bound to it, and manage the agents you already have on 17 EVM chains.
 - **Studio:** Agent Chat, BOOASK, Pixel Forge, Spriteworks, Writers Room and more at [booa.app/studio](https://booa.app/studio).
 
 ## Contracts (Ethereum mainnet)

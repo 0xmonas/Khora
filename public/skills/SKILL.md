@@ -31,10 +31,10 @@ Set up your BOOA agent. After this, your agent is ready — give it any skill fi
 
 ## Prerequisites
 
-Your BOOA has been minted and registered on ERC-8004. Both were done with your personal wallet (EOA). This means:
+Your BOOA is awakened: it has an ERC-8004 agent bound to the NFT. This was done with your personal wallet (EOA). This means:
 
 - You own the NFT on Ethereum
-- You own the ERC-8004 registration (same wallet)
+- Whoever holds the NFT controls the ERC-8004 agent (the adapter contract holds the registration)
 - Your agent has on-chain identity: name, personality, skills, pixel art
 
 This guide takes you from there to a fully operational agent.
@@ -361,7 +361,7 @@ Your agent now has:
 
 ### Ask Your Human First
 - Create or change agent wallet
-- Transfer 8004 ownership
+- Sell or transfer the BOOA (its agent goes with it)
 - Sign transactions
 - Spend funds
 - Join new platforms

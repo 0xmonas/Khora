@@ -40,4 +40,17 @@ describe('awakened index when Redis is unreachable', () => {
     expect(getLogs).not.toHaveBeenCalled();
     expect(getBlockNumber).not.toHaveBeenCalled();
   });
+
+  it('does not read a chain where BOOA does not live, even when the adapter is there', async () => {
+    vi.stubEnv('NEXT_PUBLIC_BOOA_V2_ADDRESS_TESTNET', '0x7aecA981734d133d3f695937508C48483BA6b654');
+    try {
+      const { scanAwakenings } = await import('@/lib/server/awakened');
+      expect(await scanAwakenings(8453)).toEqual([]);
+      expect(await scanAwakenings(4663)).toEqual([]);
+      expect(getLogs).not.toHaveBeenCalled();
+      expect(getBlockNumber).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

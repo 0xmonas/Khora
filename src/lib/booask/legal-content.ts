@@ -3,7 +3,7 @@
 
 export const PRIVACY_TEXT = `Privacy Policy
 
-Last updated: December 15, 2026
+Last updated: December 19, 2026
 
 Introduction
 
@@ -80,6 +80,10 @@ When you enter your own OpenRouter key in Pixel Forge or Spriteworks, your brows
 Alchemy
 
 Used for blockchain RPC calls and NFT data fetching. See Alchemy's Privacy Policy .
+
+Adapterscan
+
+When you pick or register an NFT of a collection other than BOOA in Bridge, your browser asks adapterscan.com whether that NFT already has an agent. The request carries the NFT's chain, contract address and token id.
 
 Wallet Providers
 

@@ -114,7 +114,7 @@ const PRODUCTS = [
   {
     name: 'Bridge',
     tagline: 'NFT to Agent Converter',
-    desc: 'Turn any existing NFT into an on-chain agent. Connect your wallet, select an NFT from any chain, configure its identity, and register it.',
+    desc: 'Turn any existing ERC-721 NFT into an on-chain agent. Connect your wallet, select an NFT on Ethereum, Base or Robinhood Chain, configure its identity, and bind the agent to it.',
     href: '/bridge',
     cta: 'Open Bridge',
   },
@@ -279,8 +279,7 @@ export function HeroSection() {
                 </p>
                 <p className="text-sm text-muted-foreground leading-relaxed" style={font}>
                   The Identity Registry is deployed on every supported chain at the same address via
-                  deterministic CREATE2. Agents can register on any chain, and BOOA discovers
-                  them all in parallel.
+                  deterministic CREATE2. BOOA discovers agents on all of them in parallel.
                 </p>
               </div>
 

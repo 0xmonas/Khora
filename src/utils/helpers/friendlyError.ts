@@ -3,7 +3,7 @@ export function friendlyError(raw: string): string {
   const lower = raw.toLowerCase();
 
   // Rate limiting / quota
-  if (lower.includes('too many requests') || lower.includes('429'))
+  if (lower.includes('too many requests') || /\b429\b/.test(lower))
     return 'You\'re going too fast! Please wait a moment and try again.';
   if (lower.includes('generation limit') || lower.includes('quota'))
     return 'You\'ve reached your generation limit (6 per 24h). Please try again later.';
@@ -51,7 +51,7 @@ export function friendlyError(raw: string): string {
     return 'Something went wrong during generation. Please try again in a moment.';
 
   // Server errors
-  if (lower.includes('server error') || lower.includes('502') || lower.includes('503'))
+  if (lower.includes('server error') || /\b50[23]\b/.test(lower))
     return 'Our servers are having a moment. Please try again shortly.';
   if (lower.includes('load failed') || lower.includes('failed to fetch'))
     return 'Could not reach the server. Please check your internet connection and try again.';

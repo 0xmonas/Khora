@@ -1,12 +1,14 @@
 'use client';
 
-import React, { createContext, useContext, useState, useCallback, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useAccount, useChainId, useWriteContract, usePublicClient, useSwitchChain, useConfig } from 'wagmi';
 import { getPublicClient } from '@wagmi/core';
 import { decodeEventLog, isAddress } from 'viem';
 import { useSiweStatus } from '@/components/providers/siwe-provider';
 import { IDENTITY_REGISTRY_ABI, getRegistryAddress, isSupportedRegistryChain } from '@/lib/contracts/identity-registry';
-import { BOOA_ADAPTER_ABI, getAdapterAddress, TOKEN_STANDARD_ERC721 } from '@/lib/contracts/booa-adapter';
+import { BOOA_ADAPTER_ABI, getAdapterAddress } from '@/lib/contracts/booa-adapter';
+import { registerPlan, registerCall, type RegisterPlan } from '@/lib/bridge-register';
+import { findBoundAgent, rememberBoundAgent, rememberSent, forgetSent, type ReadBinding } from '@/lib/bound-agent';
 import { friendlyError } from '@/utils/helpers/friendlyError';
 import { ensureSmallImageURI } from '@/utils/helpers/ensureSmallImageURI';
 import { toAgentDataURI, traitsToAgent, toERC8004, nftOriginTokenId } from '@/utils/helpers/exportFormats';
@@ -23,7 +25,7 @@ import { skillLabelsToSlugs, domainLabelsToSlugs, skillSlugsToLabels, domainSlug
 
 export type BridgeStep = 'select' | 'configure' | 'registering' | 'complete';
 
-import { CHAIN_CONFIG, type SupportedChain, type DiscoveredAgent } from '@/types/agent';
+import { CHAIN_CONFIG, type SupportedChain } from '@/types/agent';
 
 const SUPPORTED_CHAINS = Object.keys(CHAIN_CONFIG) as SupportedChain[];
 type BridgeChain = SupportedChain;
@@ -65,8 +67,10 @@ interface BridgeContextType {
   isExistingAgent: boolean;
   isAdapterBound: boolean;
   configLoading: boolean;
-  // Agent already bound to the selected NFT on its own chain (null = none found)
-  boundAgentId: number | null;
+  // Whether Bridge can register the selected NFT, and why not (null = an existing agent is open)
+  plan: RegisterPlan | null;
+  // Name of the NFT whose bound agent was opened for editing (null = opened another way)
+  openedFor: string | null;
 
   // ERC-8004 config (pre-filled from NFT metadata, user-editable)
   agentName: string;
@@ -84,10 +88,6 @@ interface BridgeContextType {
   setX402Support: (v: boolean) => void;
   supportedTrust: string[];
   setSupportedTrust: (t: string[]) => void;
-
-  // Registration target chain (can differ from NFT chain)
-  registryChain: BridgeChain;
-  setRegistryChain: (chain: BridgeChain) => void;
 
   // Registration / Update
   step: BridgeStep;
@@ -118,11 +118,6 @@ interface BridgeContextType {
   // holder just selects the agent and confirms (no copy-paste from the runtime).
   pendingLinkBlob: string | null;
   pendingLinkAgentId: number | null;
-
-  // Adapter-vs-native choice for new registrations (only shown when adapter is available + same-chain)
-  canUseAdapterForNewRegister: boolean;
-  useAdapterForNewRegister: boolean;
-  setUseAdapterForNewRegister: (v: boolean) => void;
 }
 
 const BridgeContext = createContext<BridgeContextType | undefined>(undefined);
@@ -157,14 +152,15 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
   const [isExistingAgent, setIsExistingAgent] = useState(false);
   const [isAdapterBound, setIsAdapterBound] = useState(false);
   const [configLoading, setConfigLoading] = useState(false);
-  const [useAdapterForNewRegister, setUseAdapterForNewRegister] = useState(true);
   const [preservedNftOrigin, setPreservedNftOrigin] = useState<{
     contract: string;
     tokenId: number | string;
     originalOwner: string;
   } | null>(null);
   const [ogDrift, setOgDrift] = useState(false);
-  const [boundAgentId, setBoundAgentId] = useState<number | null>(null);
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
+  // Bumped on every selection, so a slow lookup for an earlier NFT cannot replace a later one.
+  const selectSeq = useRef(0);
   // Runtime (agent) wallet linked onchain via adapter.setAgentWallet
   const [agentWallet, setAgentWalletState] = useState<string | null>(null);
   const [linkStatus, setLinkStatus] = useState<'idle' | 'linking' | 'success' | 'error'>('idle');
@@ -205,9 +201,6 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
   const [selectedDomains, setSelectedDomains] = useState<string[]>([]);
   const [x402Support, setX402Support] = useState(false);
   const [supportedTrust, setSupportedTrust] = useState<string[]>([]);
-
-  // Registration target chain (defaults to NFT's chain, user can change)
-  const [registryChain, setRegistryChain] = useState<BridgeChain>('shape');
 
   // Registration
   const [step, setStep] = useState<BridgeStep>('select');
@@ -260,8 +253,23 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     if (pageKey && !loading) fetchNFTs(pageKey);
   }, [pageKey, loading, fetchNFTs]);
 
+  const readBinding = useCallback<ReadBinding>(async (chainId, agentId) => {
+    const adapter = getAdapterAddress(chainId);
+    const client = getPublicClient(wagmiConfig, { chainId });
+    if (!adapter || !client) throw new Error('No adapter client');
+    const binding = await client.readContract({
+      address: adapter,
+      abi: BOOA_ADAPTER_ABI,
+      functionName: 'bindingOf',
+      args: [BigInt(agentId)],
+    });
+    return { boundAddress: binding.tokenContract, tokenId: binding.tokenId };
+  }, [wagmiConfig]);
+
+  const selectRef = useRef<(nft: NFTItem, openedForName?: string | null) => Promise<void>>(async () => {});
+
   // Select NFT or Agent and auto-fill config
-  const selectNFT = useCallback(async (nft: NFTItem) => {
+  const select = useCallback(async (nft: NFTItem, openedForName: string | null = null) => {
     // Check if this is an existing agent (from discover-agents, contractAddress='0x8004')
     const existing = nft.contractAddress === '0x8004';
     if (!existing && !isAddress(nft.contractAddress)) {
@@ -269,11 +277,13 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
       setError('Invalid NFT contract address.');
       return;
     }
+    const seq = ++selectSeq.current;
+    // A later selection, or Back, makes everything still loading for this one stale.
+    const stale = () => selectSeq.current !== seq;
     setSelectedNFT(nft);
-    setRegistryChain(nft.chain as BridgeChain);
     setError(null);
     setOgDrift(false);
-    setBoundAgentId(null);
+    setOpenedFor(openedForName);
 
     setIsExistingAgent(existing);
     setIsAdapterBound(false);
@@ -283,6 +293,8 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     setLinkTxHash(null);
 
     if (existing) {
+      // Loading from the first moment: the action button stays off until the agent's own data is in.
+      setConfigLoading(true);
       // Probe agent-binding metadata to know whether edits must route through adapter.
       const agentChainId = CHAIN_IDS[nft.chain];
       const adapterAddress = agentChainId ? getAdapterAddress(agentChainId) : null;
@@ -295,8 +307,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
             const { fallback } = await import('viem');
             const probeClient = createPublicClient({ transport: fallback(cfg.rpcUrls.map((u: string) => http(u))) });
             // Bound == the adapter owns the 8004 agent. ownerOf is the on-chain
-            // truth for every bound agent; the 'agent-binding' metadata key is
-            // not guaranteed to be set (Awaken-minted agents lack it).
+            // truth for every bound agent.
             let owner8004: string | null = null;
             try {
               owner8004 = (await probeClient.readContract({
@@ -306,6 +317,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
                 args: [BigInt(parseInt(nft.tokenId))],
               }) as string).toLowerCase();
             } catch { /* burned/invalid */ }
+            if (stale()) return;
             if (owner8004 && owner8004 === adapterAddress.toLowerCase()) {
               setIsAdapterBound(true);
               // Read the currently-linked runtime wallet (0x0 = none linked yet).
@@ -316,13 +328,15 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
                   functionName: 'getAgentWallet',
                   args: [BigInt(parseInt(nft.tokenId))],
                 }) as `0x${string}`;
+                if (stale()) return;
                 setAgentWalletState(w && w !== '0x0000000000000000000000000000000000000000' ? w.toLowerCase() : null);
-              } catch { setAgentWalletState(null); }
+              } catch { if (!stale()) setAgentWalletState(null); }
             }
           }
         } catch { /* no binding → leave as false */ }
       }
 
+      if (stale()) return;
       // Existing agent — fetch full registration data via /api/fetch-agent
       setAgentName(nft.name || '');
       setAgentDescription(nft.description || '');
@@ -337,6 +351,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
           body: JSON.stringify({ chain: nft.chain, agentId: parseInt(nft.tokenId) }),
         });
         const data = await res.json();
+        if (stale()) return;
         if (data.registration) {
           const reg = data.registration;
           setAgentName(reg.name || nft.name || '');
@@ -378,6 +393,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
                   const tRes = await fetch(`/api/booa-token?network=mainnet&tokenId=${Number(o.tokenId)}`);
                   if (tRes.ok) {
                     const tData = await tRes.json();
+                    if (stale()) return;
                     const tAttrs = (tData.attributes || []) as { trait_type: string; value: string }[];
                     const ogName = String(tData.name || '').trim();
                     const ogDesc = (tAttrs.find(a => a.trait_type === 'Description')?.value || '').trim();
@@ -391,7 +407,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } catch { /* silent — basic info already set */ }
-      finally { setConfigLoading(false); }
+      finally { if (!stale()) setConfigLoading(false); }
     } else {
       const attrs = nft.raw.attributes || [];
       const findAttr = (key: string) => attrs.find(a => a.trait_type?.toLowerCase() === key.toLowerCase())?.value;
@@ -414,22 +430,32 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
       setConfigLoading(false);
       setStep('configure');
 
-      // Probe whether this NFT already has an adapter-bound agent on its own chain,
-      // so same-chain re-register can be blocked (other chains stay allowed).
-      if (address) {
+      // An NFT that already has a bound agent opens that agent instead of a second
+      // registration. A lookup that cannot answer leaves the form; register() asks again.
+      const plan = registerPlan(nft);
+      if (plan.ok) {
         try {
-          const res = await fetch(`/api/discover-agents?address=${address}&chain=${nft.chain}`);
-          const data = await res.json();
-          const bound = ((data.agents || []) as DiscoveredAgent[]).find((a) =>
-            !!a.boundContract &&
-            a.boundContract === nft.contractAddress.toLowerCase() &&
-            String(a.boundTokenId) === nft.tokenId
+          const bound = await findBoundAgent(
+            { chainId: plan.chainId, contractAddress: nft.contractAddress, tokenId: nft.tokenId },
+            { readBinding, booaCheck: (tokenId) => awakenedOnChain(tokenId, { tries: 5 }) },
           );
-          if (bound) setBoundAgentId(bound.tokenId);
-        } catch { /* probe failed → leave null */ }
+          if (bound !== null && selectSeq.current === seq) {
+            await selectRef.current({
+              ...nft,
+              contractAddress: '0x8004',
+              tokenId: String(bound),
+              collection: `8004 · ${CHAIN_CONFIG[nft.chain as SupportedChain]?.name ?? nft.chain}`,
+              tokenType: 'ERC721',
+              raw: { attributes: [] },
+            }, nft.name || `${nft.collection} #${nft.tokenId}`);
+          }
+        } catch { /* no answer: the check before sending decides */ }
       }
     }
-  }, [address]);
+  }, [readBinding]);
+  useEffect(() => { selectRef.current = select; }, [select]);
+  const selectNFT = useCallback((nft: NFTItem) => { void select(nft); }, [select]);
+
 
   const clearSelection = useCallback(() => {
     setSelectedNFT(null);
@@ -446,7 +472,8 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     setSupportedTrust([]);
     setPreservedNftOrigin(null);
     setOgDrift(false);
-    setBoundAgentId(null);
+    selectSeq.current++;
+    setOpenedFor(null);
     setAgentWalletState(null);
     setLinkStatus('idle');
     setLinkError(null);
@@ -521,34 +548,27 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     };
   }, [erc8004Services, selectedSkills, selectedDomains, agentName, agentDescription, x402Support, supportedTrust, selectedNFT, address, preservedNftOrigin]);
 
-  // Register NEW agent on Identity Registry
-  const register = useCallback(async () => {
+  // Register NEW agent, bound to the NFT through the adapter
+  const sendRegister = useCallback(async () => {
     if (!selectedNFT || !address) return;
     if (!isAuthenticated) {
       setError('Please connect and sign in with your wallet to continue.');
       return;
     }
-    if (boundAgentId !== null && registryChain === selectedNFT.chain) {
-      setError(`Already registered on ${CHAIN_CONFIG[registryChain]?.name || registryChain} as Agent #${boundAgentId}. Pick a different chain, or edit it from the Agents tab.`);
+    const plan = registerPlan(selectedNFT);
+    if (!plan.ok) {
+      setError(plan.message);
       return;
     }
-
-    // Use the user-selected registry chain (defaults to NFT's chain, can be changed)
-    const targetChainId = CHAIN_IDS[registryChain] || walletChainId;
-    const registryAddress = getRegistryAddress(targetChainId);
-
-    if (!isSupportedRegistryChain(targetChainId)) {
-      setError('This chain is not supported for agent registration.');
-      return;
-    }
+    // The agent is registered on the NFT's own chain: the adapter reads the NFT's owner there.
+    const targetChainId = plan.chainId;
 
     // Auto-switch wallet to the correct chain if needed
     if (walletChainId !== targetChainId) {
       try {
         await switchChainAsync({ chainId: targetChainId });
       } catch {
-        const chainName = SUPPORTED_CHAINS.find(c => CHAIN_IDS[c] === targetChainId) || registryChain;
-        setError(`Please switch your wallet to ${chainName} to register.`);
+        setError(`Please switch your wallet to ${CHAIN_CONFIG[selectedNFT.chain as SupportedChain]?.name ?? selectedNFT.chain} to register.`);
         return;
       }
     }
@@ -573,42 +593,16 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
 
       const agentURI = toAgentDataURI(registration);
 
-      // Adapter route requires:
-      //   1. Adapter deployed on target chain
-      //   2. NFT lives on the same chain as the agent (adapter calls IERC721.ownerOf locally)
-      //   3. User opted in (default ON when available)
-      const adapterAddress = getAdapterAddress(targetChainId);
-      const sameChainNFT = selectedNFT.chain === registryChain && selectedNFT.contractAddress !== '0x8004';
-      const goAdapter = !!adapterAddress && sameChainNFT && useAdapterForNewRegister;
-
-      // The adapter mints a second agent for a BOOA that is already bound; ask first.
-      if (goAdapter && targetChainId === 1 && isBooaContract(selectedNFT.contractAddress)) {
-        const existing = await awakenedOnChain(selectedNFT.tokenId);
-        if (existing !== null) {
-          throw new Error(`This BOOA is already awakened as agent #${existing}. Nothing was sent.`);
-        }
+      // The adapter mints a second agent for an NFT that is already bound; ask first.
+      const target = { chainId: targetChainId, contractAddress: selectedNFT.contractAddress, tokenId: selectedNFT.tokenId };
+      const existing = await findBoundAgent(target, { readBinding });
+      if (existing !== null) {
+        throw new Error(`This NFT already has agent #${existing}. Nothing was sent.`);
       }
 
-      const hash = goAdapter
-        ? await writeContractAsync({
-            address: adapterAddress,
-            chainId: targetChainId,
-            abi: BOOA_ADAPTER_ABI,
-            functionName: 'register',
-            args: [
-              TOKEN_STANDARD_ERC721,
-              selectedNFT.contractAddress as `0x${string}`,
-              BigInt(selectedNFT.tokenId),
-              agentURI,
-            ],
-          })
-        : await writeContractAsync({
-            address: registryAddress,
-            chainId: targetChainId,
-            abi: IDENTITY_REGISTRY_ABI,
-            functionName: 'register',
-            args: [agentURI],
-          });
+      const hash = await writeContractAsync(registerCall(plan, selectedNFT, agentURI));
+      // Until this confirms, a retry would mint a second agent that no index can see yet.
+      rememberSent(target);
 
       setRegisterTxHash(hash);
 
@@ -616,6 +610,10 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
       const client = getPublicClient(wagmiConfig, { chainId: targetChainId }) || publicClient;
       if (!client) throw new Error('No public client');
       const receipt = await client.waitForTransactionReceipt({ hash });
+      if (receipt.status === 'reverted') {
+        forgetSent(target);
+        throw new Error('Transaction reverted');
+      }
 
       let registeredAgentId: bigint | null = null;
       for (const log of receipt.logs) {
@@ -637,6 +635,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
       }
 
       setRegistryAgentId(registeredAgentId);
+      rememberBoundAgent(target, Number(registeredAgentId));
       setStep('complete');
 
       // Notify server to persist registry data in Redis
@@ -656,7 +655,19 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
       setStep('configure');
       setIsModalOpen(false);
     }
-  }, [selectedNFT, address, isAuthenticated, walletChainId, registryChain, agentImage, buildRegistrationJSON, writeContractAsync, switchChainAsync, wagmiConfig, publicClient, useAdapterForNewRegister, boundAgentId]);
+  }, [selectedNFT, address, isAuthenticated, walletChainId, agentImage, buildRegistrationJSON, writeContractAsync, switchChainAsync, wagmiConfig, publicClient, readBinding]);
+
+  // One registration at a time: a second click while the wallet is switching chains must not start another.
+  const sending = useRef(false);
+  const register = useCallback(async () => {
+    if (sending.current) return;
+    sending.current = true;
+    try {
+      await sendRegister();
+    } finally {
+      sending.current = false;
+    }
+  }, [sendRegister]);
 
   // Update EXISTING agent on Identity Registry (setAgentURI)
   const updateAgent = useCallback(async () => {
@@ -979,15 +990,9 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     }
   }, [linkPreview, walletChainId, switchChainAsync, writeContractAsync, wagmiConfig, publicClient]);
 
-  // Compute adapter eligibility for NEW registrations.
-  const registryChainId = CHAIN_IDS[registryChain];
-  const canUseAdapterForNewRegister = !!(
-    !isExistingAgent &&
-    selectedNFT &&
-    selectedNFT.contractAddress !== '0x8004' &&
-    selectedNFT.chain === registryChain &&
-    registryChainId &&
-    getAdapterAddress(registryChainId)
+  const plan = useMemo(
+    () => (selectedNFT && !isExistingAgent ? registerPlan(selectedNFT) : null),
+    [selectedNFT, isExistingAgent],
   );
 
   const reset = useCallback(() => {
@@ -1005,20 +1010,18 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
   return (
     <BridgeContext.Provider value={{
       nfts, loading, loadMore, hasMore, selectedChain,
-      selectedNFT, selectNFT, clearSelection, isExistingAgent, isAdapterBound, configLoading, boundAgentId,
+      selectedNFT, selectNFT, clearSelection, isExistingAgent, isAdapterBound, configLoading, plan, openedFor,
       agentName, setAgentName, agentDescription, setAgentDescription, agentImage,
       erc8004Services, setErc8004Services,
       selectedSkills, setSelectedSkills, selectedDomains, setSelectedDomains,
       x402Support, setX402Support,
       supportedTrust, setSupportedTrust,
-      registryChain, setRegistryChain,
       step, registryAgentId, registerTxHash, error, register, updateAgent, reset,
       isModalOpen, closeModal,
       ogDrift, canSyncToOG, syncToOG,
       agentWallet, linkStatus, linkError, linkTxHash,
       linkPreview, prepareLink, confirmLink, cancelLink,
       pendingLinkBlob, pendingLinkAgentId,
-      canUseAdapterForNewRegister, useAdapterForNewRegister, setUseAdapterForNewRegister,
     }}>
       {children}
     </BridgeContext.Provider>

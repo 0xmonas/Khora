@@ -7,11 +7,9 @@ import { OASF_SKILLS, OASF_DOMAINS, ALL_OASF_SKILLS, ALL_OASF_DOMAINS, type OASF
 import type { SupportedChain } from '@/types/agent';
 import { CHAIN_CONFIG } from '@/types/agent';
 import type { AgentService } from '@/types/agent';
-import { VISIBLE_CHAIN_OPTIONS } from '@/utils/constants/chains';
-import { getAdapterAddress, isBindingChain } from '@/lib/contracts/booa-adapter';
+import { getAdapterAddress } from '@/lib/contracts/booa-adapter';
 import { AgentBindingCard } from '@/components/features/AgentBindingCard';
-
-const CHAIN_OPTIONS = VISIBLE_CHAIN_OPTIONS;
+import { getExplorerUrl } from '@/utils/constants/explorers';
 
 const SERVICE_TYPES = ['web', 'A2A', 'MCP', 'OASF', 'ENS', 'DID', 'email'] as const;
 const TRUST_OPTIONS = ['reputation', 'crypto-economic', 'tee-attestation'] as const;
@@ -36,10 +34,9 @@ function isValidEndpoint(type: string, endpoint: string): boolean {
 
 export function ConfigPanel() {
   const {
-    selectedNFT, clearSelection, isExistingAgent, isAdapterBound, configLoading, boundAgentId,
+    selectedNFT, clearSelection, isExistingAgent, isAdapterBound, configLoading, plan, openedFor,
     ogDrift, canSyncToOG, syncToOG,
     agentWallet, linkStatus, linkError, linkTxHash, prepareLink, pendingLinkBlob,
-    canUseAdapterForNewRegister, useAdapterForNewRegister, setUseAdapterForNewRegister,
     agentName, setAgentName,
     agentDescription, setAgentDescription,
     agentImage,
@@ -48,7 +45,6 @@ export function ConfigPanel() {
     selectedDomains, setSelectedDomains,
     x402Support, setX402Support,
     supportedTrust, setSupportedTrust,
-    registryChain, setRegistryChain,
     register, updateAgent, error, step,
   } = useBridge();
 
@@ -164,6 +160,12 @@ export function ConfigPanel() {
           </div>
         </div>
 
+        {isExistingAgent && openedFor && (
+          <p className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400 leading-relaxed">
+            {openedFor} already has agent #{selectedNFT.tokenId} on {CHAIN_CONFIG[selectedNFT.chain as SupportedChain]?.name || selectedNFT.chain}. You are editing it.
+          </p>
+        )}
+
         {(() => {
           if (!isExistingAgent || !isAdapterBound) return null;
           const agentChainId = CHAIN_CONFIG[selectedNFT.chain as SupportedChain]?.chainId;
@@ -242,7 +244,7 @@ export function ConfigPanel() {
             )}
             {linkTxHash && (
               <a
-                href={`${CHAIN_CONFIG[selectedNFT.chain as SupportedChain]?.chainId === 1 ? 'https://etherscan.io' : 'https://basescan.org'}/tx/${linkTxHash}`}
+                href={getExplorerUrl(CHAIN_CONFIG[selectedNFT.chain as SupportedChain]?.chainId ?? 0, linkTxHash)}
                 target="_blank" rel="noopener noreferrer"
                 className="block font-mono text-[10px] text-neutral-400 hover:text-foreground transition-colors"
               >
@@ -280,64 +282,14 @@ export function ConfigPanel() {
           </div>
         </div>
 
-        {/* Register on (chain selector — only for new registrations) */}
-        {!isExistingAgent && (() => {
-          const nftChainLabel = CHAIN_OPTIONS.find(c => c.value === selectedNFT.chain)?.label || selectedNFT.chain;
-          const regChainLabel = CHAIN_OPTIONS.find(c => c.value === registryChain)?.label || registryChain;
-          const isCrossChain = selectedNFT.chain !== registryChain;
-
-          return (
-            <div>
-              <h3 className="text-sm font-mono mb-1 dark:text-white">Register on</h3>
-              <div className="w-full bg-neutral-700 dark:bg-neutral-200">
-                <select
-                  value={registryChain}
-                  onChange={(e) => setRegistryChain(e.target.value as SupportedChain)}
-                  className="w-full p-2.5 bg-transparent text-white dark:text-neutral-900 font-mono text-xs cursor-pointer outline-none"
-                >
-                  {CHAIN_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                  ))}
-                </select>
-              </div>
-              {isCrossChain ? (
-                <p className="font-mono text-[10px] text-amber-500 mt-1">
-                  Your NFT is on {nftChainLabel} but the agent identity will be registered on {regChainLabel}
-                </p>
-              ) : (
-                <p className="font-mono text-[10px] text-neutral-400 mt-1">
-                  Your agent identity will be registered on this chain
-                </p>
-              )}
-
-              {canUseAdapterForNewRegister && (
-                <div className="mt-3 border border-neutral-300 dark:border-neutral-700 p-2 space-y-1.5">
-                  <label className="flex items-start gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={useAdapterForNewRegister}
-                      onChange={(e) => setUseAdapterForNewRegister(e.target.checked)}
-                      className="mt-0.5 accent-neutral-700 dark:accent-neutral-200"
-                    />
-                    <span className="font-mono text-[11px] dark:text-white">
-                      Bind via Adapter (recommended)
-                    </span>
-                  </label>
-                  <p className="font-mono text-[9px] text-neutral-500 leading-tight pl-5">
-                    {useAdapterForNewRegister
-                      ? 'Agent control transfers atomically with the NFT. No re-register on sale.'
-                      : 'Legacy native register. NFT sale creates orphan agent; new owner must re-register.'}
-                  </p>
-                </div>
-              )}
-              {!isCrossChain && !isBindingChain(CHAIN_CONFIG[registryChain]?.chainId ?? 0) && (
-                <p className="font-mono text-[9px] text-amber-500/80 mt-2 leading-tight">
-                  Binding is not available on {regChainLabel} yet, so your agent registers natively (no onchain NFT-to-agent binding). Binding is live on Ethereum and Base.
-                </p>
-              )}
-            </div>
-          );
-        })()}
+        {/* Where a new agent is registered, or why Bridge cannot register this NFT */}
+        {plan && (plan.ok ? (
+          <p className="font-mono text-[10px] text-neutral-400">
+            Registers on {CHAIN_CONFIG[selectedNFT.chain as SupportedChain]?.name || selectedNFT.chain}. The agent is bound to this NFT and moves with it.
+          </p>
+        ) : (
+          <p className="font-mono text-[10px] text-amber-500 leading-relaxed">{plan.message}</p>
+        ))}
 
         {/* ERC-8004 Config (collapsible) */}
         <div>
@@ -528,24 +480,15 @@ export function ConfigPanel() {
 
       {/* Action Button */}
       <div className="mt-6">
-        {!isExistingAgent && boundAgentId !== null && registryChain === selectedNFT.chain && (
-          <div className="mb-3 rounded-md border border-neutral-200 dark:border-neutral-800 p-3">
-            <p className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
-              Already registered on {CHAIN_CONFIG[registryChain as SupportedChain]?.name || registryChain} as Agent #{boundAgentId}. Edit it from the Agents tab, or pick a different chain above to register there.
-            </p>
-          </div>
-        )}
         <button
           type="button"
           onClick={isExistingAgent ? updateAgent : register}
-          disabled={!agentName.trim() || isBusy || configLoading || (!isExistingAgent && boundAgentId !== null && registryChain === selectedNFT.chain)}
+          disabled={!agentName.trim() || isBusy || configLoading || (!!plan && !plan.ok)}
           className="w-full h-12 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-700 dark:bg-neutral-200 text-white dark:text-neutral-900 font-mono text-sm hover:bg-neutral-600 dark:hover:bg-neutral-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
-          {!isExistingAgent && boundAgentId !== null && registryChain === selectedNFT.chain
-            ? 'ALREADY REGISTERED'
-            : isBusy
-              ? (isExistingAgent ? 'UPDATING...' : 'REGISTERING...')
-              : (isExistingAgent ? 'UPDATE AGENT' : 'REGISTER AS AGENT')
+          {isBusy
+            ? (isExistingAgent ? 'UPDATING...' : 'REGISTERING...')
+            : (isExistingAgent ? 'UPDATE AGENT' : 'REGISTER AS AGENT')
           }
         </button>
 

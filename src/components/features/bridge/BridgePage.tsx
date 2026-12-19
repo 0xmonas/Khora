@@ -29,7 +29,7 @@ export default function BridgePage() {
             </Link>
             <h1 className="text-2xl sm:text-3xl text-foreground" style={font}>Bridge</h1>
             <p className="text-sm text-muted-foreground leading-relaxed max-w-lg" style={font}>
-              Turn any NFT into an ERC-8004 registered agent. Pick an NFT, set its identity, and bind it onchain. Register across supported chains; your original Shape works stay visible here.
+              Turn any ERC-721 NFT into an ERC-8004 registered agent. Pick an NFT, set its identity, and bind it onchain. New agents are bound on Ethereum, Base and Robinhood Chain; your original Shape works stay visible here.
             </p>
           </div>
 

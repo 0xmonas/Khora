@@ -1,15 +1,18 @@
 import { shape, shapeSepolia, mainnet, base } from 'wagmi/chains';
+import { robinhood } from '@/lib/chains/robinhood';
 
 // Adapter8004 (v0.0.17 surface) — an ERC-8217 binding contract by the standard's
-// author, from github.com/nxt3d/adapter-nxt3d, behind per-chain UUPS proxies (NOT
-// CREATE2 deterministic). Premm's Ethereum + Base deployments are Safe-owned
-// (multisig 0x03302Df40186D9B85faEA4fbb6cC5da028B23149), audited (Pashov +
+// author, from github.com/unruggable-labs/adapter, behind per-chain UUPS proxies (NOT
+// CREATE2 deterministic). The Ethereum, Base and Robinhood Chain deployments are
+// Safe-owned (multisig 0x03302Df40186D9B85faEA4fbb6cC5da028B23149), audited (Pashov +
 // Trail of Bits), and point at the canonical ERC-8004 registry. These are the
-// public canonical proxy addresses; env vars override per chain if needed.
-// Shape has no canonical adapter yet; Sepolia is our own test fixture.
+// public canonical proxy addresses (docs.adapterscan.com/deployments); env vars
+// override per chain if needed. Shape has no canonical adapter yet; Sepolia is our
+// own test fixture.
 const CANONICAL_ADAPTERS: Record<number, string> = {
   [mainnet.id]: process.env.NEXT_PUBLIC_BOOA_ADAPTER_ADDRESS_ETH || '0xde152AfB7db5373F34876E1499fbD893A82dD336',
   [base.id]: process.env.NEXT_PUBLIC_BOOA_ADAPTER_ADDRESS_BASE || '0x270d25D2c59A8bcA1B0f40ad95fF7806c0025c27',
+  [robinhood.id]: process.env.NEXT_PUBLIC_BOOA_ADAPTER_ADDRESS_ROBINHOOD || '0x000000009d62675362a58911e3f32FEcf46F5E18',
   [shape.id]: process.env.NEXT_PUBLIC_BOOA_ADAPTER_ADDRESS || '',
   [shapeSepolia.id]: process.env.NEXT_PUBLIC_BOOA_ADAPTER_ADDRESS_TESTNET || '0xC1C6290413ADc62efedC2642C51BC7F261Ab7685',
 };
@@ -23,14 +26,9 @@ export function getAdapterAddress(chainId: number): `0x${string}` | null {
   return a && a.length > 2 ? (a as `0x${string}`) : null;
 }
 
-/** True when the chain has a live canonical adapter (binding available). */
-export function isBindingChain(chainId: number): boolean {
-  return getAdapterAddress(chainId) !== null;
-}
-
 /** Chain ids where binding is currently live, for UI listing/flagging. */
 export function bindingChainIds(): number[] {
-  return [mainnet.id, base.id, shapeSepolia.id].filter((id) => getAdapterAddress(id) !== null);
+  return [mainnet.id, base.id, robinhood.id, shapeSepolia.id].filter((id) => getAdapterAddress(id) !== null);
 }
 
 // ── Token standard enum (matches IERCAgentBindings.TokenStandard) ──
@@ -39,14 +37,9 @@ export const TOKEN_STANDARD_ERC1155 = 1 as const;
 export const TOKEN_STANDARD_ERC6909 = 2 as const;
 
 // ── Reserved metadata keys ──
-// agent-binding is ERC-8217's reserved key; cf-registration is Adapter8004's own,
-// reserved only on its counterfactual surface. Neither can be written through
+// agent-binding is ERC-8217's reserved key. It cannot be written through
 // adapter.setMetadata / setMetadataBatch (reverts with ReservedMetadataKey).
 export const BINDING_METADATA_KEY = 'agent-binding' as const;
-export const CF_REGISTRATION_METADATA_KEY = 'cf-registration' as const;
-
-// ── Counterfactual payload version (stamped into counterfactual events) ──
-export const COUNTERFACTUAL_PAYLOAD_VERSION = 1 as const;
 
 export const BOOA_ADAPTER_ABI = [
   // ─────────────────────────────────────────────────────────────────

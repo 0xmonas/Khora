@@ -25,7 +25,7 @@ vi.mock('@/lib/ratelimit', () => ({
 let mockNftOwner: string | null = '0xalice';
 let mockTokenURI: string | null = null;
 
-const mockReadContract = vi.fn(async ({ functionName }: { functionName: string }) => {
+const mockReadContract = vi.fn(async ({ functionName }: { functionName: string }): Promise<unknown> => {
   if (functionName === 'ownerOf') {
     // Determine if this is BOOA NFT or 8004 registry call by args
     // BOOA uses tokenId, 8004 uses agentId — we differentiate by mock context
@@ -113,6 +113,7 @@ vi.mock('@/utils/helpers/exportFormats', () => ({
 vi.mock('@/types/agent', () => ({
   CHAIN_CONFIG: {
     shape: { chainId: 360, name: 'Shape', rpcUrls: ['https://rpc.shape.network'] },
+    ethereum: { chainId: 1, name: 'Ethereum', rpcUrls: ['https://rpc.ethereum.example'] },
   },
 }));
 
@@ -478,21 +479,21 @@ describe('agent-registry: other collections and agents past the scan range', () 
   const VALID_TX = '0x' + 'b'.repeat(64);
   const dataUri = (o: object) => `data:application/json;base64,${Buffer.from(JSON.stringify(o)).toString('base64')}`;
 
-  async function registeredReceipt(agentURI: string) {
+  async function registeredReceipt(agentURI: string, owner: string = WALLET) {
     const { encodeEventTopics, encodeAbiParameters } = await vi.importActual<typeof import('viem')>('viem');
     const { IDENTITY_REGISTRY_ABI } = await import('@/lib/contracts/identity-registry');
     return {
       status: 'success',
       logs: [{
         address: REGISTRY,
-        topics: encodeEventTopics({ abi: IDENTITY_REGISTRY_ABI, eventName: 'Registered', args: { agentId: BigInt(7), owner: WALLET } }),
+        topics: encodeEventTopics({ abi: IDENTITY_REGISTRY_ABI, eventName: 'Registered', args: { agentId: BigInt(7), owner: owner as `0x${string}` } }),
         data: encodeAbiParameters([{ type: 'string' }], [agentURI]),
       }],
     };
   }
 
-  function post(body: object) {
-    return new NextRequest('http://localhost/api/agent-registry/360/42', {
+  function post(body: object, chainId = 360) {
+    return new NextRequest(`http://localhost/api/agent-registry/${chainId}/42`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-siwe-address': WALLET },
       body: JSON.stringify({ address: WALLET, registryAgentId: 7, txHash: VALID_TX, ...body }),
@@ -553,15 +554,84 @@ describe('agent-registry: other collections and agents past the scan range', () 
     expect(mockRedisStore['agent:registry:360:42']).toBeUndefined();
   });
 
-  it('POST counts a Bridge registration of another collection without touching BOOA #42', async () => {
+  const ADAPTER = '0xde152AfB7db5373F34876E1499fbD893A82dD336';
+  const BOOA = '0x7aecA981734d133d3f695937508C48483BA6b654';
+  const REFUSED = { error: 'booa.app saves adapter-bound registrations only' };
+
+  function boundTo(contract: string, tokenId: bigint, holder: string) {
+    mockReadContract.mockImplementation(async ({ functionName }: { functionName: string }) => {
+      if (functionName === 'bindingOf') return { standard: 0, tokenContract: contract, tokenId };
+      if (functionName === 'ownerOf') return holder;
+      if (functionName === 'tokenURI') return mockTokenURI;
+      return null;
+    });
+  }
+
+  it('POST does not save a wallet-owned registration of a BOOA', async () => {
+    const uri = dataUri({ nftOrigin: { contract: SHAPE_BOOA, tokenId: 42 } });
+    mockReceipt.mockImplementation(async () => registeredReceipt(uri));
+    mockTokenURI = uri;
+    const { POST } = await import('@/app/api/agent-registry/[chainId]/[tokenId]/route');
+    const res = await POST(post({}), { params: Promise.resolve({ chainId: '360', tokenId: '42' }) });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual(REFUSED);
+    expect(mockRedis.set).not.toHaveBeenCalled();
+  });
+
+  it('POST does not save a wallet-owned registration of another collection', async () => {
     mockOwnsBooa = false;
-    mockReceipt.mockImplementation(async () => registeredReceipt(dataUri({ nftOrigin: { contract: `eip155:360:${OTHER}`, tokenId: 42 } })));
-    mockTokenURI = dataUri({ nftOrigin: { contract: `eip155:360:${OTHER}`, tokenId: 42 } });
+    const uri = dataUri({ nftOrigin: { contract: `eip155:360:${OTHER}`, tokenId: 42 } });
+    mockReceipt.mockImplementation(async () => registeredReceipt(uri));
+    mockTokenURI = uri;
     const { POST } = await import('@/app/api/agent-registry/[chainId]/[tokenId]/route');
     const res = await POST(post({ contract: OTHER }), { params: Promise.resolve({ chainId: '360', tokenId: '42' }) });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual(REFUSED);
+    expect(mockRedis.set).not.toHaveBeenCalled();
+  });
+
+  it('POST does not save a wallet-owned registration on a chain that has an adapter', async () => {
+    const uri = dataUri({ nftOrigin: { contract: SHAPE_BOOA, tokenId: 42 } });
+    mockReceipt.mockImplementation(async () => registeredReceipt(uri));
+    mockTokenURI = uri;
+    const { POST } = await import('@/app/api/agent-registry/[chainId]/[tokenId]/route');
+    const res = await POST(post({}, 1), { params: Promise.resolve({ chainId: '1', tokenId: '42' }) });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual(REFUSED);
+    expect(mockRedis.set).not.toHaveBeenCalled();
+  });
+
+  it('POST counts a bound registration of another collection without touching BOOA #42', async () => {
+    mockOwnsBooa = false;
+    mockReceipt.mockImplementation(async () => registeredReceipt('', ADAPTER));
+    mockTokenURI = '';
+    boundTo(OTHER, 42n, WALLET);
+    const { POST } = await import('@/app/api/agent-registry/[chainId]/[tokenId]/route');
+    const res = await POST(post({ contract: OTHER }, 1), { params: Promise.resolve({ chainId: '1', tokenId: '42' }) });
     expect(res.status).toBe(200);
-    expect(mockRedisStore[`bridge:registered:360:${OTHER}:42`]).toMatchObject({ agentId: 7 });
-    expect(mockRedisStore['agent:registry:360:42']).toBeUndefined();
-    expect(mockRedisStore['bridge:registered:360:42']).toBeUndefined();
+    expect(mockRedisStore[`bridge:registered:1:${OTHER}:42`]).toMatchObject({ agentId: 7, registeredBy: WALLET });
+    expect(mockRedisStore['agent:registry:1:42']).toBeUndefined();
+    expect(mockRedisStore['bridge:registered:1:42']).toBeUndefined();
+  });
+
+  it('POST saves a bound registration of a BOOA its holder made', async () => {
+    mockReceipt.mockImplementation(async () => registeredReceipt('', ADAPTER));
+    mockTokenURI = '';
+    boundTo(BOOA, 42n, WALLET);
+    const { POST } = await import('@/app/api/agent-registry/[chainId]/[tokenId]/route');
+    const res = await POST(post({}, 1), { params: Promise.resolve({ chainId: '1', tokenId: '42' }) });
+    expect(res.status).toBe(200);
+    expect(mockRedisStore['agent:registry:1:42']).toMatchObject({ agentId: 7, registrantOwner: WALLET });
+    expect(mockRedisStore['bridge:registered:1:42']).toMatchObject({ agentId: 7 });
+  });
+
+  it('POST does not save a bound registration whose NFT someone else holds', async () => {
+    mockReceipt.mockImplementation(async () => registeredReceipt('', ADAPTER));
+    mockTokenURI = '';
+    boundTo(BOOA, 42n, '0x00000000000000000000000000000000000000b2');
+    const { POST } = await import('@/app/api/agent-registry/[chainId]/[tokenId]/route');
+    const res = await POST(post({}, 1), { params: Promise.resolve({ chainId: '1', tokenId: '42' }) });
+    expect(res.status).toBe(400);
+    expect(mockRedis.set).not.toHaveBeenCalled();
   });
 });

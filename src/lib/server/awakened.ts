@@ -6,6 +6,7 @@
 // from, so the numbers never disagree.
 
 import { createPublicClient, decodeEventLog, encodeEventTopics, fallback, http, pad, parseAbiItem } from 'viem';
+import { mainnet, shapeSepolia } from 'viem/chains';
 import { getAdapterAddress } from '@/lib/contracts/booa-adapter';
 import { getV2Address } from '@/lib/contracts/booa-v2';
 import { CHAIN_CONFIG } from '@/types/agent';
@@ -202,9 +203,14 @@ interface Scan {
   startedAt: number;
 }
 
+const BOOA_CHAINS = new Set<number>([mainnet.id, shapeSepolia.id]);
+
 async function scan(chainId: number, fresh: boolean): Promise<Scan> {
   const startedAt = Date.now();
   const none: Scan = { agents: [], all: [], caughtUp: false, head: null, startedAt };
+  // The adapter is on more chains than BOOA. getV2Address answers with the testnet
+  // contract for any chain it does not know, which would scan Base and Robinhood for it.
+  if (!BOOA_CHAINS.has(chainId)) return none;
   const adapter = getAdapterAddress(chainId);
   const booa = getV2Address(chainId);
   if (!adapter || !booa || booa.length <= 2) return none;

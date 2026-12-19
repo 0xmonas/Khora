@@ -10,7 +10,7 @@ import { http } from 'wagmi';
 import { robinhood, robinhoodTestnet } from '@/lib/chains/robinhood';
 import { HIDE_TESTNETS } from '@/utils/constants/chains';
 
-// All mainnet chains for Bridge cross-chain registration.
+// All mainnet chains Bridge lists NFTs and agents on.
 // Ethereum is first: it is the collection's canonical home post-migration, and the
 // first entry is what the wallet UI offers by default. Shape stays second for the
 // tokens that have not migrated yet.

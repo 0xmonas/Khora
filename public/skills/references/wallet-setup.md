@@ -99,7 +99,7 @@ ows policy create --file policy.json
 
 > **Primary chains:** Ethereum (`eip155:1`) for NFT & 8004 operations, Base (`eip155:8453`) for x402 payments (USDC).
 >
-> **Supported chains for ERC-8004 registration:** Ethereum (`1`), Base (`8453`), Shape (`360`), Polygon (`137`), Arbitrum (`42161`), OP Mainnet (`10`), Avalanche (`43114`), BNB Chain (`56`), Celo (`42220`), Gnosis (`100`), Scroll (`534352`), Linea (`59144`), Mantle (`5000`), Metis (`1088`), Abstract (`2741`), Monad (`143`), Robinhood (`4663`). Add chain IDs to `allowed_chains` as your agent needs them.
+> **New ERC-8004 registration through booa.app:** Ethereum (`1`), Base (`8453`) and Robinhood Chain (`4663`), where the adapter that binds an agent to its NFT is deployed. The registry itself also lives on Shape (`360`), Polygon (`137`), Arbitrum (`42161`), OP Mainnet (`10`), Avalanche (`43114`), BNB Chain (`56`), Celo (`42220`), Gnosis (`100`), Scroll (`534352`), Linea (`59144`), Mantle (`5000`), Metis (`1088`), Abstract (`2741`) and Monad (`143`); agents already registered there can still be managed. Add chain IDs to `allowed_chains` as your agent needs them.
 
 ### Step 5: Create an API Key
 

@@ -22,7 +22,7 @@ export default function PrivacyPolicyPage() {
               Privacy Policy
             </h1>
             <p className="text-[10px] text-muted-foreground/60" style={font}>
-              Last updated: December 15, 2026
+              Last updated: December 19, 2026
             </p>
           </div>
 
@@ -126,6 +126,12 @@ export default function PrivacyPolicyPage() {
                 <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Alchemy</h3>
                 <p>
                   Used for blockchain RPC calls and NFT data fetching. See <a href="https://www.alchemy.com/policies/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-foreground underline hover:text-muted-foreground">Alchemy&apos;s Privacy Policy</a>.
+                </p>
+              </div>
+              <div>
+                <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Adapterscan</h3>
+                <p>
+                  When you pick or register an NFT of a collection other than BOOA in Bridge, your browser asks adapterscan.com whether that NFT already has an agent. The request carries the NFT&apos;s chain, contract address and token id.
                 </p>
               </div>
               <div>

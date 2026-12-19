@@ -218,12 +218,19 @@
 
  1. select     NFTs tab: /api/fetch-nfts on any of the 17 chains
                Agents tab: /api/discover-agents (existing 8004 agents)
+               an NFT that already has a bound agent opens that agent
+               (BOOA: /api/awakened/check; other collections: the
+               browser asks adapterscan.com, confirmed with
+               adapter.bindingOf)
  2. configure  name, description, services, OASF skills and domains,
-               x402, trust; register on the NFT's chain or another one
+               x402, trust
  3. sign       new agent       adapter.register(ERC721, NFT, tokenId,
-                               agentURI) when the adapter is on the NFT's
-                               chain (Ethereum, Base), else
-                               registry.register(agentURI)
+                               agentURI) on the NFT's own chain, where
+                               the adapter is deployed (Ethereum, Base,
+                               Robinhood Chain). On the other chains,
+                               and for ERC-1155 tokens, Bridge says why
+                               it cannot register. The bound-agent check
+                               runs again first; no answer, nothing sent
                existing agent  registry.setAgentURI(agentId, agentURI)
                                (POST /api/fetch-agent pre-fills it)
                runtime wallet  adapter.setAgentWallet (EIP-712 consent)

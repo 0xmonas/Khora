@@ -921,60 +921,62 @@ export async function POST(
 
     const isAdapterOwner =
       !!adapterAddr && verifiedOwner.toLowerCase() === adapterAddr.toLowerCase();
+    // booa.app registers through the adapter only. A page loaded before that change can
+    // still send a wallet-owned registration; it is not recorded as made here.
+    if (!isAdapterOwner) {
+      return NextResponse.json({ error: 'booa.app saves adapter-bound registrations only' }, { status: 400 });
+    }
     let isController = false;
 
-    if (isAdapterOwner) {
-      // ERC-8217: the agent is held by our canonical adapter and the caller is the
-      // bound NFT holder. The binding must name the BOOA collection AND this tokenId.
-      try {
-        const binding = await client.readContract({
-          address: adapterAddr as `0x${string}`,
+    // ERC-8217: the agent is held by our canonical adapter and the caller is the
+    // bound NFT holder. The binding must name the BOOA collection AND this tokenId.
+    try {
+      const binding = await client.readContract({
+        address: adapterAddr as `0x${string}`,
+        abi: [{
+          type: 'function',
+          name: 'bindingOf',
+          stateMutability: 'view',
+          inputs: [{ name: 'agentId', type: 'uint256' }],
+          outputs: [{
+            name: 'binding',
+            type: 'tuple',
+            components: [
+              { name: 'standard', type: 'uint8' },
+              { name: 'tokenContract', type: 'address' },
+              { name: 'tokenId', type: 'uint256' },
+            ],
+          }],
+        }] as const,
+        functionName: 'bindingOf',
+        args: [verifiedAgentId],
+      }) as { standard: number; tokenContract: `0x${string}`; tokenId: bigint };
+
+      const bindTarget = foreign ?? booaAddr?.toLowerCase();
+      const bindsThisToken =
+        Number(binding.tokenId) === tokenIdNum &&
+        !!bindTarget &&
+        binding.tokenContract.toLowerCase() === bindTarget;
+
+      if (bindsThisToken) {
+        boundToPathToken = true;
+        const nftOwner = await client.readContract({
+          address: binding.tokenContract,
           abi: [{
             type: 'function',
-            name: 'bindingOf',
+            name: 'ownerOf',
             stateMutability: 'view',
-            inputs: [{ name: 'agentId', type: 'uint256' }],
-            outputs: [{
-              name: 'binding',
-              type: 'tuple',
-              components: [
-                { name: 'standard', type: 'uint8' },
-                { name: 'tokenContract', type: 'address' },
-                { name: 'tokenId', type: 'uint256' },
-              ],
-            }],
+            inputs: [{ name: 'tokenId', type: 'uint256' }],
+            outputs: [{ name: '', type: 'address' }],
           }] as const,
-          functionName: 'bindingOf',
-          args: [verifiedAgentId],
-        }) as { standard: number; tokenContract: `0x${string}`; tokenId: bigint };
+          functionName: 'ownerOf',
+          args: [binding.tokenId],
+        }) as string;
+        if (nftOwner.toLowerCase() === address.toLowerCase()) isController = true;
+      }
+    } catch { /* binding unreadable — controller stays false */ }
 
-        const bindTarget = foreign ?? booaAddr?.toLowerCase();
-        const bindsThisToken =
-          Number(binding.tokenId) === tokenIdNum &&
-          !!bindTarget &&
-          binding.tokenContract.toLowerCase() === bindTarget;
-
-        if (bindsThisToken) {
-          boundToPathToken = true;
-          const nftOwner = await client.readContract({
-            address: binding.tokenContract,
-            abi: [{
-              type: 'function',
-              name: 'ownerOf',
-              stateMutability: 'view',
-              inputs: [{ name: 'tokenId', type: 'uint256' }],
-              outputs: [{ name: '', type: 'address' }],
-            }] as const,
-            functionName: 'ownerOf',
-            args: [binding.tokenId],
-          }) as string;
-          if (nftOwner.toLowerCase() === address.toLowerCase()) isController = true;
-        }
-      } catch { /* binding unreadable — controller stays false */ }
-    }
-
-    const isDirectOwner = verifiedOwner.toLowerCase() === address.toLowerCase();
-    if (!isDirectOwner && !isController) {
+    if (!isController) {
       return NextResponse.json({ error: 'owner mismatch' }, { status: 400 });
     }
     if (!boundToPathToken) {
@@ -987,9 +989,9 @@ export async function POST(
 
   // registrantOwner is a TRUSTED record: this write is reached only after the caller
   // proved (via the ownership gate above) they own BOOA #tokenId AND control the agent.
-  // It is the one on-chain-backed fact that survives the agent's 8004 NFT being moved
-  // to a separate agent wallet, so `registrantOwner === currentNftOwner` verifies the
-  // recommended "transfer 8004 to agent wallet" flow while still dropping on NFT sale.
+  // Records saved before registration became adapter-only also carry it for wallet-owned
+  // agents: there it survives the agent's 8004 NFT being moved to a separate agent wallet,
+  // so `registrantOwner === currentNftOwner` still verifies those while dropping on NFT sale.
   if (foreign) {
     await redis.set(`bridge:registered:${chainIdNum}:${foreign}:${tokenIdNum}`, {
       agentId: Number(registryAgentId),

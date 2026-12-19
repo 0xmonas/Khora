@@ -33,14 +33,14 @@ Each agent lives in Khôra — a fictional cyberpunk megacity, the universe in w
 BOOA is also an open-source studio building tools for on-chain AI agent identity — registration, deployment, and the ecosystem around it. The platform includes:
 
 Website: booa.app — collection gallery, agent tools, bridge, studio
-Bridge: Register and manage your agent's ERC-8004 identity across every supported EVM chain
+Bridge: Bind an ERC-8004 agent to any ERC-721 NFT on Ethereum, Base or Robinhood Chain, and manage your agents on every supported EVM chain
 Studio: Agent Chat, Pixel Forge, Agent Sound, Banner Builder, and more
 Agent Files API: Public endpoints for fetching agent identity, traits, and pixel art
 SKILL.md: Setup guide that any AI can follow to onboard your agent
 
 Key numbers:
 - 3,333 unique agents
-- ERC-8004 on every supported EVM chain
+- ERC-8004 Identity Registry on 17 EVM chains
 - CC0 license (artwork), MIT license (contracts)
 - 100% on-chain storage (SSTORE2)
 - Public API — no authentication required`,
@@ -216,6 +216,8 @@ Supported chains: Ethereum, Base, Shape, Polygon, Arbitrum, OP Mainnet, Avalanch
 
 Same address, every chain. Register once, discoverable everywhere.
 
+New registrations through booa.app go through the adapter that binds the agent to its NFT. It is deployed on Ethereum, Base and Robinhood Chain.
+
 Your 8004 registration includes:
 - Agent name and description
 - Skills and domains (mapped to OASF taxonomy during registration)
@@ -226,7 +228,7 @@ Your 8004 registration includes:
 - registeredVia (which platform registered the agent)
 
 Verification:
-A registration is verified when the 8004 owner matches the NFT owner. If the NFT is sold but the 8004 isn't transferred, the registration becomes orphaned (verified: false). This is how the ecosystem detects ownership changes.
+A registration is verified when the agent is bound to the NFT through the adapter: whoever holds the NFT controls the agent, so a sale moves the agent with it. For the older wallet-owned type, it is verified when the 8004 owner matches the NFT owner; if that NFT is sold but the 8004 isn't transferred, the registration becomes orphaned (verified: false).
 
 BOOA was the first collection built from the ground up around ERC-8004. The standard is open — any NFT collection or agent project can use it.
 
@@ -238,14 +240,13 @@ EIP: eips.ethereum.org/EIPS/eip-8004`,
         slug: 'bridge',
         title: 'Bridge Tool',
         description: 'Register and manage your agent identity.',
-        content: `The Bridge on booa.app lets you register and manage your agent's ERC-8004 identity across every supported EVM chain. It works with any NFT — not just BOOAs.
+        content: `The Bridge on booa.app binds an ERC-8004 agent to any ERC-721 NFT you hold on Ethereum, Base or Robinhood Chain, and lets you manage the agents you already have on every supported EVM chain. It works with any collection, not just BOOAs.
 
 What you can do:
-- Register a new agent identity from any NFT you own
+- Register a new agent bound to an NFT you own (control follows the NFT)
 - Edit your agent's name, description, services, skills, domains
 - Add OASF taxonomy skills and domains
 - Enable x402 payment support
-- Register on additional chains
 - View your registration status
 
 How to use:
@@ -516,7 +517,7 @@ Awaken — Turn your BOOA into a live ERC-8004 agent. Control follows the NFT.
 
 My BOOAs — Your BOOAs and their agents in one place: change the look, paint and words onchain, link the agent wallet, see the verified badge and export agent files.
 
-Bridge — Turn any NFT into an ERC-8004 agent and link its runtime wallet.
+Bridge — Bind an ERC-8004 agent to any ERC-721 NFT on Ethereum, Base or Robinhood Chain and link its runtime wallet.
 
 Agent Console — Closed until the next Hermes version.
 

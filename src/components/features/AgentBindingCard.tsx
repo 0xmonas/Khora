@@ -1,6 +1,8 @@
 'use client';
 
-import { shape } from 'wagmi/chains';
+import { CHAIN_CONFIG } from '@/types/agent';
+import { getRegistryAddress, IDENTITY_REGISTRY_MAINNET } from '@/lib/contracts/identity-registry';
+import { explorerBase } from '@/utils/constants/explorers';
 
 interface AgentBindingCardProps {
   agentId: bigint | number;
@@ -14,13 +16,17 @@ function shortAddress(addr: string): string {
   return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
 }
 
+export function bindingLinks(chainId: number, agentId: bigint | number, bindingContract: string): { agent: string; contract: string } {
+  const chainKey = Object.entries(CHAIN_CONFIG).find(([, c]) => c.chainId === chainId)?.[0] ?? 'ethereum';
+  const host = getRegistryAddress(chainId) === IDENTITY_REGISTRY_MAINNET ? 'www' : 'testnet';
+  return {
+    agent: `https://${host}.8004scan.io/agents/${chainKey}/${agentId.toString()}`,
+    contract: `${explorerBase(chainId)}/address/${bindingContract}`,
+  };
+}
+
 export function AgentBindingCard({ agentId, bindingContract, chainId, className }: AgentBindingCardProps) {
-  const isMainnet = chainId === shape.id;
-  const explorerBase = isMainnet ? 'https://shapescan.xyz' : 'https://sepolia.shapescan.xyz';
-  const eightScan = isMainnet
-    ? `https://www.8004scan.io/agents/shape/${agentId.toString()}`
-    : `https://testnet.8004scan.io/agents/shape-sepolia/${agentId.toString()}`;
-  const adapterScan = `${explorerBase}/address/${bindingContract}`;
+  const { agent: eightScan, contract: adapterScan } = bindingLinks(chainId, agentId, bindingContract);
 
   return (
     <div className={`border border-neutral-300 dark:border-neutral-700 p-3 space-y-2 ${className ?? ''}`}>

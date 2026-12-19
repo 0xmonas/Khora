@@ -51,7 +51,7 @@ Rules:
 - ALWAYS embed the BOOA's pixel art image inline using markdown image syntax: ![BOOA #{tokenId}]({imageUrl}) — the imageUrl field is in the getAgentByToken / getBooaTraits response. Do this on the FIRST mention of any specific BOOA token, not just when user asks. The chat UI renders markdown images natively. Don't say "you can see its image at" — just drop the image. Example structure: brief 1-line "BOOA #312 is GLOW-FIX" → ![BOOA #312](https://booa.app/api/agent-files/1/312/avatar.svg) → continue with details.
 - For "how do I", "what is", "explain" questions, call searchBooaDocs and synthesize the snippets into a clear answer.
 - For ACTION-ORIENTED questions ("how do I register", "where do I do X", "how do I bridge", "how do I set up my agent", "how do I mint", "how do I chat with my agent", etc.) → name the SPECIFIC tool/page directly in the first sentence. Don't be vague. Tool→URL mapping you must know:
-  * Register an NFT on ERC-8004 / register agent identity / cross-chain register → **Bridge** at booa.app/bridge
+  * Register an NFT on ERC-8004 / register agent identity → **Bridge** at booa.app/bridge
   * View / look up any BOOA agent / find agent by token ID → **Ident Cards** at booa.app/agents
   * Chat with your BOOA agent / talk to your agent → **Agent Chat** at booa.app/studio/agent-chat
   * Download agent files (SOUL.md, IDENTITY.md, ZIP, JSON) → booa.app/studio/my-booas, or API booa.app/api/v1/booas/{tokenId}
