@@ -22,20 +22,32 @@ vi.mock('@/lib/server/eight004scan', () => ({ getAgentsByOwner: async () => [] }
 
 const origin = (tokenId: number) =>
   `data:application/json;base64,${Buffer.from(JSON.stringify({ name: 'Agent', nftOrigin: { contract: 'eip155:1:0xbc48fD45aAaf6549293056606397D351a100b222', tokenId, originalOwner: SELLER } })).toString('base64')}`;
+const wiped = `data:application/json;base64,${Buffer.from(JSON.stringify({ name: 'Agent' })).toString('base64')}`;
+let agentOwners: Record<number, string> = {};
+let agentURIs: Record<number, string> = {};
 const readContract = vi.fn(async ({ address, functionName, args }: { address: string; functionName: string; args: [bigint] }) => {
   const id = Number(args[0]);
   if (functionName === 'getAgentWallet') return ZERO;
   if (address.toLowerCase() === REGISTRY) {
-    if (functionName === 'ownerOf') return id === 900 ? ADAPTER : SELLER;
-    if (functionName === 'tokenURI') return origin(42);
+    if (functionName === 'ownerOf') return agentOwners[id] ?? (id === 900 ? ADAPTER : SELLER);
+    if (functionName === 'tokenURI') return agentURIs[id] ?? origin(42);
   }
   if (functionName === 'ownerOf') return HOLDER;
   throw new Error(`unexpected ${functionName} on ${address}`);
 });
 vi.mock('viem', async (orig) => ({
   ...(await orig<typeof import('viem')>()),
-  createPublicClient: () => ({ readContract, multicall: async () => [] }),
+  createPublicClient: () => ({
+    readContract,
+    multicall: async ({ contracts }: { contracts: { args: [bigint] }[] }) =>
+      contracts.map((c) => {
+        const uri = scanned[Number(c.args[0])];
+        return uri ? { status: 'success', result: uri } : { status: 'failure' };
+      }),
+  }),
 }));
+
+let scanned: Record<number, string> = {};
 
 async function status(chainId: string) {
   const { GET } = await import('@/app/api/agent-registry/[chainId]/[tokenId]/route');
@@ -48,6 +60,9 @@ describe('which agent is the BOOA\'s agent', () => {
     vi.resetModules();
     for (const k of Object.keys(store)) delete store[k];
     awakening = { agentId: 900, walletSetBy: null };
+    agentOwners = {};
+    agentURIs = {};
+    scanned = {};
   });
 
   it('Ident shows the bound agent when a saved wallet-owned one also exists', async () => {
@@ -82,5 +97,19 @@ describe('which agent is the BOOA\'s agent', () => {
     const body = await status('137');
     expect(body.registrations[0].agentId).toBe(7);
     expect(body.bound).toBe(false);
+  });
+
+  it('a registration found by the open scan does not inherit the trusted registrant of the one it replaces', async () => {
+    const ATTACKER = '0x00000000000000000000000000000000000000e5';
+    const naming = `data:application/json;base64,${Buffer.from(JSON.stringify({ name: 'Agent', nftOrigin: { contract: 'eip155:1:0xbc48fD45aAaf6549293056606397D351a100b222', tokenId: 42, originalOwner: HOLDER } })).toString('base64')}`;
+    store['agent:registry:137:42'] = { agentId: 7, registeredBy: HOLDER, registrantOwner: HOLDER };
+    agentOwners = { 7: HOLDER, 13: ATTACKER };
+    agentURIs = { 7: wiped };
+    scanned = { 13: naming };
+    const body = await status('137');
+    expect(body.registrations[0].agentId).toBe(13);
+    expect(body.verified).toBe(false);
+    expect(store['agent:registry:137:42']).toMatchObject({ agentId: 13 });
+    expect((store['agent:registry:137:42'] as { registrantOwner?: string }).registrantOwner).toBeUndefined();
   });
 });

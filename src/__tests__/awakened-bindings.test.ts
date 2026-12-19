@@ -9,7 +9,9 @@ let bound: Log[] = [];
 let wallet: Log[] = [];
 let latest = BigInt(DEPLOY + 20_000);
 
+let logsFail = false;
 const getLogs = vi.fn(async (q: { address: string; fromBlock: bigint; toBlock: bigint; events?: unknown[] }) => {
+  if (logsFail) throw new Error('429');
   const inRange = (l: Log) => l.blockNumber >= q.fromBlock && l.blockNumber <= q.toBlock;
   return (q.events ? wallet : bound).filter(inRange);
 });
@@ -27,7 +29,12 @@ const store = new Map<string, unknown>();
 vi.mock('@/lib/server/redis', () => ({
   getRedis: () => ({
     get: async (k: string) => (store.has(k) ? JSON.parse(JSON.stringify(store.get(k))) : null),
-    set: async (k: string, v: unknown) => { store.set(k, JSON.parse(JSON.stringify(v))); return 'OK'; },
+    set: async (k: string, v: unknown, o?: { nx?: boolean }) => {
+      if (o?.nx && store.has(k)) return null;
+      store.set(k, JSON.parse(JSON.stringify(v)));
+      return 'OK';
+    },
+    del: async (k: string) => (store.delete(k) ? 1 : 0),
   }),
 }));
 
@@ -44,6 +51,8 @@ describe('awakened index: every binding of a BOOA', () => {
     latest = BigInt(DEPLOY + 20_000);
     bound = twice();
     wallet = [];
+    logsFail = false;
+    getLogs.mockClear();
   });
 
   it('keeps both bindings of one token, newest first', async () => {
@@ -85,5 +94,44 @@ describe('awakened index: every binding of a BOOA', () => {
     const { findAwakening, listBindings } = await import('@/lib/server/awakened');
     expect((await findAwakening(1, 9))?.agentId).toBe(300);
     expect((await listBindings(1, 9)).complete).toBe(false);
+  });
+
+  it('keeps answering from its own index when a page fails after it has caught up', async () => {
+    store.set('awakened:index:v2:1', { agents: [], cursor: DEPLOY + 50, updatedAt: 0 });
+    bound = [{ ...at(DEPLOY + 100), args: { agentId: BigInt(500), tokenId: BigInt(77), registeredBy: HOLDER } }];
+    latest = BigInt(DEPLOY + 200);
+    const { findAwakening } = await import('@/lib/server/awakened');
+    expect((await findAwakening(1, 77))?.agentId).toBe(500);
+    latest = BigInt(DEPLOY + 250);
+    store.set('awakened:index:v3:1', { ...(store.get('awakened:index:v3:1') as object), updatedAt: 0 });
+    logsFail = true;
+    expect((await findAwakening(1, 77))?.agentId).toBe(500);
+  });
+
+  it('lets only one request read the chain while the index is far behind', async () => {
+    bound = [];
+    store.set('awakened:index:v2:1', {
+      agents: [{ agentId: 300, tokenId: 9, awakenedBy: HOLDER, block: DEPLOY + 900_000, awakenedAt: null, txHash: '0x', walletSetBy: null, walletBlock: 0 }],
+      cursor: DEPLOY + 900_000,
+      updatedAt: Date.now(),
+    });
+    latest = BigInt(DEPLOY + 1_000_000);
+    const { findAwakening } = await import('@/lib/server/awakened');
+    const answers = await Promise.all(Array.from({ length: 10 }, () => findAwakening(1, 9)));
+    expect(answers.map((a) => a?.agentId)).toEqual(Array(10).fill(300));
+    expect(getLogs.mock.calls.length).toBeLessThanOrEqual(60);
+    expect(store.has('awakened:catchup:lock:1')).toBe(false);
+  });
+
+  it('records a binding for the token it ended up on after a reorg', async () => {
+    bound = [{ ...at(DEPLOY + 100), args: { agentId: BigInt(500), tokenId: BigInt(1), registeredBy: HOLDER } }];
+    latest = BigInt(DEPLOY + 105);
+    const { listBindings } = await import('@/lib/server/awakened');
+    expect((await listBindings(1, 1)).bindings.map((b) => b.agentId)).toEqual([500]);
+    bound = [{ ...at(DEPLOY + 101), args: { agentId: BigInt(500), tokenId: BigInt(2), registeredBy: BUYER } }];
+    latest = BigInt(DEPLOY + 108);
+    store.set('awakened:index:v3:1', { ...(store.get('awakened:index:v3:1') as object), updatedAt: 0 });
+    expect((await listBindings(1, 2)).bindings.map((b) => b.agentId)).toEqual([500]);
+    expect((await listBindings(1, 1)).bindings).toEqual([]);
   });
 });

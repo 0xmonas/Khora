@@ -88,7 +88,11 @@ export function AgentRecords({ tokenId, viewer = null, only, lead }: {
       {!only && rows.length === 0 && data.complete && !unread && <p className="text-muted-foreground">No agent records yet.</p>}
       {!data.complete && <p className="text-muted-foreground">Still reading the chain. Check again in a moment.</p>}
       {unread && <p className="text-amber-700 dark:text-amber-300">Could not read {unread}. There may be more records there.</p>}
-      {!only && <p className="text-[10px] text-muted-foreground/70">Older records made outside booa.app are not listed.</p>}
+      {!only && (
+        <p className="text-[10px] text-muted-foreground/70">
+          Older records made outside booa.app are not listed. Read at {new Date(data.readAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.
+        </p>
+      )}
     </div>
   );
 }

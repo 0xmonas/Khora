@@ -33,7 +33,7 @@ describe('GET /api/v1/booas/{id}/agents', () => {
   });
 
   it('lets a whole answer be cached and keeps a partial one out of the cache', async () => {
-    expect((await get('5')).headers.get('cache-control')).toBe('public, s-maxage=60, stale-while-revalidate=300');
+    expect((await get('5')).headers.get('cache-control')).toBe('public, s-maxage=30, stale-while-revalidate=60');
     answer = { ...whole, unchecked: [8453] };
     expect((await get('5')).headers.get('cache-control')).toBe('no-store');
     answer = { ...whole, complete: false };

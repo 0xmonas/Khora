@@ -1,6 +1,6 @@
 import { createPublicClient, fallback, http } from 'viem';
 import { getRedis } from '@/lib/server/redis';
-import { listBindings } from '@/lib/server/awakened';
+import { listBindings, type Awakening } from '@/lib/server/awakened';
 import { getBooaCurrent } from '@/lib/server/booa';
 import { getAdapterAddress, BOOA_ADAPTER_ABI } from '@/lib/contracts/booa-adapter';
 import { getRegistryAddress, IDENTITY_REGISTRY_ABI, IDENTITY_REGISTRY_MAINNET } from '@/lib/contracts/identity-registry';
@@ -40,7 +40,7 @@ const ETHEREUM = 1;
 const ZERO = '0x0000000000000000000000000000000000000000';
 const WHOLE_TTL = 300;
 const PARTIAL_TTL = 30;
-const RPC_TIMEOUT_MS = 6_000;
+const RPC_TIMEOUT_MS = 4_000;
 
 interface Saved {
   agentId: number;
@@ -56,7 +56,10 @@ function clientFor(chainId: number) {
   if (cached) return cached;
   const urls = Object.values(CHAIN_CONFIG).find((c) => c.chainId === chainId)?.rpcUrls ?? [];
   if (urls.length === 0) throw new Error(`No RPC for chain ${chainId}`);
-  const client = createPublicClient({ transport: fallback(urls.map((u) => http(u, { timeout: RPC_TIMEOUT_MS }))) });
+  // One try per URL: a chain that hangs ends in `unchecked` well inside the route's time limit.
+  const client = createPublicClient({
+    transport: fallback(urls.map((u) => http(u, { timeout: RPC_TIMEOUT_MS, retryCount: 0 })), { retryCount: 0 }),
+  });
   clients.set(chainId, client);
   return client;
 }
@@ -72,10 +75,11 @@ function namesThisBooa(agentURI: string, tokenId: number): boolean {
   }
 }
 
-async function build(tokenId: number): Promise<AgentRecords> {
+interface Bound { bindings: Awakening[]; complete: boolean }
+
+async function build(tokenId: number, { bindings, complete }: Bound): Promise<AgentRecords> {
   const keys = RECORD_CHAIN_IDS.flatMap((c) => [`bridge:registered:${c}:${tokenId}`, `agent:registry:${c}:${tokenId}`]);
-  const [{ bindings, complete }, current, saved] = await Promise.all([
-    listBindings(ETHEREUM, tokenId),
+  const [current, saved] = await Promise.all([
     getBooaCurrent(tokenId),
     getRedis().mget<(Saved | null)[]>(...keys),
   ]);
@@ -99,7 +103,7 @@ async function build(tokenId: number): Promise<AgentRecords> {
       chainId: ETHEREUM,
       agentId: b.agentId,
       kind: 'bound' as const,
-      current: i === 0,
+      current: complete && i === 0,
       registeredBy: b.awakenedBy ? b.awakenedBy.toLowerCase() : null,
       registeredAt: b.awakenedAt,
       txHash: b.txHash || null,
@@ -160,12 +164,21 @@ async function build(tokenId: number): Promise<AgentRecords> {
   };
 }
 
+/** A cached answer stands only while the BOOA's bound agents are the ones it lists. */
+function sameBound(hit: AgentRecords, live: Bound): boolean {
+  const listed = hit.records.filter((r) => r.kind === 'bound').map((r) => r.agentId);
+  return hit.complete === live.complete && listed.length === live.bindings.length && listed.every((id, i) => id === live.bindings[i].agentId);
+}
+
 export async function listAgentRecords(tokenId: number): Promise<AgentRecords> {
   const redis = getRedis();
   const key = `booa:v1:agents:${tokenId}`;
-  const hit = await redis.get<AgentRecords>(key).catch(() => null);
-  if (hit) return hit;
-  const built = await build(tokenId);
+  const [hit, live] = await Promise.all([
+    redis.get<AgentRecords>(key).catch(() => null),
+    listBindings(ETHEREUM, tokenId),
+  ]);
+  if (hit && sameBound(hit, live)) return hit;
+  const built = await build(tokenId, live);
   console.info(`agent-records build ${tokenId}`);
   const whole = built.complete && built.unchecked.length === 0;
   await redis.set(key, built, { ex: whole ? WHOLE_TTL : PARTIAL_TTL }).catch(() => null);

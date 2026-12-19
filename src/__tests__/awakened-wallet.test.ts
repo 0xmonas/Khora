@@ -28,6 +28,7 @@ vi.mock('@/lib/server/redis', () => ({
   getRedis: () => ({
     get: async (k: string) => (store.has(k) ? JSON.parse(JSON.stringify(store.get(k))) : null),
     set: async (k: string, v: unknown) => { store.set(k, JSON.parse(JSON.stringify(v))); return 'OK'; },
+    del: async (k: string) => (store.delete(k) ? 1 : 0),
   }),
 }));
 

@@ -40,9 +40,13 @@ const readContract = vi.fn(async ({ functionName, args }: { functionName: string
   }
   throw new Error(`unexpected ${functionName}`);
 });
+const http = vi.fn((url: string, opts?: unknown) => ({ url, opts }));
+const fallback = vi.fn((list: unknown[], opts?: unknown) => ({ list, opts }));
 vi.mock('viem', async (orig) => ({
   ...(await orig<typeof import('viem')>()),
   createPublicClient: () => ({ readContract }),
+  http,
+  fallback,
 }));
 
 const store = new Map<string, unknown>();
@@ -171,12 +175,40 @@ describe('agent records of a BOOA', () => {
   it('caches a whole answer for five minutes and purgeBooa clears it', async () => {
     const first = await list();
     expect(ttl.get('booa:v1:agents:5')).toBe(300);
-    bindings = [];
+    readContract.mockClear();
     expect((await list()).records).toEqual(first.records);
+    expect(readContract).not.toHaveBeenCalled();
     const { purgeBooa } = await import('@/lib/server/booa');
     await purgeBooa(5);
     expect(store.has('booa:v1:agents:5')).toBe(false);
-    expect((await list()).records).toEqual([]);
+    await list();
+    expect(readContract).toHaveBeenCalled();
+  });
+
+  it('shows a new binding at once, without waiting for the cache to run out', async () => {
+    await list();
+    bindings = [binding(300, 30), binding(200, 20), binding(100, 10)];
+    const r = await list();
+    expect(r.records.filter((x) => x.kind === 'bound').map((x) => [x.agentId, x.current])).toEqual([[300, true], [200, false], [100, false]]);
+  });
+
+  it('marks no agent as current while the bound list is still being read', async () => {
+    complete = false;
+    expect((await list()).records.some((x) => x.current)).toBe(false);
+  });
+
+  it('gives a slow chain four seconds and no retries, so it ends up in the unread list', async () => {
+    store.set('bridge:registered:8453:5', { agentId: 77, registeredBy: SELLER, registeredAt: 1, txHash: '0xabc' });
+    owners = { 77: SELLER };
+    origins = { 77: namesBooa5 };
+    fallback.mockClear();
+    await list();
+    const mine = fallback.mock.calls.filter((c) => c[1] !== undefined);
+    expect(mine.length).toBeGreaterThan(0);
+    for (const [transports, opts] of mine) {
+      expect(opts).toEqual({ retryCount: 0 });
+      for (const t of transports as { opts: unknown }[]) expect(t.opts).toEqual({ timeout: 4_000, retryCount: 0 });
+    }
   });
 
   it('fails when the saved registrations cannot be read', async () => {

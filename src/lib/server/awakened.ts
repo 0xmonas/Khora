@@ -93,6 +93,8 @@ async function makeClient(chainId: number) {
  */
 const INDEX_KEY = (chainId: number) => `awakened:index:v3:${chainId}`;
 const PREV_INDEX_KEY = (chainId: number) => `awakened:index:v2:${chainId}`;
+const CATCHUP_LOCK = (chainId: number) => `awakened:catchup:lock:${chainId}`;
+const CATCHUP_LOCK_S = 30;
 
 export async function scanAwakenings(chainId: number, fresh = false): Promise<Awakening[]> {
   return (await scan(chainId, fresh)).agents;
@@ -109,6 +111,15 @@ function newestPerToken(all: Awakening[]): Awakening[] {
     if (!prev || a.block > prev.block) byToken.set(a.tokenId, a);
   }
   return Array.from(byToken.values()).sort((a, b) => b.block - a.block);
+}
+
+/**
+ * The per-token answer while this index has not reached the head: the index it
+ * replaces, for as long as that one has read further. A failed read throws.
+ */
+async function whileBehind(chainId: number, all: Awakening[], cursor: number): Promise<Awakening[]> {
+  const prev = await getRedis().get<AwakenedIndex>(PREV_INDEX_KEY(chainId));
+  return prev && prev.cursor > cursor ? prev.agents : newestPerToken(all);
 }
 
 interface Scan {
@@ -147,6 +158,14 @@ async function scan(chainId: number, fresh: boolean): Promise<Scan> {
     const agents = newestPerToken(all);
     if (fresh && index) await publishCheck(chainId, agents, startedAt);
     return { agents, all, caughtUp: !!index, head: index ? latest : null, startedAt };
+  }
+
+  // Far behind (a new index, or a long idle): one reader at a time, the rest answer
+  // from what is already stored.
+  const far = latest - fromBlock > LOG_PAGE;
+  if (far && (await getRedis().set(CATCHUP_LOCK(chainId), 1, { nx: true, ex: CATCHUP_LOCK_S })) !== 'OK') {
+    const all = index?.agents ?? [];
+    return { agents: await whileBehind(chainId, all, index?.cursor ?? 0), all, caughtUp: false, head: null, startedAt };
   }
 
   const event = parseAbiItem(AGENT_BOUND_EVENT);
@@ -213,8 +232,11 @@ async function scan(chainId: number, fresh: boolean): Promise<Scan> {
   }));
 
   // Merge into the cumulative set: one entry per agent, so every binding of a token stays.
+  // What the chain says now about the blocks just read again replaces what was stored for them.
+  const seenAgain = (a: Awakening) => newEvents.some((e) => e.agentId === a.agentId && e.tokenId === a.tokenId && e.block === a.block);
+  const reread = (a: Awakening) => BigInt(a.block) >= fromBlock && BigInt(a.block) <= scannedTo;
   const byAgent = new Map<number, Awakening>();
-  for (const a of index?.agents ?? []) byAgent.set(a.agentId, a);
+  for (const a of index?.agents ?? []) if (!reread(a) || seenAgain(a)) byAgent.set(a.agentId, a);
   for (const a of newEvents) if (!byAgent.has(a.agentId)) byAgent.set(a.agentId, a);
   walletRaw.sort((a, b) => a.block - b.block || a.logIndex - b.logIndex);
   for (const w of walletRaw) {
@@ -230,15 +252,11 @@ async function scan(chainId: number, fresh: boolean): Promise<Scan> {
   try {
     await getRedis().set(INDEX_KEY(chainId), next);
   } catch { /* best effort — next call re-scans the same delta */ }
+  if (far) await getRedis().del(CATCHUP_LOCK(chainId)).catch(() => null);
 
   const head = scannedTo >= latest ? latest : null;
   const done = scannedTo >= latest - HEAD_SLACK;
-  let agents = newestPerToken(merged);
-  if (!done) {
-    // The index is still reading its way to the head: answer from the one it replaces.
-    const prev = await getRedis().get<AwakenedIndex>(PREV_INDEX_KEY(chainId)).catch(() => null);
-    if (prev) agents = prev.agents;
-  }
+  const agents = done ? newestPerToken(merged) : await whileBehind(chainId, merged, Number(scannedTo));
   if (fresh && head !== null) await publishCheck(chainId, agents, startedAt);
   return { agents, all: merged, caughtUp: done, head, startedAt };
 }

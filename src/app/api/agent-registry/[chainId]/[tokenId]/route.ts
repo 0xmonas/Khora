@@ -609,7 +609,11 @@ async function resolveAndVerify(
       registeredBy: bestReg.current8004Owner || '',
       // Preserve the trusted registrant from the ownership-gated POST; a scan-path
       // rewrite must never erase it, or Scenario B verification is silently lost.
-      ...(cachedRegistry?.registrantOwner ? { registrantOwner: cachedRegistry.registrantOwner } : {}),
+      // It vouches for that one agent only: a different agent found by the open scan
+      // must not inherit it.
+      ...(cachedRegistry?.registrantOwner && cachedRegistry.agentId === bestReg.agentId
+        ? { registrantOwner: cachedRegistry.registrantOwner }
+        : {}),
       txHash: '',
     },
     verified ? undefined : { ex: 300 },

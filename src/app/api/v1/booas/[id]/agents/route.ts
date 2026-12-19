@@ -16,7 +16,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const records = await listAgentRecords(id);
     const whole = records.complete && records.unchecked.length === 0;
     return NextResponse.json(records, {
-      headers: { 'Cache-Control': whole ? 'public, s-maxage=60, stale-while-revalidate=300' : 'no-store' },
+      headers: { 'Cache-Control': whole ? 'public, s-maxage=30, stale-while-revalidate=60' : 'no-store' },
     });
   } catch {
     return NextResponse.json({ error: 'Agent records unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });

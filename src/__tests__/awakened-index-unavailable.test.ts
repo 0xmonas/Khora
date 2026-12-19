@@ -16,6 +16,7 @@ vi.mock('@/lib/server/redis', () => ({
       return null;
     },
     set: async () => 'OK',
+    del: async () => 1,
   }),
 }));
 
