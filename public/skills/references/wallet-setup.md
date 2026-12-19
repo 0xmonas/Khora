@@ -12,7 +12,7 @@ Set up a wallet for your agent. OWS is the recommended approach: the agent signs
 
 ### What OWS does not protect
 
-OWS is built around two kinds of caller: the owner, who has full access, and an agent, who is given only a token and is held to that token's policy. Its documentation says a caller with both the token and access to the vault folder is outside what the token protects. An agent that can run commands on your computer is that caller. The points below follow from that design; they are not defects. Checked by us on OWS 1.4.5 and 1.2.0 (2026-12-19). OWS changes; check its own documentation at [github.com/open-wallet-standard/core](https://github.com/open-wallet-standard/core) and prefer it where it differs.
+OWS is built around two kinds of caller: the owner, who has full access, and an agent, who is given only a token and is held to that token's policy. Its documentation says a caller with both the token and access to the vault folder is outside what the token protects. An agent that can run commands on your computer is that caller. The points below follow from that design; they are not defects. Based on OWS's own documentation for release 1.4.5. Last checked 2026-12-19. OWS changes; check its own documentation at [github.com/open-wallet-standard/core](https://github.com/open-wallet-standard/core) and prefer it where it differs.
 
 - **No spending limit.** A policy can restrict chains, set an expiry and list contracts for typed-data signatures. It cannot cap amounts.
 - **No vault password from the CLI.** `ows wallet create` stores the wallet with an empty password. Any program running under the same user account can sign without the token and can print the recovery phrase.
@@ -43,7 +43,7 @@ pip install open-wallet-standard
 ows wallet create --name "my-agent"
 ```
 
-`ows wallet create` does not ask for a vault password: the wallet is stored with an empty one (checked on OWS 1.4.5 and 1.2.0).
+`ows wallet create` does not ask for a vault password: the wallet is stored with an empty one (OWS's CLI reference documents no password option; release 1.4.5).
 
 - Anyone or anything that can read `/data/.ows/wallets/<id>.json` as your user can export the mnemonic. Protect the machine and the storage volume, and keep the wallet small.
 - A vault password can only be set by creating the wallet through the OWS SDK (`createWallet(name, passphrase)`). See OWS's SDK documentation if you want one.
