@@ -6,9 +6,6 @@ import { useAccount } from 'wagmi';
 import { ConnectPrompt } from '@/components/features/generator/components/ConnectPrompt';
 import { useBridge } from './BridgeContext';
 import { NFTGrid } from './components/NFTGrid';
-import { ConfigPanel } from './components/ConfigPanel';
-import { SelectedNFTPreview } from './components/SelectedNFTPreview';
-import { RegisterModal } from './components/RegisterModal';
 import { LinkWalletModal } from './components/LinkWalletModal';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
@@ -40,7 +37,7 @@ export default function BridgePage() {
               </p>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 {isConnected
-                  ? `Open the Agents tab, select agent #${pendingLinkAgentId}, then confirm under Agent wallet — the link code is already filled in.`
+                  ? `Open the Agents tab and select agent #${pendingLinkAgentId}. Under Agent wallet the link code is already filled in; confirm it there.`
                   : 'Connect the wallet that holds this BOOA to finish linking.'}
               </p>
             </div>
@@ -48,19 +45,7 @@ export default function BridgePage() {
 
           {isConnected ? (
             <>
-              {selectedNFT ? (
-                /* NFT selected: left ConfigPanel + right Preview (like /mint layout) */
-                <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
-                  <ConfigPanel />
-                  <div className="flex-1">
-                    <SelectedNFTPreview />
-                  </div>
-                </div>
-              ) : (
-                /* No selection: full-width NFT grid + BOOA agents */
-                <NFTGrid />
-              )}
-              <RegisterModal />
+              <NFTGrid />
               <LinkWalletModal />
             </>
           ) : (

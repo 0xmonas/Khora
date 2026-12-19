@@ -1,4 +1,4 @@
-import { awakenedOnChain } from '@/lib/awakened-here';
+import { awakenedHere, awakenedOnChain, forgetAwakening, rememberAwakening } from '@/lib/awakened-here';
 import { getV2Address } from '@/lib/contracts/booa-v2';
 
 export type ReadBinding = (chainId: number, agentId: number) => Promise<{ boundAddress: string; tokenId: bigint }>;
@@ -6,7 +6,7 @@ export type ReadBinding = (chainId: number, agentId: number) => Promise<{ boundA
 interface Nft { chainId: number; contractAddress: string; tokenId: string }
 
 export const BOUND_CHECK_FAILED = 'Could not check whether this NFT already has an agent. Nothing was sent. Try again in a moment.';
-export const ALREADY_SENT = 'A registration for this NFT was already sent from this tab. Wait for it to confirm, or reload the page to check again.';
+export const ALREADY_SENT = 'A registration for this NFT was already sent from this tab. Wait for it to confirm before trying again.';
 
 // The adapter has no "agents of this NFT" read and AgentBound does not index the token id,
 // so collections other than BOOA are looked up in the adapter authors' explorer.
@@ -17,23 +17,38 @@ const TIMEOUT_MS = 6_000;
 
 const keyOf = (nft: Nft) => `${nft.chainId}:${nft.contractAddress.toLowerCase()}:${nft.tokenId}`;
 
+const isBooa = (nft: Nft) => nft.chainId === 1 && nft.contractAddress.toLowerCase() === getV2Address(1).toLowerCase();
+
 // Registrations made in this tab: the explorer can be a few seconds behind them, and a
-// transaction that is still pending is on no index at all.
+// transaction that is still pending is on no index at all. A BOOA is remembered where the
+// Awaken page remembers it, so both pages know what the other one sent.
 const SENT = -1;
 const madeHere = new Map<string, number>();
 
 export function rememberBoundAgent(nft: Nft, agentId: number): void {
-  madeHere.set(keyOf(nft), agentId);
+  if (isBooa(nft)) rememberAwakening(nft.tokenId, agentId);
+  else madeHere.set(keyOf(nft), agentId);
 }
 
 /** A registration for this NFT went out and has not confirmed: a retry would mint a second agent. */
 export function rememberSent(nft: Nft): void {
-  madeHere.set(keyOf(nft), SENT);
+  if (isBooa(nft)) rememberAwakening(nft.tokenId);
+  else madeHere.set(keyOf(nft), SENT);
 }
 
 /** The registration that went out failed on chain, so trying again is safe. */
 export function forgetSent(nft: Nft): void {
-  if (madeHere.get(keyOf(nft)) === SENT) madeHere.delete(keyOf(nft));
+  if (isBooa(nft)) {
+    if (awakenedHere()[nft.tokenId] === 0) forgetAwakening(nft.tokenId);
+  } else if (madeHere.get(keyOf(nft)) === SENT) {
+    madeHere.delete(keyOf(nft));
+  }
+}
+
+function madeInThisTab(nft: Nft): number | undefined {
+  if (!isBooa(nft)) return madeHere.get(keyOf(nft));
+  const agentId = awakenedHere()[nft.tokenId];
+  return agentId === undefined ? undefined : agentId > 0 ? agentId : SENT;
 }
 
 /**
@@ -44,14 +59,12 @@ export async function findBoundAgent(
   nft: Nft,
   deps: { readBinding: ReadBinding; fetch?: typeof fetch; booaCheck?: (tokenId: string) => Promise<number | null> },
 ): Promise<number | null> {
-  const made = madeHere.get(keyOf(nft));
+  const made = madeInThisTab(nft);
   if (made === SENT) throw new Error(ALREADY_SENT);
   if (made !== undefined) return made;
 
   const contract = nft.contractAddress.toLowerCase();
-  if (nft.chainId === 1 && contract === getV2Address(1).toLowerCase()) {
-    return (deps.booaCheck ?? awakenedOnChain)(nft.tokenId);
-  }
+  if (isBooa(nft)) return (deps.booaCheck ?? awakenedOnChain)(nft.tokenId);
 
   const chain = EXPLORER_CHAIN[nft.chainId];
   if (!chain) return null;

@@ -3,12 +3,14 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useAccount, useChainId, useWriteContract, usePublicClient, useSwitchChain, useConfig } from 'wagmi';
 import { getPublicClient } from '@wagmi/core';
-import { decodeEventLog, isAddress } from 'viem';
+import { isAddress } from 'viem';
 import { useSiweStatus } from '@/components/providers/siwe-provider';
 import { IDENTITY_REGISTRY_ABI, getRegistryAddress, isSupportedRegistryChain } from '@/lib/contracts/identity-registry';
 import { BOOA_ADAPTER_ABI, getAdapterAddress } from '@/lib/contracts/booa-adapter';
-import { registerPlan, registerCall, type RegisterPlan } from '@/lib/bridge-register';
-import { findBoundAgent, rememberBoundAgent, rememberSent, forgetSent, type ReadBinding } from '@/lib/bound-agent';
+import { registerPlan, type RegisterPlan } from '@/lib/bridge-register';
+import { findBoundAgent, type ReadBinding } from '@/lib/bound-agent';
+import { bindAgent, type BindStep } from '@/lib/bind-agent';
+import { cardFromForm, loadBooaForm, prefillFor, type CardForm } from '@/lib/agent-card';
 import { friendlyError } from '@/utils/helpers/friendlyError';
 import { ensureSmallImageURI } from '@/utils/helpers/ensureSmallImageURI';
 import { toAgentDataURI, traitsToAgent, toERC8004, nftOriginTokenId } from '@/utils/helpers/exportFormats';
@@ -21,9 +23,16 @@ import {
 } from '@/lib/contracts/agent-wallet';
 import type { AgentService } from '@/types/agent';
 import type { NFTItem } from '@/app/api/fetch-nfts/route';
-import { skillLabelsToSlugs, domainLabelsToSlugs, skillSlugsToLabels, domainSlugsToLabels } from '@/lib/oasf-taxonomy';
+import { skillSlugsToLabels, domainSlugsToLabels } from '@/lib/oasf-taxonomy';
 
 export type BridgeStep = 'select' | 'configure' | 'registering' | 'complete';
+
+const STEP_NOTES: Record<BindStep, string> = {
+  switching: 'Switch your wallet to the NFT\'s chain',
+  checking: 'Checking it has no agent yet',
+  sending: 'Confirm in your wallet',
+  confirming: 'Confirming onchain',
+};
 
 import { CHAIN_CONFIG, type SupportedChain } from '@/types/agent';
 
@@ -57,6 +66,7 @@ interface BridgeContextType {
   nfts: NFTItem[];
   loading: boolean;
   loadMore: () => void;
+  refresh: () => void;
   hasMore: boolean;
   selectedChain: BridgeChain;
 
@@ -91,14 +101,14 @@ interface BridgeContextType {
 
   // Registration / Update
   step: BridgeStep;
+  // What the registration is doing right now, in words (empty when idle)
+  note: string;
   registryAgentId: bigint | null;
   registerTxHash: `0x${string}` | null;
   error: string | null;
   register: () => Promise<void>;
   updateAgent: () => Promise<void>;
   reset: () => void;
-  isModalOpen: boolean;
-  closeModal: () => void;
 
   // Sync a BOOA-origin agent's metadata back to the NFT's on-chain traits
   ogDrift: boolean;
@@ -204,16 +214,17 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
 
   // Registration
   const [step, setStep] = useState<BridgeStep>('select');
+  const [note, setNote] = useState('');
   const [registryAgentId, setRegistryAgentId] = useState<bigint | null>(null);
   const [registerTxHash, setRegisterTxHash] = useState<`0x${string}` | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Fetch NFTs when address or chain changes
   const fetchNFTs = useCallback(async (key?: string | null) => {
     if (!address) return;
     setLoading(true);
-    setError(null);
+    // Loading the next page must not wipe an error that belongs to the open selection.
+    if (!key) setError(null);
     try {
       const url = new URL('/api/fetch-nfts', window.location.origin);
       url.searchParams.set('address', address);
@@ -248,6 +259,13 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
       fetchNFTs();
     }
   }, [isConnected, address, selectedChain, fetchNFTs]);
+
+  const refresh = useCallback(() => {
+    setNfts([]);
+    setPageKey(null);
+    setHasMore(false);
+    void fetchNFTs();
+  }, [fetchNFTs]);
 
   const loadMore = useCallback(() => {
     if (pageKey && !loading) fetchNFTs(pageKey);
@@ -291,6 +309,16 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     setLinkStatus('idle');
     setLinkError(null);
     setLinkTxHash(null);
+    // Nothing of the previous selection may ride along: an agent with fewer fields would
+    // otherwise be updated with the last one's origin, services, skills or trust.
+    setPreservedNftOrigin(null);
+    setErc8004Services([]);
+    setSelectedSkills([]);
+    setSelectedDomains([]);
+    setX402Support(false);
+    setSupportedTrust([]);
+    setRegisterTxHash(null);
+    setRegistryAgentId(null);
 
     if (existing) {
       // Loading from the first moment: the action button stays off until the agent's own data is in.
@@ -409,26 +437,31 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
       } catch { /* silent — basic info already set */ }
       finally { if (!stale()) setConfigLoading(false); }
     } else {
-      const attrs = nft.raw.attributes || [];
-      const findAttr = (key: string) => attrs.find(a => a.trait_type?.toLowerCase() === key.toLowerCase())?.value;
-      const isBOOA = nft.collection?.toLowerCase().includes('booa') || /^BOOA #\d+$/i.test(nft.name || '');
-      const characterDesc = isBOOA ? (findAttr('Description') as string | undefined) : undefined;
-
-      setAgentName(nft.name || `${nft.collection} #${nft.tokenId}`);
-      setAgentDescription(characterDesc || nft.description || '');
-      setAgentImage(isBooaContract(nft.contractAddress) ? `https://booa.app/api/booa-image/${Number(nft.tokenId)}` : (nft.image || ''));
-
-      const skillTypes = new Set(['skill', 'ability', 'power', 'class', 'trait']);
-      const domainTypes = new Set(['domain', 'category', 'type', 'faction', 'realm']);
-
-      setSelectedSkills(attrs.filter(a => skillTypes.has(a.trait_type.toLowerCase())).map(a => a.value));
-      setSelectedDomains(attrs.filter(a => domainTypes.has(a.trait_type.toLowerCase())).map(a => a.value));
-      setErc8004Services([]);
-      setX402Support(false);
-      setSupportedTrust([]);
-      setPreservedNftOrigin(null);
-      setConfigLoading(false);
+      const fill = (form: CardForm) => {
+        setAgentName(form.name);
+        setAgentDescription(form.description);
+        setAgentImage(form.image);
+        setSelectedSkills(form.skills);
+        setSelectedDomains(form.domains);
+      };
+      const form = prefillFor(nft);
+      fill(form);
       setStep('configure');
+
+      // A BOOA's form comes from its live traits, the same source Awaken uses, so both pages
+      // write the same card. Until they are in, nothing can be registered from the list's copy.
+      const isBooa = nft.chain === 'ethereum' && isBooaContract(nft.contractAddress);
+      setConfigLoading(isBooa);
+      if (isBooa) {
+        void loadBooaForm(nft.tokenId, form.name)
+          .then((live) => { if (!stale()) fill(live); })
+          .catch((e) => {
+            if (stale()) return;
+            setAgentName('');
+            setError(e instanceof Error ? e.message : 'Could not load BOOA traits. Try again.');
+          })
+          .finally(() => { if (!stale()) setConfigLoading(false); });
+      }
 
       // An NFT that already has a bound agent opens that agent instead of a second
       // registration. A lookup that cannot answer leaves the form; register() asks again.
@@ -487,173 +520,87 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
 
   // Build ERC-8004 registration JSON
   const buildRegistrationJSON = useCallback(() => {
-    const cleanedServices = erc8004Services.filter(s => s.endpoint.trim() || s.name === 'OASF');
-
-    // Convert UI labels → OASF slugs for ERC-8004 registration
-    const skillSlugs = skillLabelsToSlugs(selectedSkills);
-    const domainSlugs = domainLabelsToSlugs(selectedDomains);
-    let hasOASF = false;
-    const enrichedServices = cleanedServices.map(s => {
-      if (s.name === 'OASF') {
-        hasOASF = true;
-        return {
-          ...s,
-          skills: Array.from(new Set([...(s.skills || []), ...skillSlugs])),
-          domains: Array.from(new Set([...(s.domains || []), ...domainSlugs])),
-        };
-      }
-      return s;
-    });
-    if (!hasOASF && (skillSlugs.length || domainSlugs.length)) {
-      enrichedServices.push({
-        name: 'OASF',
-        endpoint: 'https://github.com/agntcy/oasf/',
-        version: '0.8.0',
-        skills: skillSlugs,
-        domains: domainSlugs,
-      });
-    }
-
-    for (const svc of enrichedServices) {
-      if (svc.name === 'OASF' && !svc.endpoint.trim()) {
-        svc.endpoint = 'https://github.com/agntcy/oasf/';
-      }
-    }
-
-    let nftOriginData: { nftOrigin: { contract: string; tokenId: number | string; originalOwner: string } } | Record<string, never> = {};
-    if (preservedNftOrigin) {
-      nftOriginData = { nftOrigin: preservedNftOrigin };
-    } else if (selectedNFT && selectedNFT.contractAddress !== '0x8004' && address) {
-      nftOriginData = {
-        nftOrigin: {
+    const origin = preservedNftOrigin ?? (selectedNFT && selectedNFT.contractAddress !== '0x8004' && address
+      ? {
           contract: `eip155:${selectedNFT.chainId}:${selectedNFT.contractAddress}`,
           tokenId: nftOriginTokenId(selectedNFT.tokenId),
           originalOwner: address.toLowerCase(),
-        },
-      };
-    }
-
-    return {
-      type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1' as const,
+        }
+      : null);
+    // image is set by the caller, after ensureSmallImageURI
+    return cardFromForm({
       name: agentName,
       description: agentDescription,
-      image: '', // will be set after ensureSmallImageURI
-      services: enrichedServices,
-      active: enrichedServices.some(s => s.endpoint?.trim() !== ''),
+      image: '',
+      services: erc8004Services,
+      skills: selectedSkills,
+      domains: selectedDomains,
       x402Support,
-      supportedTrust: supportedTrust.length ? supportedTrust : undefined,
-      updatedAt: Math.floor(Date.now() / 1000),
-      registeredVia: 'https://booa.app',
-      ...nftOriginData,
-    };
+      supportedTrust,
+    }, origin);
   }, [erc8004Services, selectedSkills, selectedDomains, agentName, agentDescription, x402Support, supportedTrust, selectedNFT, address, preservedNftOrigin]);
 
-  // Register NEW agent, bound to the NFT through the adapter
+  // Register NEW agent, bound to the NFT through the adapter. The flow itself is shared with Awaken.
   const sendRegister = useCallback(async () => {
     if (!selectedNFT || !address) return;
     if (!isAuthenticated) {
       setError('Please connect and sign in with your wallet to continue.');
       return;
     }
-    const plan = registerPlan(selectedNFT);
-    if (!plan.ok) {
-      setError(plan.message);
-      return;
-    }
-    // The agent is registered on the NFT's own chain: the adapter reads the NFT's owner there.
-    const targetChainId = plan.chainId;
-
-    // Auto-switch wallet to the correct chain if needed
-    if (walletChainId !== targetChainId) {
-      try {
-        await switchChainAsync({ chainId: targetChainId });
-      } catch {
-        setError(`Please switch your wallet to ${CHAIN_CONFIG[selectedNFT.chain as SupportedChain]?.name ?? selectedNFT.chain} to register.`);
-        return;
-      }
-    }
+    const nft = selectedNFT;
 
     setError(null);
     setStep('registering');
-    setIsModalOpen(true);
     setRegisterTxHash(null);
     setRegistryAgentId(null);
 
     try {
-      const registration = buildRegistrationJSON();
-      registration.image = await ensureSmallImageURI(agentImage);
+      const out = await bindAgent(nft, async () => {
+        const registration = buildRegistrationJSON();
+        registration.image = await ensureSmallImageURI(agentImage);
+        if (new Blob([JSON.stringify(registration)]).size > MAX_AGENT_URI_BYTES) {
+          throw new Error('Registration data too large. Please reduce services, skills, or image size.');
+        }
+        // Add registrations array for bidirectional on-chain link (IA004)
+        const chainId = CHAIN_IDS[nft.chain];
+        registration.registrations = [{ agentRegistry: `eip155:${chainId}:${getRegistryAddress(chainId)}` }];
+        return toAgentDataURI(registration);
+      }, {
+        walletChainId,
+        switchChain: (chainId) => switchChainAsync({ chainId }),
+        write: async (call) => {
+          const hash = await writeContractAsync(call);
+          setRegisterTxHash(hash);
+          return hash;
+        },
+        // A public client for the target chain (the publicClient hook may still reference the old chain after a switch)
+        waitForReceipt: async (chainId, hash) => {
+          const client = getPublicClient(wagmiConfig, { chainId }) || publicClient;
+          if (!client) throw new Error('No public client');
+          let replaced = false;
+          const receipt = await client.waitForTransactionReceipt({ hash, onReplaced: (r) => { replaced = r.reason !== 'repriced'; } });
+          return { status: receipt.status, logs: receipt.logs, replaced };
+        },
+        readBinding,
+        onStep: (s) => setNote(STEP_NOTES[s]),
+      });
 
-      const jsonStr = JSON.stringify(registration);
-      if (new Blob([jsonStr]).size > MAX_AGENT_URI_BYTES) {
-        throw new Error('Registration data too large. Please reduce services, skills, or image size.');
-      }
-      // Add registrations array for bidirectional on-chain link (IA004)
-      const regAddr = getRegistryAddress(targetChainId);
-      (registration as Record<string, unknown>).registrations = [{ agentRegistry: `eip155:${targetChainId}:${regAddr}` }];
-
-      const agentURI = toAgentDataURI(registration);
-
-      // The adapter mints a second agent for an NFT that is already bound; ask first.
-      const target = { chainId: targetChainId, contractAddress: selectedNFT.contractAddress, tokenId: selectedNFT.tokenId };
-      const existing = await findBoundAgent(target, { readBinding });
-      if (existing !== null) {
-        throw new Error(`This NFT already has agent #${existing}. Nothing was sent.`);
-      }
-
-      const hash = await writeContractAsync(registerCall(plan, selectedNFT, agentURI));
-      // Until this confirms, a retry would mint a second agent that no index can see yet.
-      rememberSent(target);
-
-      setRegisterTxHash(hash);
-
-      // Get a public client for the target chain (publicClient hook may still reference old chain after switch)
-      const client = getPublicClient(wagmiConfig, { chainId: targetChainId }) || publicClient;
-      if (!client) throw new Error('No public client');
-      const receipt = await client.waitForTransactionReceipt({ hash });
-      if (receipt.status === 'reverted') {
-        forgetSent(target);
-        throw new Error('Transaction reverted');
-      }
-
-      let registeredAgentId: bigint | null = null;
-      for (const log of receipt.logs) {
-        try {
-          const decoded = decodeEventLog({
-            abi: IDENTITY_REGISTRY_ABI,
-            data: log.data,
-            topics: log.topics,
-          });
-          if (decoded.eventName === 'Registered' && 'agentId' in decoded.args) {
-            registeredAgentId = decoded.args.agentId as bigint;
-            break;
-          }
-        } catch { continue; }
-      }
-
-      if (registeredAgentId === null) {
-        throw new Error('Could not find Registered event in transaction');
-      }
-
-      setRegistryAgentId(registeredAgentId);
-      rememberBoundAgent(target, Number(registeredAgentId));
+      if (out.agentId === null) throw new Error('Could not find Registered event in transaction');
+      setRegistryAgentId(BigInt(out.agentId));
       setStep('complete');
 
       // Notify server to persist registry data in Redis
-      fetch(`/api/agent-registry/${targetChainId}/${selectedNFT.tokenId}`, {
+      fetch(`/api/agent-registry/${out.chainId}/${nft.tokenId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-siwe-address': address },
-        body: JSON.stringify({ address, registryAgentId: Number(registeredAgentId), txHash: hash, contract: selectedNFT.contractAddress }),
+        body: JSON.stringify({ address, registryAgentId: out.agentId, txHash: out.txHash, contract: nft.contractAddress }),
       }).catch(() => {});
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Registration failed';
-      if (msg.includes('User rejected') || msg.includes('user rejected') || msg.includes('denied')) {
-        setStep('configure');
-        setIsModalOpen(false);
-        return;
-      }
-      setError(friendlyError(msg));
       setStep('configure');
-      setIsModalOpen(false);
+      if (!/user rejected|denied/i.test(msg)) setError(friendlyError(msg));
+    } finally {
+      setNote('');
     }
   }, [selectedNFT, address, isAuthenticated, walletChainId, agentImage, buildRegistrationJSON, writeContractAsync, switchChainAsync, wagmiConfig, publicClient, readBinding]);
 
@@ -699,7 +646,6 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
 
     setError(null);
     setStep('registering');
-    setIsModalOpen(true);
     setRegisterTxHash(null);
 
     try {
@@ -712,7 +658,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
       }
       // Add registrations array with agentId for bidirectional on-chain link (IA004)
       const regAddr = getRegistryAddress(agentChainId);
-      (registration as Record<string, unknown>).registrations = [{
+      registration.registrations = [{
         agentId: agentTokenId,
         agentRegistry: `eip155:${agentChainId}:${regAddr}`,
       }];
@@ -762,12 +708,10 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
       const msg = err instanceof Error ? err.message : 'Update failed';
       if (msg.includes('User rejected') || msg.includes('user rejected') || msg.includes('denied')) {
         setStep('configure');
-        setIsModalOpen(false);
         return;
       }
       setError(friendlyError(msg));
       setStep('configure');
-      setIsModalOpen(false);
     }
   }, [selectedNFT, address, isAuthenticated, walletChainId, agentImage, buildRegistrationJSON, writeContractAsync, switchChainAsync, wagmiConfig, publicClient]);
 
@@ -799,7 +743,6 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
 
     setError(null);
     setStep('registering');
-    setIsModalOpen(true);
     setRegisterTxHash(null);
 
     try {
@@ -860,12 +803,10 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
       const msg = err instanceof Error ? err.message : 'Sync failed';
       if (msg.includes('User rejected') || msg.includes('user rejected') || msg.includes('denied')) {
         setStep('configure');
-        setIsModalOpen(false);
         return;
       }
       setError(friendlyError(msg));
       setStep('configure');
-      setIsModalOpen(false);
     }
   }, [selectedNFT, address, isAuthenticated, preservedNftOrigin, walletChainId, switchChainAsync, writeContractAsync, wagmiConfig, publicClient]);
 
@@ -999,25 +940,18 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     clearSelection();
     setRegistryAgentId(null);
     setRegisterTxHash(null);
-    setIsModalOpen(false);
   }, [clearSelection]);
-
-  const closeModal = useCallback(() => {
-    setIsModalOpen(false);
-    if (step === 'complete') reset();
-  }, [step, reset]);
 
   return (
     <BridgeContext.Provider value={{
-      nfts, loading, loadMore, hasMore, selectedChain,
+      nfts, loading, loadMore, refresh, hasMore, selectedChain,
       selectedNFT, selectNFT, clearSelection, isExistingAgent, isAdapterBound, configLoading, plan, openedFor,
       agentName, setAgentName, agentDescription, setAgentDescription, agentImage,
       erc8004Services, setErc8004Services,
       selectedSkills, setSelectedSkills, selectedDomains, setSelectedDomains,
       x402Support, setX402Support,
       supportedTrust, setSupportedTrust,
-      step, registryAgentId, registerTxHash, error, register, updateAgent, reset,
-      isModalOpen, closeModal,
+      step, note, registryAgentId, registerTxHash, error, register, updateAgent, reset,
       ogDrift, canSyncToOG, syncToOG,
       agentWallet, linkStatus, linkError, linkTxHash,
       linkPreview, prepareLink, confirmLink, cancelLink,

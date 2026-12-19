@@ -138,4 +138,22 @@ describe('does this NFT already have a bound agent', () => {
     forgetSent(nft());
     expect(await findBoundAgent(nft(), { fetch: answer({ items: [] }), readBinding: binding() })).toBe(91);
   });
+
+  it('shares one memory with the Awaken page for a BOOA', async () => {
+    const { findBoundAgent, rememberSent, rememberBoundAgent, ALREADY_SENT } = await load();
+    const here = await import('@/lib/awakened-here');
+    const fetch = answer({ items: [] });
+    const booaCheck = vi.fn(async () => null);
+    const booa = (tokenId: string) => nft({ contractAddress: BOOA, tokenId });
+
+    here.rememberAwakening('11', 600);
+    expect(await findBoundAgent(booa('11'), { fetch, readBinding: binding(), booaCheck })).toBe(600);
+    here.rememberAwakening('12');
+    await expect(findBoundAgent(booa('12'), { fetch, readBinding: binding(), booaCheck })).rejects.toThrow(ALREADY_SENT);
+    expect(booaCheck).not.toHaveBeenCalled();
+
+    rememberSent(booa('13'));
+    rememberBoundAgent(booa('14'), 601);
+    expect(here.awakenedHere()).toMatchObject({ '13': 0, '14': 601 });
+  });
 });

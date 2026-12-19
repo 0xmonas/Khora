@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { Fragment, useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAccount, useChainId, useSwitchChain, useWriteContract, usePublicClient } from 'wagmi';
@@ -8,14 +8,14 @@ import { mainnet } from 'wagmi/chains';
 import { ArrowLeft, Loader2, Check, ArrowUpRight, RefreshCw } from 'lucide-react';
 import { Header } from '@/components/layouts/Header';
 import { Footer } from '@/components/layouts/Footer';
-import { awakenedHere, awakenedOnChain, forgetAwakening, rememberAwakening } from '@/lib/awakened-here';
+import { awakenedHere } from '@/lib/awakened-here';
+import { bindAgent, AlreadyBound, type BindStep } from '@/lib/bind-agent';
+import { cardFromForm, loadBooaForm } from '@/lib/agent-card';
+import { getRegistryAddress } from '@/lib/contracts/identity-registry';
 import { AgentRecords } from '@/components/features/AgentRecords';
 import { ConnectPrompt } from '@/components/features/generator/components/ConnectPrompt';
-import {
-  BOOA_ADAPTER_ABI, getAdapterAddress, TOKEN_STANDARD_ERC721,
-} from '@/lib/contracts/booa-adapter';
 import { getBooaEthAddress } from '@/lib/contracts/booa-eth';
-import { traitsToAgent, toERC8004, toAgentDataURI } from '@/utils/helpers/exportFormats';
+import { toAgentDataURI } from '@/utils/helpers/exportFormats';
 import { sfx } from '@/lib/sounds';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
@@ -28,24 +28,22 @@ interface BOOA {
   image: string;
 }
 
+// The card is built by the same code Bridge uses; a BOOA's form comes from its onchain traits.
 async function buildAgentURI(nft: BOOA, owner: string): Promise<string> {
-  // Image is a short URL, not the embedded ~9KB SVG (which pushed register gas
-  // from ~0.4M to ~7M). The endpoint renders the art live from the Ethereum
-  // renderer contract, so 8004scan and other tools still display it.
-  const res = await fetch(`/api/booa-token?network=mainnet&tokenId=${Number(nft.tokenId)}`);
-  if (!res.ok) throw new Error('Could not load BOOA traits. Try again.');
-  const data = await res.json();
-  const attributes = (data.attributes || []) as { trait_type: string; value: string }[];
-  if (attributes.length === 0) throw new Error('BOOA traits unavailable. Try again.');
-  const registration = toERC8004(traitsToAgent(attributes), {
-    contract: `eip155:${mainnet.id}:${nft.contractAddress}`,
-    tokenId: Number(nft.tokenId),
-    originalOwner: owner,
-  });
-  registration.name = String(data.name || nft.name || `BOOA #${Number(nft.tokenId)}`);
-  registration.image = `https://booa.app/api/booa-image/${Number(nft.tokenId)}`;
-  return toAgentDataURI(registration);
+  const form = await loadBooaForm(nft.tokenId, nft.name || `BOOA #${Number(nft.tokenId)}`);
+  return toAgentDataURI(cardFromForm(
+    form,
+    { contract: `eip155:${mainnet.id}:${nft.contractAddress}`, tokenId: Number(nft.tokenId), originalOwner: owner.toLowerCase() },
+    { agentRegistry: `eip155:${mainnet.id}:${getRegistryAddress(mainnet.id)}` },
+  ));
 }
+
+const STEP_NOTES: Record<BindStep, (label: string) => string> = {
+  switching: () => 'Switch your wallet to Ethereum',
+  checking: () => 'Checking it is not awakened already',
+  sending: (label) => `Awakening ${label}`,
+  confirming: () => 'Confirming onchain',
+};
 
 type AwakenState = 'idle' | 'switching' | 'awakening' | 'done' | 'error';
 
@@ -78,6 +76,8 @@ export default function AwakenPage() {
     setLoading(true);
     setListError(false);
     setSelected(null);
+    setError(null);
+    setState((s) => (s === 'error' ? 'idle' : s));
     try {
       const [ethRes, shapeRes, awkRes] = await Promise.all([
         fetch(`/api/fetch-nfts?address=${address}&chain=ethereum&contract=${booaEth}`),
@@ -123,72 +123,54 @@ export default function AwakenPage() {
 
   // Reload on connect/address change AND on network switch — holders often flip
   // to Ethereum right here and expect their BOOA to appear without a manual refresh.
-  useEffect(() => { void load(); }, [load, chainId]);
+  // Not while a BOOA is being awakened: the chain switch it asks for would otherwise
+  // reload the list and close the strip that shows what is happening.
+  const busyRef = useRef(false);
+  useEffect(() => { if (!busyRef.current) void load(); }, [load, chainId]);
 
+  // The flow itself (refusals, the check before sending, what is remembered) is shared with Bridge.
   const awaken = useCallback(async () => {
     if (!address || !selected) return;
-    const adapterAddress = getAdapterAddress(mainnet.id);
-    if (!adapterAddress) { setState('error'); setError('Binding is not available.'); return; }
     if (!publicClient) { setState('error'); setError('RPC unavailable, retry in a moment.'); return; }
+    const nft = selected;
+    const label = nft.name || `BOOA #${nft.tokenId}`;
 
     try {
       setError(null);
-      if (chainId !== mainnet.id) {
-        setState('switching');
-        setNote('Switch your wallet to Ethereum');
-        await switchChainAsync({ chainId: mainnet.id });
-      }
-
       setState('awakening');
-      setNote('Checking it is not awakened already');
-      const agentURI = await buildAgentURI(selected, address);
-      const existing = await awakenedOnChain(selected.tokenId);
-      if (existing !== null) {
-        rememberAwakening(selected.tokenId, existing);
-        setState('error');
-        setError(`${selected.name || `BOOA #${selected.tokenId}`} is already awakened as agent #${existing}. Nothing was sent.`);
-        void load();
-        return;
-      }
-      setNote(`Awakening ${selected.name || `BOOA #${selected.tokenId}`}`);
-      const hash = await writeContractAsync({
-        chainId: mainnet.id,
-        address: adapterAddress,
-        abi: BOOA_ADAPTER_ABI,
-        functionName: 'register',
-        args: [TOKEN_STANDARD_ERC721, selected.contractAddress as `0x${string}`, BigInt(selected.tokenId), agentURI],
-      });
-      rememberAwakening(selected.tokenId);
-      setNote('Confirming onchain');
-      const replaced = { away: false };
-      const receipt = await publicClient.waitForTransactionReceipt({
-        hash,
-        onReplaced: (r) => { replaced.away = r.reason !== 'repriced'; },
-      });
-      if (receipt.status !== 'success' || replaced.away) {
-        forgetAwakening(selected.tokenId);
-        throw new Error('The transaction did not go through. Nothing was awakened.');
-      }
-
-      let agentId = '';
-      for (const log of receipt.logs) {
-        if (log.address.toLowerCase() === adapterAddress.toLowerCase() && log.topics[1]) {
-          agentId = BigInt(log.topics[1]).toString();
-          break;
-        }
-      }
-      rememberAwakening(selected.tokenId, Number(agentId) || 0);
-      setResult({ agentId, txHash: hash });
+      const out = await bindAgent(
+        { chain: 'ethereum', tokenType: 'ERC721', contractAddress: nft.contractAddress, tokenId: nft.tokenId },
+        () => buildAgentURI(nft, address),
+        {
+          walletChainId: chainId,
+          switchChain: (id) => switchChainAsync({ chainId: id }),
+          write: (call) => writeContractAsync(call),
+          waitForReceipt: async (_chainId, hash) => {
+            let replaced = false;
+            const receipt = await publicClient.waitForTransactionReceipt({ hash, onReplaced: (r) => { replaced = r.reason !== 'repriced'; } });
+            return { status: receipt.status, logs: receipt.logs, replaced };
+          },
+          // A BOOA is checked against our own index, never through the adapter read.
+          readBinding: async () => { throw new Error('not used for a BOOA'); },
+          onStep: (step) => { setState(step === 'switching' ? 'switching' : 'awakening'); setNote(STEP_NOTES[step](label)); },
+        },
+      );
+      setResult({ agentId: out.agentId ? String(out.agentId) : '', txHash: out.txHash });
       setState('done');
       setNote('');
       sfx.playSuccess();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Awaken failed.';
       setState('error');
+      if (e instanceof AlreadyBound) {
+        // The message stays under the BOOA; Reset reloads the list without it.
+        setError(`${label} is already awakened as agent #${e.agentId}. Nothing was sent.`);
+        return;
+      }
+      const msg = e instanceof Error ? e.message : 'Awaken failed.';
       setError(/user rejected|denied/i.test(msg) ? 'Transaction rejected in wallet.' : msg);
       sfx.playError();
     }
-  }, [address, selected, chainId, publicClient, switchChainAsync, writeContractAsync, load]);
+  }, [address, selected, chainId, publicClient, switchChainAsync, writeContractAsync]);
 
   const reset = () => { setState('idle'); setError(null); setResult(null); setSelected(null); setNote(''); void load(true); };
 
@@ -204,6 +186,7 @@ export default function AwakenPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
   const busy = state === 'awakening' || state === 'switching';
+  busyRef.current = busy;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -333,11 +316,12 @@ export default function AwakenPage() {
                             )}
                           </div>
                         ) : (
-                          <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-2">
+                          <div className="grid grid-flow-row-dense grid-cols-5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-2">
                             {boois.map((nft) => {
                               const isSel = selected?.tokenId === nft.tokenId;
                               return (
-                                <button key={nft.tokenId} onClick={() => { sfx.playClick(); if (!busy) setSelected(nft); }} disabled={busy}
+                                <Fragment key={nft.tokenId}>
+                                <button onClick={() => { sfx.playClick(); if (busy || isSel) return; setSelected(nft); setError(null); setState('idle'); }} disabled={busy}
                                   className={`relative aspect-square rounded-md overflow-hidden transition-all disabled:cursor-not-allowed ${
                                     isSel ? 'ring-2 ring-neutral-900 dark:ring-neutral-100' : 'ring-1 ring-neutral-200 dark:ring-neutral-800 hover:ring-neutral-400 dark:hover:ring-neutral-600'
                                   }`} title={nft.name || `BOOA #${nft.tokenId}`}>
@@ -348,6 +332,32 @@ export default function AwakenPage() {
                                     <div className="w-full h-full flex items-center justify-center bg-neutral-50 dark:bg-neutral-900 text-[9px] text-muted-foreground/50" style={font}>#{nft.tokenId}</div>
                                   )}
                                 </button>
+                                {/* Opens right under the row of the BOOA that was picked: the dense grid lets the tiles after it finish that row. */}
+                                {isSel && (
+                                  <div className="col-span-full rounded-md border border-neutral-200 dark:border-neutral-800 p-3 space-y-3">
+                                    <p className="text-xs text-foreground" style={font}>{nft.name || `BOOA #${nft.tokenId}`}</p>
+                                    <AgentRecords tokenId={Number(nft.tokenId)} viewer={address ?? null} only="wallet-owned"
+                                      lead="This BOOA already has agent records. Awaken opens a new agent bound to the NFT. The older ones stay with the wallet that owns them." />
+                                    <div className="flex flex-wrap items-center gap-3">
+                                      <button onClick={() => (state === 'error' ? reset() : awaken())} disabled={busy}
+                                        className="shrink-0 text-[11px] px-4 py-2 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black hover:opacity-90 disabled:opacity-30 transition-opacity uppercase tracking-wider" style={font}>
+                                        {busy ? 'Working' : state === 'error' ? 'Reset' : 'Awaken'}
+                                      </button>
+                                      <div className="min-w-0 flex-1">
+                                        {!onEthereum ? (
+                                          <span className="text-[11px] text-amber-500" style={font}>Awaken runs on Ethereum</span>
+                                        ) : error ? (
+                                          <span className="text-[11px] text-red-400 block break-words" style={font}>{error}</span>
+                                        ) : busy ? (
+                                          <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground" style={font}><Loader2 className="w-3 h-3 animate-spin" /> {note}</span>
+                                        ) : (
+                                          <span className="text-[11px] text-muted-foreground/70" style={font}>Ready to awaken</span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+                                </Fragment>
                               );
                             })}
                           </div>
@@ -363,31 +373,15 @@ export default function AwakenPage() {
                         )}
                       </div>
 
-                      {selected && (
-                        <div className="px-4 pb-3 empty:hidden">
-                          <AgentRecords tokenId={Number(selected.tokenId)} viewer={address ?? null} only="wallet-owned"
-                            lead="This BOOA already has agent records. Awaken opens a new agent bound to the NFT. The older ones stay with the wallet that owns them." />
-                        </div>
-                      )}
-
-                      {/* Action bar */}
-                      <div className="px-4 py-3 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between gap-3">
-                        <div className="min-w-0 flex-1">
+                      {!selected && boois.length > 0 && (
+                        <div className="px-4 py-3 border-t border-neutral-100 dark:border-neutral-800">
                           {!onEthereum ? (
                             <span className="text-[11px] text-amber-500" style={font}>Awaken runs on Ethereum</span>
-                          ) : error ? (
-                            <span className="text-[11px] text-red-400 block break-words" style={font}>{error}</span>
-                          ) : busy ? (
-                            <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground" style={font}><Loader2 className="w-3 h-3 animate-spin" /> {note}</span>
                           ) : (
-                            <span className="text-[11px] text-muted-foreground/70" style={font}>{selected ? 'Ready to awaken' : 'Pick a BOOA above'}</span>
+                            <span className="text-[11px] text-muted-foreground/70" style={font}>Pick a BOOA above</span>
                           )}
                         </div>
-                        <button onClick={() => (state === 'error' ? reset() : awaken())} disabled={busy || (state !== 'error' && !selected)}
-                          className="shrink-0 text-[11px] px-4 py-2 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black hover:opacity-90 disabled:opacity-30 transition-opacity uppercase tracking-wider" style={font}>
-                          {busy ? 'Working' : state === 'error' ? 'Reset' : 'Awaken'}
-                        </button>
-                      </div>
+                      )}
                     </>
                   )}
                 </div>

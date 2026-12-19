@@ -34,18 +34,17 @@ function isValidEndpoint(type: string, endpoint: string): boolean {
 
 export function ConfigPanel() {
   const {
-    selectedNFT, clearSelection, isExistingAgent, isAdapterBound, configLoading, plan, openedFor,
+    selectedNFT, isExistingAgent, isAdapterBound, configLoading,
     ogDrift, canSyncToOG, syncToOG,
     agentWallet, linkStatus, linkError, linkTxHash, prepareLink, pendingLinkBlob,
     agentName, setAgentName,
     agentDescription, setAgentDescription,
-    agentImage,
     erc8004Services, setErc8004Services,
     selectedSkills, setSelectedSkills,
     selectedDomains, setSelectedDomains,
     x402Support, setX402Support,
     supportedTrust, setSupportedTrust,
-    register, updateAgent, error, step,
+    step,
   } = useBridge();
 
   const [showErc8004, setShowErc8004] = useState(isExistingAgent);
@@ -132,40 +131,8 @@ export function ConfigPanel() {
   };
 
   return (
-    <div className="w-full lg:w-[300px] flex-shrink-0">
+    <div className="w-full max-w-xl">
       <div className={`space-y-6 ${isBusy || configLoading ? 'opacity-50 pointer-events-none' : ''}`}>
-        {/* Back button */}
-        <button
-          onClick={clearSelection}
-          disabled={isBusy}
-          className="font-mono text-xs text-neutral-500 hover:text-black dark:hover:text-white transition-colors disabled:opacity-50"
-        >
-          &larr; Back
-        </button>
-
-        {/* Selected NFT mini preview */}
-        <div className="rounded-md border border-neutral-200 dark:border-neutral-800 p-3 flex items-center gap-3">
-          {agentImage && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={agentImage}
-              alt={agentName}
-              className="w-12 h-12 object-cover border border-neutral-300 dark:border-neutral-600"
-              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-            />
-          )}
-          <div className="flex-1 min-w-0">
-            <p className="font-mono text-[10px] text-neutral-500 truncate">{selectedNFT.collection}</p>
-            <p className="font-mono text-sm dark:text-white truncate">#{selectedNFT.tokenId}</p>
-          </div>
-        </div>
-
-        {isExistingAgent && openedFor && (
-          <p className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400 leading-relaxed">
-            {openedFor} already has agent #{selectedNFT.tokenId} on {CHAIN_CONFIG[selectedNFT.chain as SupportedChain]?.name || selectedNFT.chain}. You are editing it.
-          </p>
-        )}
-
         {(() => {
           if (!isExistingAgent || !isAdapterBound) return null;
           const agentChainId = CHAIN_CONFIG[selectedNFT.chain as SupportedChain]?.chainId;
@@ -281,15 +248,6 @@ export function ConfigPanel() {
             />
           </div>
         </div>
-
-        {/* Where a new agent is registered, or why Bridge cannot register this NFT */}
-        {plan && (plan.ok ? (
-          <p className="font-mono text-[10px] text-neutral-400">
-            Registers on {CHAIN_CONFIG[selectedNFT.chain as SupportedChain]?.name || selectedNFT.chain}. The agent is bound to this NFT and moves with it.
-          </p>
-        ) : (
-          <p className="font-mono text-[10px] text-amber-500 leading-relaxed">{plan.message}</p>
-        ))}
 
         {/* ERC-8004 Config (collapsible) */}
         <div>
@@ -468,34 +426,6 @@ export function ConfigPanel() {
         </div>
       </div>
 
-      {/* Error */}
-      {error && (
-        <div className="text-sm text-red-500 mt-4">{error}</div>
-      )}
-
-      {/* Config loading */}
-      {configLoading && (
-        <p className="font-mono text-xs text-neutral-500 animate-pulse mt-4">Loading agent data...</p>
-      )}
-
-      {/* Action Button */}
-      <div className="mt-6">
-        <button
-          type="button"
-          onClick={isExistingAgent ? updateAgent : register}
-          disabled={!agentName.trim() || isBusy || configLoading || (!!plan && !plan.ok)}
-          className="w-full h-12 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-700 dark:bg-neutral-200 text-white dark:text-neutral-900 font-mono text-sm hover:bg-neutral-600 dark:hover:bg-neutral-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        >
-          {isBusy
-            ? (isExistingAgent ? 'UPDATING...' : 'REGISTERING...')
-            : (isExistingAgent ? 'UPDATE AGENT' : 'REGISTER AS AGENT')
-          }
-        </button>
-
-        <p className="font-mono text-[10px] text-neutral-400 text-center mt-1">
-          gas only, no fee
-        </p>
-      </div>
     </div>
   );
 }
