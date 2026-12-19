@@ -285,7 +285,7 @@ See [wallet-setup.md](https://booa.app/skills/references/wallet-setup.md) for de
 
 ### Option A: OWS — Open Wallet Standard (Recommended)
 
-Agent never sees the private key. Signing via scoped API token with policy controls.
+The agent signs with a token instead of the private key. The policy limits chains, not amounts, and no setup can guarantee that an agent will not reach or misuse a key, so keep only gas money in this wallet. See wallet-setup.md for what OWS does not protect.
 
 ```bash
 # Install OWS

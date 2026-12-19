@@ -1,14 +1,25 @@
 # Wallet Setup
 
-Set up a wallet for your agent. OWS is the recommended approach — your agent never sees the private key.
+Set up a wallet for your agent. OWS is the recommended approach: the agent signs with a token instead of being handed the private key. It is a hot wallet, so keep only gas money in it. Read "What OWS does not protect" below before funding it.
 
 ---
 
 ## Option A: Open Wallet Standard (Recommended)
 
-[OWS](https://openwallet.sh) is an open standard for local wallet storage with policy-gated signing. The agent signs via a scoped API key — the private key stays encrypted in a local vault and is never exposed.
+[OWS](https://openwallet.sh) is an open standard for local wallet storage with policy-gated signing. The agent signs with an API token tied to a policy; the private key stays in a local vault instead of in the agent's configuration.
 
-> **Why OWS?** The agent authenticates with an API token, not a private key. A policy engine restricts which chains the agent can use, and the operator can revoke access instantly. Keys are encrypted at rest with AES-256-GCM and wiped from memory after each signing operation.
+> **Why OWS?** The agent authenticates with an API token, not a private key. A policy restricts which chains that token can sign for, and the operator can revoke the token at any time.
+
+### What OWS does not protect
+
+OWS is built around two kinds of caller: the owner, who has full access, and an agent, who is given only a token and is held to that token's policy. Its documentation says a caller with both the token and access to the vault folder is outside what the token protects. An agent that can run commands on your computer is that caller. The points below follow from that design; they are not defects. Checked by us on OWS 1.4.5 and 1.2.0 (2026-12-19). OWS changes; check its own documentation at [github.com/open-wallet-standard/core](https://github.com/open-wallet-standard/core) and prefer it where it differs.
+
+- **No spending limit.** A policy can restrict chains, set an expiry and list contracts for typed-data signatures. It cannot cap amounts.
+- **No vault password from the CLI.** `ows wallet create` stores the wallet with an empty password. Any program running under the same user account can sign without the token and can print the recovery phrase.
+- **Policies are plain files.** They can be changed or replaced without a password, and the change applies to tokens that already exist.
+- **A token with no policy can sign anything.** Always attach one.
+
+No wallet setup can guarantee that an AI agent will not see or misuse a key. Agents make mistakes and can be misled by what they read. Plan for that outcome rather than against it: treat this wallet as a pocket, not a safe. Gas money only, nothing else of value, on a machine and user account you trust.
 
 ### Step 1: Install OWS
 
@@ -32,11 +43,11 @@ pip install open-wallet-standard
 ows wallet create --name "my-agent"
 ```
 
-OWS will prompt for a vault password. **You MUST provide a non-empty password.**
+`ows wallet create` does not ask for a vault password: the wallet is stored with an empty one (checked on OWS 1.4.5 and 1.2.0).
 
-- Use a strong password (12+ chars, mix of types) and save it in a password manager alongside the mnemonic.
-- An empty password means the vault file is effectively unencrypted — anyone who copies `/data/.ows/wallets/<id>.json` can export the mnemonic without your consent.
-- If the agent offers to skip the password "for convenience", refuse. The vault is your only protection if the storage volume is copied or leaks.
+- Anyone or anything that can read `/data/.ows/wallets/<id>.json` as your user can export the mnemonic. Protect the machine and the storage volume, and keep the wallet small.
+- A vault password can only be set by creating the wallet through the OWS SDK (`createWallet(name, passphrase)`). See OWS's SDK documentation if you want one.
+- To see the recovery phrase once at creation, run the command yourself with `--show-mnemonic` and write the words down on paper.
 
 **Output:**
 ```
@@ -55,13 +66,13 @@ Created wallet 3198bc9c-...
 ows wallet export --wallet "my-agent"
 ```
 
-OWS will prompt for the vault password you set in Step 2, then print the 12-word mnemonic. Write it down immediately on paper or save to a password manager.
+OWS prints the 12-word mnemonic (it asks for a vault password only if the wallet has one). Run this yourself, in your own terminal. Write the words down immediately on paper or save them to a password manager.
 
 **What to expect in chat vs CLI:**
 
 - Running `ows wallet export` from a terminal (SSH, `docker exec`) prints the mnemonic **directly to your terminal** — normal and safe, provided the terminal is yours.
-- If you ask the agent for your mnemonic via Telegram/chat, the agent *may* show it with a prepended safety warning (because you, the operator, own the wallet). Copy the mnemonic offline immediately and **delete the chat message after copying** — Telegram retains chat history, and a future compromise of your Telegram account would expose anything that remains in it.
-- The agent will never reveal the mnemonic to any non-operator recipient. The runtime filter redacts sensitive patterns when the recipient chat_id is not on the operator allowlist.
+- Do not ask the agent for the mnemonic in chat, and do not have it run this command for you. Chat history is stored, and anything shown there stays there.
+- The agent is instructed not to reveal the mnemonic, and in the BOOA Hermes Template a runtime filter redacts sensitive patterns when the recipient chat_id is not on the operator allowlist. Neither is a guarantee: an agent can make a mistake or be manipulated. Keep the mnemonic somewhere the agent cannot reach.
 
 ⚠️ **Never store the mnemonic in plain text on disk, in screenshots, in version control, or in a chat channel you do not control.** Paper or an encrypted password manager is the only acceptable storage.
 
@@ -101,7 +112,7 @@ ows key create --name "agent" --wallet my-agent --policy agent-policy
 ows_key_a1b2c3d4...  (shown once — save this)
 ```
 
-> **This is the token your agent uses to sign.** The agent passes this token where a passphrase would go. OWS evaluates all attached policies before signing — if a policy denies the request, the signature is refused.
+> **This is the token your agent uses to sign.** The agent passes this token where a passphrase would go. OWS evaluates all attached policies before signing — if a policy denies the request, the signature is refused. Always pass `--policy`: a key created without one can sign anything.
 
 ### Step 6: Fund the Wallet
 
@@ -171,7 +182,7 @@ The operator can revoke the agent's signing access at any time:
 ows key revoke --id <key-id> --confirm
 ```
 
-The token becomes useless immediately. No key rotation needed — the wallet and its funds remain safe.
+The token stops working immediately. If only the token leaked, no key rotation is needed. If the machine or the vault folder may also have been read, move the funds out and stop using the address.
 
 > **Full OWS documentation:** [https://openwallet.sh](https://openwallet.sh)
 
@@ -271,7 +282,7 @@ Once the wallet is linked, the agent can act onchain through the **booa-onchain*
 **Enable (dashboard → Onchain & Trading card, or the instance's environment variables — the dashboard wins; API keys are environment-only):**
 - `BOOA_ONCHAIN_MCP=1` — read tools: `get_balances`, `token_balance`, `read_contract`, `gas_price`, `get_wallet`.
 - `BOOA_ONCHAIN_WRITES=1` — write tools: `send`, `write_contract`, `swap`, `sign_message`, `sign_typed_data`, `x402_pay`, `opensea_buy`, `opensea_list`, `accept_offer`. Off by default; reads stay available without it.
-- `OWS_PASSPHRASE` — set to a **scoped OWS API key** (`ows key create --wallet <name> --policy <id>`), never the raw vault password. The policy is your real spending limit.
+- `OWS_PASSPHRASE` — set to a **scoped OWS API key** (`ows key create --wallet <name> --policy <id>`), never the raw vault password. The policy limits chains, not amounts: the amount limits are `BOOA_MAX_TX_ETH` and `BOOA_DAILY_CAP_ETH` below, enforced by the template, and the balance you keep in the wallet.
 - `BOOA_SEND_ALLOWLIST` — comma-separated addresses (wallets or contracts) that writes may target. When set, `send`, `write_contract`, and `swap` refuse any other destination, whatever the agent is told.
 - `BOOA_MAX_TX_ETH` — per-transaction limit (the "işlem limiti"): max native ETH a single tx may move.
 - `BOOA_DAILY_CAP_ETH` — general limit: max native ETH across a rolling day, tracked in a ledger so recurring jobs cannot drain past it.
@@ -328,7 +339,7 @@ Before your agent starts operating, verify:
 
 | Method | Key Visibility | Revocation | Policy Engine | Best For |
 |--------|---------------|------------|---------------|----------|
-| **OWS** | Agent never sees key | Instant (`ows key revoke`) | Built-in | Recommended for all agents |
+| **OWS** | Agent signs with a token; key stays in a local vault | Instant (`ows key revoke`) | Chains and expiry only, no spending limit | Agents on a machine you trust, gas money only |
 | Env Variable | Agent has raw key | Rotate key manually | None | Simple CLI setups |
 | Keystore | Password-protected | Delete keystore | None | Foundry/cast users |
 | Coinbase CDP | Managed by Coinbase | API revocation | Configurable | Production agents |

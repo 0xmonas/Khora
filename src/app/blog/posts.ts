@@ -64,7 +64,7 @@ You can put actions on a schedule. A morning portfolio summary. A recurring paym
 
 The part we care about most
 
-Your agent never sees a private key. Keys live in an encrypted OWS vault and every signature goes through it.
+Your agent signs with a token, not a private key. The key stays in a local OWS vault, so keep that wallet small: only what the agent needs for the job.
 
 Trading is off by default. You switch it on from the dashboard, and you set the limits. Change them any time, they apply instantly.
 

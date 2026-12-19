@@ -417,11 +417,11 @@ Why a separate wallet?
 Your BOOA was minted from your personal wallet. You don't want your agent signing transactions with the same keys that hold your ETH and NFTs.
 
 OWS (Recommended)
-Your agent signs via a scoped API token. It never sees the private key.
+Your agent signs with a token instead of the private key. OWS has no spending limit and does not protect the wallet from other programs on the same computer. No setup can guarantee that an AI agent will not see or misuse a key, so keep only gas money in it.
 
 Install: curl -fsSL https://docs.openwallet.sh/install.sh | bash
 Create: ows wallet create --name "my-agent"
-Policy: Restrict to Ethereum + Base chains
+Policy: allow only Ethereum + Base (chains only, not amounts)
 API Key: ows key create --name "agent" --wallet my-agent --policy agent-policy
 
 Full guide: booa.app/skills/references/wallet-setup.md
