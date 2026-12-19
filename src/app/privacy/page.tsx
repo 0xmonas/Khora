@@ -258,7 +258,7 @@ export default function PrivacyPolicyPage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="border border-neutral-700 dark:border-neutral-200 p-5 space-y-3">
+    <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 p-5 space-y-3">
       <h2 className="text-xs text-foreground uppercase tracking-wider" style={{ fontFamily: 'var(--font-departure-mono)' }}>
         {title}
       </h2>

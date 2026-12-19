@@ -335,7 +335,7 @@ export default function TermsOfUsePage() {
             </Section>
 
             {/* Final Warning */}
-            <div className="border-2 border-red-500/30 p-6 space-y-4">
+            <div className="rounded-lg border border-red-500/30 p-6 space-y-4">
               <h2 className="text-sm text-red-500 uppercase tracking-wider" style={font}>
                 Final Warning
               </h2>
@@ -363,7 +363,7 @@ export default function TermsOfUsePage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="border border-neutral-700 dark:border-neutral-200 p-5 space-y-3">
+    <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 p-5 space-y-3">
       <h2 className="text-xs text-foreground uppercase tracking-wider" style={{ fontFamily: 'var(--font-departure-mono)' }}>
         {title}
       </h2>
