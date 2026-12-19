@@ -5,7 +5,7 @@
 // every surface (Agent Chat, BOOASK, /api/awakened) resolves binding facts
 // from, so the numbers never disagree.
 
-import { createPublicClient, fallback, http, parseAbiItem } from 'viem';
+import { createPublicClient, decodeEventLog, encodeEventTopics, fallback, http, pad, parseAbiItem } from 'viem';
 import { getAdapterAddress } from '@/lib/contracts/booa-adapter';
 import { getV2Address } from '@/lib/contracts/booa-v2';
 import { CHAIN_CONFIG } from '@/types/agent';
@@ -96,6 +96,15 @@ const PREV_INDEX_KEY = (chainId: number) => `awakened:index:v2:${chainId}`;
 const CATCHUP_LOCK = (chainId: number) => `awakened:catchup:lock:${chainId}`;
 const CATCHUP_LOCK_S = 30;
 
+// Old blocks: Alchemy's free tier caps eth_getLogs at 10 blocks and public nodes refuse
+// archive ranges, so a history older than a page is read from Etherscan instead.
+const EXPLORER = 'https://api.etherscan.io/v2/api';
+const EXPLORER_PAGE = 1000;
+const EXPLORER_PAGES = 10;
+const EXPLORER_TIMEOUT_MS = 8000;
+// The explorer may trail the head; the nodes read these last blocks again.
+const SEED_LAG = BigInt(64);
+
 export async function scanAwakenings(chainId: number, fresh = false): Promise<Awakening[]> {
   return (await scan(chainId, fresh)).agents;
 }
@@ -122,6 +131,69 @@ async function whileBehind(chainId: number, all: Awakening[], cursor: number): P
   return prev && prev.cursor > cursor ? prev.agents : newestPerToken(all);
 }
 
+interface ExplorerLog { topics: (string | null)[]; data: string; blockNumber: string; timeStamp: string; transactionHash: string }
+
+/**
+ * Every binding of the BOOA contract since its deploy block, from the explorer, as an
+ * index that ends just short of `latest`. Who set each agent's wallet is carried over
+ * from the indexes already stored. Throws on anything but a clean, whole answer.
+ */
+async function seedFromExplorer(
+  chainId: number,
+  adapter: string,
+  booa: string,
+  latest: bigint,
+  index: AwakenedIndex | null,
+): Promise<AwakenedIndex> {
+  const key = process.env.ETHERSCAN_API_KEY;
+  if (!key) throw new Error('no explorer key');
+  const event = parseAbiItem(AGENT_BOUND_EVENT);
+  const [topic0] = encodeEventTopics({ abi: [event], eventName: 'AgentBound' });
+  const found: Awakening[] = [];
+  let whole = false;
+  for (let page = 1; page <= EXPLORER_PAGES && !whole; page++) {
+    const q = new URLSearchParams({
+      chainid: String(chainId), apikey: key, module: 'logs', action: 'getLogs', address: adapter,
+      fromBlock: String(DEPLOY_BLOCK[chainId]), toBlock: 'latest',
+      topic0, topic3: pad(booa as `0x${string}`), topic0_3_opr: 'and', page: String(page), offset: String(EXPLORER_PAGE),
+    });
+    const res = await fetch(`${EXPLORER}?${q}`, { signal: AbortSignal.timeout(EXPLORER_TIMEOUT_MS), cache: 'no-store' });
+    if (!res.ok) throw new Error(`explorer ${res.status}`);
+    const j = (await res.json()) as { message?: string; result?: unknown };
+    if (!Array.isArray(j.result)) {
+      if (/no (records|logs) found/i.test(j.message ?? '')) break;
+      throw new Error(`explorer: ${j.message ?? 'bad answer'}`);
+    }
+    for (const l of j.result as ExplorerLog[]) {
+      const args = decodeEventLog({
+        abi: [event], topics: l.topics.filter((t): t is `0x${string}` => !!t) as [`0x${string}`], data: l.data as `0x${string}`,
+      }).args as { agentId: bigint; tokenId: bigint; registeredBy: string };
+      found.push({
+        agentId: Number(args.agentId),
+        tokenId: Number(args.tokenId),
+        awakenedBy: args.registeredBy,
+        block: Number(l.blockNumber),
+        awakenedAt: l.timeStamp ? Number(l.timeStamp) * 1000 : null,
+        txHash: l.transactionHash,
+        walletSetBy: null,
+        walletBlock: 0,
+      });
+    }
+    whole = j.result.length < EXPLORER_PAGE;
+  }
+  if (found.length > 0 && !whole) throw new Error('explorer: more pages than expected');
+
+  const prev = await getRedis().get<AwakenedIndex>(PREV_INDEX_KEY(chainId));
+  const known = new Map([...(prev?.agents ?? []), ...(index?.agents ?? [])].map((a) => [a.agentId, a]));
+  const agents = found
+    .map((a) => {
+      const k = known.get(a.agentId);
+      return k ? { ...a, walletSetBy: k.walletSetBy, walletBlock: k.walletBlock } : a;
+    })
+    .sort((a, b) => b.block - a.block);
+  return { agents, cursor: Number(latest - SEED_LAG), updatedAt: Date.now() };
+}
+
 interface Scan {
   agents: Awakening[];   // newest binding per token
   all: Awakening[];      // every binding, newest first
@@ -142,12 +214,26 @@ async function scan(chainId: number, fresh: boolean): Promise<Scan> {
 
   // A failed read must throw: treating it as "no index yet" would rescan from the
   // deploy block on every request for as long as Redis is down.
-  const index = await getRedis().get<AwakenedIndex>(INDEX_KEY(chainId));
+  let index = await getRedis().get<AwakenedIndex>(INDEX_KEY(chainId));
 
   const latest = await client.getBlockNumber(fresh ? { cacheTime: 0 } : undefined);
   const caughtUp = index !== null && BigInt(index.cursor) >= latest - HEAD_SLACK;
   if (index && !fresh && caughtUp && Date.now() - index.updatedAt < FRESH_WINDOW_MS) {
     return { agents: newestPerToken(index.agents), all: index.agents, caughtUp: true, head: null, startedAt };
+  }
+
+  // More than a page behind (a new index, or a long idle): one reader at a time, the
+  // rest answer from what is already stored.
+  let locked = false;
+  const lock = async () => (locked = (await getRedis().set(CATCHUP_LOCK(chainId), 1, { nx: true, ex: CATCHUP_LOCK_S })) === 'OK');
+  const behind = async (): Promise<Scan> => {
+    const all = index?.agents ?? [];
+    return { agents: await whileBehind(chainId, all, index?.cursor ?? 0), all, caughtUp: false, head: null, startedAt };
+  };
+  if (DEPLOY_BLOCK[chainId] !== undefined && (!index || latest - BigInt(index.cursor) > LOG_PAGE)) {
+    if (!(await lock())) return behind();
+    // When the explorer cannot answer, the nodes are asked for the whole range below.
+    index = await seedFromExplorer(chainId, adapter, booa, latest, index).catch(() => index);
   }
 
   const floor = DEPLOY_BLOCK[chainId] ?? (latest > SEED_SPAN ? latest - SEED_SPAN : BigInt(0));
@@ -157,16 +243,11 @@ async function scan(chainId: number, fresh: boolean): Promise<Scan> {
     const all = index?.agents ?? [];
     const agents = newestPerToken(all);
     if (fresh && index) await publishCheck(chainId, agents, startedAt);
+    if (locked) await getRedis().del(CATCHUP_LOCK(chainId)).catch(() => null);
     return { agents, all, caughtUp: !!index, head: index ? latest : null, startedAt };
   }
 
-  // Far behind (a new index, or a long idle): one reader at a time, the rest answer
-  // from what is already stored.
-  const far = latest - fromBlock > LOG_PAGE;
-  if (far && (await getRedis().set(CATCHUP_LOCK(chainId), 1, { nx: true, ex: CATCHUP_LOCK_S })) !== 'OK') {
-    const all = index?.agents ?? [];
-    return { agents: await whileBehind(chainId, all, index?.cursor ?? 0), all, caughtUp: false, head: null, startedAt };
-  }
+  if (!locked && latest - fromBlock > LOG_PAGE && !(await lock())) return behind();
 
   const event = parseAbiItem(AGENT_BOUND_EVENT);
 
@@ -252,7 +333,7 @@ async function scan(chainId: number, fresh: boolean): Promise<Scan> {
   try {
     await getRedis().set(INDEX_KEY(chainId), next);
   } catch { /* best effort — next call re-scans the same delta */ }
-  if (far) await getRedis().del(CATCHUP_LOCK(chainId)).catch(() => null);
+  if (locked) await getRedis().del(CATCHUP_LOCK(chainId)).catch(() => null);
 
   const head = scannedTo >= latest ? latest : null;
   const done = scannedTo >= latest - HEAD_SLACK;

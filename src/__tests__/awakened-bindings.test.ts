@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { encodeAbiParameters, encodeEventTopics, parseAbiItem, toHex } from 'viem';
 
 const HOLDER = '0x00000000000000000000000000000000000000a1';
 const BUYER = '0x00000000000000000000000000000000000000b2';
@@ -10,8 +11,10 @@ let wallet: Log[] = [];
 let latest = BigInt(DEPLOY + 20_000);
 
 let logsFail = false;
+let recentOnly = false;
 const getLogs = vi.fn(async (q: { address: string; fromBlock: bigint; toBlock: bigint; events?: unknown[] }) => {
   if (logsFail) throw new Error('429');
+  if (recentOnly && q.fromBlock < latest - BigInt(1000)) throw new Error('Archive requests require a personal token');
   const inRange = (l: Log) => l.blockNumber >= q.fromBlock && l.blockNumber <= q.toBlock;
   return (q.events ? wallet : bound).filter(inRange);
 });
@@ -52,7 +55,13 @@ describe('awakened index: every binding of a BOOA', () => {
     bound = twice();
     wallet = [];
     logsFail = false;
+    recentOnly = false;
     getLogs.mockClear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it('keeps both bindings of one token, newest first', async () => {
@@ -133,5 +142,66 @@ describe('awakened index: every binding of a BOOA', () => {
     store.set('awakened:index:v3:1', { ...(store.get('awakened:index:v3:1') as object), updatedAt: 0 });
     expect((await listBindings(1, 2)).bindings.map((b) => b.agentId)).toEqual([500]);
     expect((await listBindings(1, 1)).bindings).toEqual([]);
+  });
+
+  const ADAPTER = '0xde152AfB7db5373F34876E1499fbD893A82dD336';
+  const BOOA = '0xbc48fD45aAaf6549293056606397D351a100b222';
+  const AGENT_BOUND = parseAbiItem('event AgentBound(uint256 indexed agentId, uint8 indexed standard, address indexed tokenContract, uint256 tokenId, address registeredBy)');
+  const explorerLog = (agentId: number, tokenId: number, by: string, block: number, time: number) => ({
+    address: ADAPTER,
+    topics: encodeEventTopics({ abi: [AGENT_BOUND], eventName: 'AgentBound', args: { agentId: BigInt(agentId), standard: 0, tokenContract: BOOA } }),
+    data: encodeAbiParameters([{ type: 'uint256' }, { type: 'address' }], [BigInt(tokenId), by as `0x${string}`]),
+    blockNumber: toHex(block),
+    timeStamp: toHex(time),
+    logIndex: '0x1',
+    transactionHash: `0xtx${agentId}`,
+  });
+  function explorer(result: unknown[] | Error) {
+    const fetchMock = vi.fn(async (_url: string) => {
+      if (result instanceof Error) throw result;
+      return { ok: true, json: async () => ({ status: '1', message: 'OK', result }) };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('ETHERSCAN_API_KEY', 'k');
+    return fetchMock;
+  }
+
+  it('builds the whole history from the explorer when the nodes refuse old blocks', async () => {
+    recentOnly = true;
+    bound = [];
+    latest = BigInt(DEPLOY + 1_100_000);
+    store.set('awakened:index:v2:1', {
+      agents: [{ agentId: 200, tokenId: 5, awakenedBy: BUYER, block: DEPLOY + 500_000, awakenedAt: null, txHash: '0x', walletSetBy: HOLDER, walletBlock: DEPLOY + 500_010 }],
+      cursor: DEPLOY + 1_099_000,
+      updatedAt: 0,
+    });
+    const fetchMock = explorer([explorerLog(100, 5, HOLDER, DEPLOY + 10, 1_784_000_000), explorerLog(200, 5, BUYER, DEPLOY + 500_000, 1_790_000_000)]);
+    const { listBindings } = await import('@/lib/server/awakened');
+    const { bindings, complete } = await listBindings(1, 5);
+    expect(bindings.map((b) => [b.agentId, b.block, b.awakenedAt])).toEqual([
+      [200, DEPLOY + 500_000, 1_790_000_000_000],
+      [100, DEPLOY + 10, 1_784_000_000_000],
+    ]);
+    expect(bindings[0]).toMatchObject({ awakenedBy: BUYER, walletSetBy: HOLDER, txHash: '0xtx200' });
+    expect(complete).toBe(true);
+    const url = new URL(fetchMock.mock.calls[0][0]);
+    expect(url.origin + url.pathname).toBe('https://api.etherscan.io/v2/api');
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({ chainid: '1', module: 'logs', action: 'getLogs', address: ADAPTER, fromBlock: String(DEPLOY) });
+  });
+
+  it('builds it again when a stored index has fallen far behind', async () => {
+    recentOnly = true;
+    bound = [];
+    latest = BigInt(DEPLOY + 1_100_000);
+    store.set('awakened:index:v3:1', { agents: [], cursor: DEPLOY - 1, updatedAt: 0 });
+    explorer([explorerLog(100, 5, HOLDER, DEPLOY + 10, 1_784_000_000)]);
+    const { listBindings } = await import('@/lib/server/awakened');
+    expect((await listBindings(1, 5)).bindings.map((b) => b.agentId)).toEqual([100]);
+  });
+
+  it('reads the chain itself when the explorer cannot be reached', async () => {
+    explorer(new Error('down'));
+    const { listBindings } = await import('@/lib/server/awakened');
+    expect((await listBindings(1, 5)).bindings.map((b) => b.agentId)).toEqual([200, 100]);
   });
 });
