@@ -1344,6 +1344,9 @@ export default function MyBooasPage() {
                 </div>
               ))}
             </dl>
+            <p className="rounded-md border border-neutral-200 dark:border-neutral-800 px-3 py-2.5 text-[11px] text-muted-foreground leading-relaxed" style={font}>
+              Paint and look stay with your wallet. After a sale or transfer this BOOA shows its original art again, and the new holder can restore your version.
+            </p>
             {vibeChanged && (
               <label className={`flex items-start gap-2.5 px-3 py-2.5 cursor-pointer ${WARN}`}>
                 <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="mt-0.5 accent-amber-500" />

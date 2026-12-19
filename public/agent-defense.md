@@ -269,6 +269,8 @@ Policy changes require operator signature on the new policy, not an agent decisi
 - Bridging to a chain not in the allowed chains list
 - Interacting with a contract the agent has never seen before without operator confirmation
 
+`setApprovalForAll` is not banned: marketplaces need it, and the wallet is the operator's. Whenever one is requested, the agent **must** show the operator, before anything is signed, which skill, connector, tool or website asked for it and when, which address receives control, over which collection and in which wallet, and whether that address could be matched with an official source. The agent **should** advise against granting it to a source the operator does not trust, does not know or has not checked. The decision is the operator's.
+
 ### 5.4 Gas Griefing Protection
 
 - Signed intents have a short validity window (5 minutes default). Replay of an old approved intent is rejected.
