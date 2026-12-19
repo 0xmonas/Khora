@@ -14,7 +14,7 @@ import '@rainbow-me/rainbowkit/styles.css';
 const fontFamily = 'var(--font-departure-mono), ui-monospace, monospace';
 
 const booaDark: Theme = {
-  ...darkTheme({ borderRadius: 'none', fontStack: 'system' }),
+  ...darkTheme({ borderRadius: 'small', fontStack: 'system' }),
   colors: {
     ...darkTheme().colors,
     accentColor: '#ffffff',
@@ -47,11 +47,11 @@ const booaDark: Theme = {
     body: fontFamily,
   },
   radii: {
-    actionButton: '0px',
-    connectButton: '0px',
-    menuButton: '0px',
-    modal: '0px',
-    modalMobile: '0px',
+    actionButton: '6px',
+    connectButton: '6px',
+    menuButton: '6px',
+    modal: '8px',
+    modalMobile: '8px',
   },
   shadows: {
     connectButton: 'none',
@@ -64,7 +64,7 @@ const booaDark: Theme = {
 };
 
 const booaLight: Theme = {
-  ...lightTheme({ borderRadius: 'none', fontStack: 'system' }),
+  ...lightTheme({ borderRadius: 'small', fontStack: 'system' }),
   colors: {
     ...lightTheme().colors,
     accentColor: '#333333',
@@ -97,11 +97,11 @@ const booaLight: Theme = {
     body: fontFamily,
   },
   radii: {
-    actionButton: '0px',
-    connectButton: '0px',
-    menuButton: '0px',
-    modal: '0px',
-    modalMobile: '0px',
+    actionButton: '6px',
+    connectButton: '6px',
+    menuButton: '6px',
+    modal: '8px',
+    modalMobile: '8px',
   },
   shadows: {
     connectButton: 'none',

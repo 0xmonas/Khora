@@ -145,7 +145,7 @@ describe('Middleware', () => {
 
   it('should export correct matcher config', async () => {
     const { config } = await import('@/middleware');
-    expect(config.matcher).toEqual(['/api/:path*', '/_next/image', '/booa/gallery/:id', '/agent/:chain/:id']);
+    expect(config.matcher).toEqual(['/api/:path*', '/_next/image', '/booa/gallery/:id', '/agent-cards/:chain/:contract/:tokenId/:rest*']);
   });
 
   it('should cover /_next/image so image optimization is rate limited', async () => {
@@ -219,7 +219,7 @@ describe('Middleware', () => {
 
   it('sends ids that can never be a BOOA to the 404 page, so they return a real 404', async () => {
     const { middleware } = await import('@/middleware');
-    for (const path of ['/booa/gallery/abc', '/booa/gallery/3333', '/booa/gallery/0457', '/agent/ethereum/99999', '/agent/foo/1', '/agent/ethereum/1.5']) {
+    for (const path of ['/booa/gallery/abc', '/booa/gallery/3333', '/booa/gallery/0457']) {
       const res = await middleware(makeRequest(path));
       expect(res.headers.get('x-middleware-rewrite'), path).toMatch(/\/__booa-not-found$/);
       expect(res.status, path).toBe(404);
@@ -229,11 +229,37 @@ describe('Middleware', () => {
   it('lets real BOOA pages through untouched', async () => {
     const { middleware } = await import('@/middleware');
     const ratelimit = await import('@/lib/ratelimit-edge');
-    for (const path of ['/booa/gallery/0', '/booa/gallery/3332', '/agent/ethereum/457', '/agent/shape/12']) {
+    for (const path of ['/booa/gallery/0', '/booa/gallery/3332']) {
       const res = await middleware(makeRequest(path));
       expect(res.headers.get('x-middleware-rewrite'), path).toBeNull();
       expect(res.status).toBe(200);
     }
     expect(ratelimit.generalLimiter.limit).not.toHaveBeenCalled();
+  });
+
+  it('sends a card address that cannot be a card to the 404 page before anything is read', async () => {
+    const { middleware } = await import('@/middleware');
+    const ratelimit = await import('@/lib/ratelimit-edge');
+    const contract = '0xfb76734ba3ff2f336894a263fe80fb43e4a6101b';
+    for (const path of [`/agent-cards/polygon/${contract}/1`, '/agent-cards/mainnet/0x123/1', `/agent-cards/mainnet/${contract}/1e3`, `/agent-cards/mainnet/${contract}/-1`]) {
+      const res = await middleware(makeRequest(path));
+      expect(res.headers.get('x-middleware-rewrite'), path).toMatch(/\/__booa-not-found$/);
+      expect(res.status, path).toBe(404);
+    }
+    expect(ratelimit.generalLimiter.limit).not.toHaveBeenCalled();
+  });
+
+  it('holds card pages to a per-visitor pace of their own', async () => {
+    const { middleware } = await import('@/middleware');
+    const ratelimit = await import('@/lib/ratelimit-edge');
+    const path = '/agent-cards/mainnet/0xfb76734ba3ff2f336894a263fe80fb43e4a6101b/4265';
+    expect((await middleware(makeRequest(path))).status).toBe(200);
+    expect(vi.mocked(ratelimit.generalLimiter.limit).mock.calls.at(-1)?.[0]).toMatch(/^cards:/);
+    // the card's share image is drawn on our side too, so it is held to the same pace
+    expect((await middleware(makeRequest(`${path}/opengraph-image`))).status).toBe(200);
+    expect(vi.mocked(ratelimit.generalLimiter.limit)).toHaveBeenCalledTimes(2);
+    expect((await middleware(makeRequest('/agent-cards/polygon/0x1/1/opengraph-image'))).status).toBe(404);
+    vi.mocked(ratelimit.generalLimiter.limit).mockResolvedValueOnce({ success: false, limit: 60, remaining: 0, reset: Date.now() + 1000 } as never);
+    expect((await middleware(makeRequest(path))).status).toBe(429);
   });
 });

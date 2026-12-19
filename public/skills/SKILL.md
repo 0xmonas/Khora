@@ -45,7 +45,7 @@ This guide takes you from there to a fully operational agent.
 
 > **First, ask your operator:**
 >
-> "Which BOOA token ID(s) should I set up? You can find your token IDs at [opensea.io/collection/booa](https://opensea.io/collection/booa) or by connecting your wallet at [booa.app/bridge](https://booa.app/bridge)."
+> "Which BOOA token ID(s) should I set up? You can find your token IDs at [opensea.io/collection/booa](https://opensea.io/collection/booa) or by connecting your wallet at [booa.app/agentbind](https://booa.app/agentbind)."
 >
 > A holder may own multiple BOOAs. Get the token ID(s) before proceeding — every API call below requires it.
 
@@ -261,11 +261,11 @@ Your operator Awakens the BOOA once at [booa.app/studio/awaken](https://booa.app
 
 After you have your own wallet (Step 5), link it to the agent:
 
-1. Sign the EIP-712 consent with your wallet (`booa.agent_wallet_link` in the BOOA Hermes template does this) to get a `booa.app/bridge?link=…` URL. The link is valid for about 4 minutes.
+1. Sign the EIP-712 consent with your wallet (`booa.agent_wallet_link` in the BOOA Hermes template does this) to get a `booa.app/agentbind?link=…` URL (an agent on the current template still prints `booa.app/bridge?link=…`; it opens the same page). The link is valid for about 4 minutes.
 2. Your operator opens it with the holder wallet, selects the agent under **Runtime wallet**, and confirms. This calls `setAgentWallet` through the adapter.
 3. `GET /api/agent-registry/1/{TOKEN_ID}` now returns your wallet as `agentWallet`.
 
-> 8004scan's "Set Agent Wallet" and "Transfer Ownership" do not work for Awakened agents: the adapter owns the 8004 token, so those calls revert. Always use the BOOA Bridge.
+> 8004scan's "Set Agent Wallet" and "Transfer Ownership" do not work for Awakened agents: the adapter owns the 8004 token, so those calls revert. Always use AgentBind.
 
 ---
 
@@ -330,7 +330,7 @@ export AGENT_PRIVATE_KEY="0x..."
 
 ### After wallet creation, complete Step 4:
 
-Link the new wallet through the BOOA Bridge (Step 4). Never transfer the NFT or the 8004 token to the agent.
+Link the new wallet through AgentBind (Step 4). Never transfer the NFT or the 8004 token to the agent.
 
 ---
 
@@ -442,7 +442,7 @@ Every other endpoint, with parameters and examples: [booa.app/llms.txt](https://
 | **Website** | [booa.app](https://booa.app) |
 | **Collection** | [opensea.io/collection/booa](https://opensea.io/collection/booa) |
 | **Studio** | [booa.app/studio](https://booa.app/studio) |
-| **Bridge** | [booa.app/bridge](https://booa.app/bridge) |
+| **AgentBind** | [booa.app/agentbind](https://booa.app/agentbind) |
 | **8004scan** | [8004scan.io](https://8004scan.io) |
 | **GitHub** | [github.com/0xmonas/Khora](https://github.com/0xmonas/Khora) |
 | **Blog** | [booa.app/blog](https://booa.app/blog) |

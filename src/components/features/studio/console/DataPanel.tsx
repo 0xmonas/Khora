@@ -435,11 +435,11 @@ export function DataPanel({ conn, meta, agentName, agentWallet, onMetaRefresh }:
         ) : (
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">
-              No wallet linked yet. Your instance signs its consent, then your wallet submits it onchain in the Bridge.
+              No wallet linked yet. Your instance signs its consent, then your wallet submits it onchain in AgentBind.
             </p>
             {linkStarted ? (
               <p className="text-xs text-emerald-600 dark:text-emerald-400">
-                Bridge opened in a new tab — finish the onchain step there, then reconnect here to see balances.
+                AgentBind opened in a new tab — finish the onchain step there, then reconnect here to see balances.
               </p>
             ) : (
               <div className="flex gap-2">

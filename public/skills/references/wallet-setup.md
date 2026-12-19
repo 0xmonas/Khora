@@ -252,16 +252,16 @@ Your BOOA is an onchain agent once you Awaken it (bind it via Adapter8004 on Eth
 
 Because an Awakened agent is owned onchain by the **adapter** (not by you directly), the wallet is set through the adapter and only your holder wallet — the controller of the bound BOOA — is authorized to submit it. This is a single onchain action.
 
-### One-step: Set Agent Wallet via the Bridge
+### One-step: Set Agent Wallet via AgentBind
 
 The fastest path is a deep-link. Either ask the agent in chat — **"link my wallet"** — or use the dashboard button; both produce the same thing.
 
-1. **Get the link.** In chat, the agent runs the link generator and hands you a `booa.app/bridge?link=…` URL (and a QR from the dashboard). It signs an EIP-712 consent with the agent's OWS wallet — proof the wallet agrees to be linked. The exact command (the module lives in `/app`, and OWS needs the passphrase to sign non-interactively):
+1. **Get the link.** In chat, the agent runs the link generator and hands you a `booa.app/agentbind?link=…` URL (an agent on the current template still prints `booa.app/bridge?link=…`; it opens the same page) (and a QR from the dashboard). It signs an EIP-712 consent with the agent's OWS wallet — proof the wallet agrees to be linked. The exact command (the module lives in `/app`, and OWS needs the passphrase to sign non-interactively):
    ```bash
    cd /app && OWS_PASSPHRASE=<ows_key_or_vault_passphrase> python3 -m booa.agent_wallet_link
    ```
-   It prints the ready-to-open `booa.app/bridge?link=…` URL. **The link is valid for ~4 minutes** (the registry enforces a 5-minute deadline cap) — generate it right before the operator is ready to click, and regenerate if it expires. Alternatively the operator can click **Generate link code** on the dashboard's Agent Wallet Status card — same output, no terminal.
-2. **Open it** with the wallet that holds your BOOA (tap the link on the same phone, or scan the QR from desktop). The Bridge opens with the link code already filled in.
+   It prints the ready-to-open link. **The link is valid for ~4 minutes** (the registry enforces a 5-minute deadline cap) — generate it right before the operator is ready to click, and regenerate if it expires. Alternatively the operator can click **Generate link code** on the dashboard's Agent Wallet Status card — same output, no terminal.
+2. **Open it** with the wallet that holds your BOOA (tap the link on the same phone, or scan the QR from desktop). AgentBind opens with the link code already filled in.
 3. **Select agent #<id>** (shown in the banner) under **Runtime wallet** and confirm the transaction with your **holder** wallet.
 4. Done. The dashboard and Telegram both flip to **linked** once `adapter.getAgentWallet` matches your agent wallet — they read it straight from the chain.
 
@@ -269,7 +269,7 @@ The fastest path is a deep-link. Either ask the agent in chat — **"link my wal
 
 > **Result:** The agent can use its wallet for SIWA, x402, and signing. Your NFT and 8004 identity stay exactly where they are — nothing is transferred, and control still follows whoever holds the BOOA.
 >
-> **Note:** 8004scan's "Set Agent Wallet" form calls the registry directly and will revert for Awakened agents (the adapter is the onchain owner, not you). Use the BOOA Bridge — it routes through the adapter.
+> **Note:** 8004scan's "Set Agent Wallet" form calls the registry directly and will revert for Awakened agents (the adapter is the onchain owner, not you). Use AgentBind — it routes through the adapter.
 
 Transferring the 8004 token to the agent (the old "full handover" flow) does not apply to Awakened BOOAs: the adapter holds the 8004 token, so there is nothing for you to transfer. setAgentWallet is the complete, safe path.
 
@@ -330,7 +330,7 @@ Before your agent starts operating, verify:
 - [ ] Wallet has only the minimum required funds
 - [ ] Policy restricts signing to Ethereum + Base only (OWS)
 - [ ] Backup of mnemonic or private key in secure offline storage
-- [ ] Agent wallet linked to the Awakened BOOA through the BOOA Bridge (setAgentWallet)
+- [ ] Agent wallet linked to the Awakened BOOA through AgentBind (setAgentWallet)
 - [ ] USER.md written and given to agent (never uploaded publicly)
 
 ---

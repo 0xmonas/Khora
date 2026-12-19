@@ -6,8 +6,24 @@ import { ArrowLeft } from 'lucide-react';
 import { Header } from '@/components/layouts/Header';
 import { Footer } from '@/components/layouts/Footer';
 import { DOCS } from '../content';
+import { inlineParts } from '@/lib/docs-inline';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
+
+const LINK = 'text-foreground underline decoration-neutral-300 dark:decoration-neutral-700 underline-offset-4 hover:decoration-current';
+// An address may break anywhere; a name never breaks inside a word
+const wrap = (text: string) => `${LINK} ${text.startsWith('0x') ? 'break-all' : ''}`;
+
+/** A line of docs text, with its `[label](link)` parts made clickable. */
+function Inline({ text }: { text: string }) {
+  return (
+    <>
+      {inlineParts(text).map((part, i) => (!part.href ? part.text
+        : part.href.startsWith('/') ? <Link key={i} href={part.href} className={wrap(part.text)}>{part.text}</Link>
+        : <a key={i} href={part.href} target="_blank" rel="noopener noreferrer" className={wrap(part.text)}>{part.text}</a>))}
+    </>
+  );
+}
 
 function findPage(slug: string) {
   for (const section of DOCS) {
@@ -140,7 +156,7 @@ export default function DocPage() {
                           {trimmed.split('\n').map((line, j) => (
                             <li key={j} className="flex gap-2">
                               <span className="text-foreground/40">—</span>
-                              <span>{line.replace(/^-\s*/, '')}</span>
+                              <span className="min-w-0"><Inline text={line.replace(/^-\s*/, '')} /></span>
                             </li>
                           ))}
                         </ul>
@@ -163,7 +179,7 @@ export default function DocPage() {
                       <p key={i} className="text-sm text-muted-foreground leading-relaxed" style={font}>
                         {trimmed.split('\n').map((line, j) => (
                           <span key={j}>
-                            {line}
+                            <Inline text={line} />
                             {j < trimmed.split('\n').length - 1 && <br />}
                           </span>
                         ))}

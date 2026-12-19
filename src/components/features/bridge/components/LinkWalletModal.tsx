@@ -38,7 +38,7 @@ export function LinkWalletModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
-      <div className="w-full max-w-md rounded-md border-2 border-neutral-700 dark:border-neutral-200 bg-white dark:bg-neutral-950 p-5 space-y-4">
+      <div className="w-full max-w-md rounded-lg border border-neutral-200 dark:border-neutral-800 bg-background shadow-sm p-5 space-y-4">
         <div className="space-y-1">
           <p className="font-mono text-[10px] uppercase tracking-wider text-neutral-500">
             Confirm agent wallet
@@ -115,7 +115,7 @@ export function LinkWalletModal() {
             type="button"
             onClick={cancelLink}
             disabled={isLinking}
-            className="flex-1 py-2 rounded-md border-2 border-neutral-700 dark:border-neutral-200 font-mono text-xs uppercase tracking-wider text-foreground hover:opacity-80 transition-opacity disabled:opacity-50"
+            className="flex-1 py-2 rounded-md border border-neutral-200 dark:border-neutral-800 font-mono text-xs uppercase tracking-wider text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors disabled:opacity-50"
           >
             Cancel
           </button>

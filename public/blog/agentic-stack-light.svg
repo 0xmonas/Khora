@@ -54,7 +54,7 @@ text{font-family:'Departure Mono',ui-monospace,Menlo,monospace;}</style>
 <text x="700" y="410" font-size="11" fill="#737373" text-anchor="middle" font-weight="normal">"set up my wallet"</text>
 <path d="M995 350 L995 252" fill="none" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arrg)"/>
 <text x="1007" y="306" font-size="11" fill="#16a34a" text-anchor="start" font-weight="normal">"link my wallet" →</text>
-<text x="1007" y="322" font-size="11" fill="#16a34a" text-anchor="start" font-weight="normal">you confirm in Bridge</text>
+<text x="1007" y="322" font-size="11" fill="#16a34a" text-anchor="start" font-weight="normal">you confirm in AgentBind</text>
 <path d="M995 490 L995 590" fill="none" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arrg)"/>
 <text x="1007" y="546" font-size="11" fill="#16a34a" text-anchor="start" font-weight="normal">signs every action</text>
 <path d="M440 490 L440 590" fill="none" stroke="#737373" stroke-width="1.5" marker-end="url(#arr)"/>

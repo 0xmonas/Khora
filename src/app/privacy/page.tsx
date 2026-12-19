@@ -131,7 +131,7 @@ export default function PrivacyPolicyPage() {
               <div>
                 <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Adapterscan</h3>
                 <p>
-                  When you pick or register an NFT of a collection other than BOOA in Bridge, your browser asks adapterscan.com whether that NFT already has an agent. The request carries the NFT&apos;s chain, contract address and token id.
+                  When you pick or register an NFT of a collection other than BOOA in AgentBind, your browser asks adapterscan.com whether that NFT already has an agent. The request carries the NFT&apos;s chain, contract address and token id.
                 </p>
               </div>
               <div>

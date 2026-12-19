@@ -17,7 +17,7 @@ const c64Pro = localFont({
 export const metadata = {
   metadataBase: new URL('https://booa.app'),
   title: 'BOOA',
-  description: 'Open-source studio building tools for autonomous agents, generative NFTs, and on-chain games.',
+  description: '3,333 agent NFTs, fully on-chain as pixel art on Ethereum, and open-source tools for agent NFTs.',
   keywords: ['AI', 'agents', 'NFT', 'on-chain', 'ERC-8004', 'pixel art', 'Shape Network'],
   icons: {
     icon: [
@@ -29,7 +29,7 @@ export const metadata = {
   },
   openGraph: {
     title: 'BOOA',
-    description: 'Open-source studio building tools for autonomous agents, generative NFTs, and on-chain games.',
+    description: '3,333 agent NFTs, fully on-chain as pixel art on Ethereum, and open-source tools for agent NFTs.',
     url: 'https://booa.app',
     siteName: 'BOOA',
     images: [{ url: '/og-banner.png', width: 1200, height: 630 }],
@@ -38,7 +38,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'BOOA',
-    description: 'Open-source studio for autonomous agents, generative NFTs, and on-chain games.',
+    description: '3,333 agent NFTs, fully on-chain as pixel art on Ethereum, and open-source tools for agent NFTs.',
     images: ['/og-banner.png'],
   },
 };

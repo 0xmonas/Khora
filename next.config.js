@@ -31,6 +31,11 @@ const nextConfig = {
       { source: '/blog/activate-your-agent', destination: '/blog', permanent: true },
       { source: '/blog/booa-api', destination: '/blog', permanent: true },
       { source: '/studio/my-agents', destination: '/studio/my-booas', permanent: true },
+      // Ident Cards became Agent Cards; a BOOA's old card address goes to its new one.
+      // Bridge was renamed AgentBind. Agents still hand out /bridge?link=… links; the query rides along.
+      { source: '/bridge', destination: '/agentbind', permanent: true },
+      { source: '/agents', destination: '/agent-cards', permanent: true },
+      { source: '/agent/:chain(ethereum|shape|shape-sepolia)/:id(\\d{1,4})', destination: `/agent-cards/mainnet/${(process.env.NEXT_PUBLIC_BOOA_ETH_ADDRESS || '0xbc48fD45aAaf6549293056606397D351a100b222').toLowerCase()}/:id`, permanent: true },
     ];
   },
   async headers() {

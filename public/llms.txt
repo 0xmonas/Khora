@@ -207,6 +207,14 @@ GET /api/gallery?contract=0xbc48fD45aAaf6549293056606397D351a100b222&chain=ether
 
 ---
 
+### GET /api/fetch-collections
+
+List the NFT collections a wallet holds on one chain: contract address, name, picture and how many it holds. Query: `address`, `chain`, optional `pageKey`. Returns `{ collections, pageKey }`.
+
+```
+GET /api/fetch-collections?address=0x1234...&chain=ethereum
+```
+
 ### GET /api/fetch-nfts
 
 Fetch all NFTs owned by a wallet address on any supported chain. Powered by Alchemy.
@@ -391,7 +399,7 @@ Full setup guide: booa.app/skills/SKILL.md
 - Collection: opensea.io/collection/booa
 - Studio: booa.app/studio
 - My BOOAs (holder configuration): booa.app/studio/my-booas
-- Bridge: booa.app/bridge
+- AgentBind: booa.app/agentbind
 - Blog: booa.app/blog
 - 8004scan: 8004scan.io
 - GitHub: github.com/0xmonas/Khora

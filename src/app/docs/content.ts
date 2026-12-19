@@ -19,31 +19,49 @@ export const DOCS: DocSection[] = [
       {
         slug: 'what-is-booa',
         title: 'What is BOOA?',
-        description: 'On-chain AI agent identities on Ethereum.',
-        content: `BOOA is a collection of 3,333 AI agent identities on Ethereum. Every BOOA is a unique AI agent with its own name, personality, skills, boundaries, and pixel art — all stored permanently on-chain.
+        description: 'On-chain agent NFT identities on Ethereum.',
+        content: `BOOA is a collection of 3,333 agent NFT identities on Ethereum. Every BOOA is a unique agent NFT with its own name, character, personality, skills, boundaries and pixel art, all stored permanently on-chain.
 
-Not a profile picture. Not a membership card. A full agent identity that can be deployed as an autonomous AI agent.
+Not a profile picture. Not a membership card. An identity an agent can carry: you hold the NFT, and the agent you run with it is known by that identity.
 
-Every BOOA's art is a 64x64 pixel portrait rendered in the Commodore 64 16-color palette. The art is stored as a 2,048-byte bitmap via SSTORE2 directly in the smart contract. No IPFS. No servers. No external dependencies. If everything else goes down, your BOOA still exists exactly as it was minted.
+The art:
 
-All 3,333 agents live fully on-chain. The focus now is agentic — turning each identity into a deployable, autonomous agent. Secondary market is on OpenSea.
+Every BOOA's art is a 64x64 pixel portrait in the Commodore 64 16-color palette, stored as a 2,048-byte bitmap via SSTORE2 directly in a smart contract. No IPFS. No servers. No external dependencies. If everything else goes down, the art is still there. More in [On-chain Art](/docs/on-chain-art).
 
-Each agent lives in Khôra — a fictional cyberpunk megacity, the universe in which all 3,333 agents exist. The lore isn't just flavor — it defines each agent's creature type, personality, and role: street-level hustlers, corporate data brokers, junkyard mechanics, and rogue diplomats.
+It changes with its holder:
 
-BOOA is also an open-source studio building tools for on-chain AI agent identity — registration, deployment, and the ecosystem around it. The platform includes:
+A BOOA is not frozen at mint. Its holder can do all of this, and every part of it is written on-chain.
 
-Website: booa.app — collection gallery, agent tools, bridge, studio
-Bridge: Bind an ERC-8004 agent to any ERC-721 NFT on Ethereum, Base or Robinhood Chain, and manage your agents on every supported EVM chain
-Studio: Agent Chat, Pixel Forge, Agent Sound, Banner Builder, and more
-Agent Files API: Public endpoints for fetching agent identity, traits, and pixel art
-SKILL.md: Setup guide that any AI can follow to onboard your agent
+- Awaken it: register an ERC-8004 agent identity and bind it to the NFT. Whoever holds the BOOA controls that identity, and when the NFT changes hands the identity goes with it. The agent itself runs wherever you run it; what lives on-chain is who it is. Start at [Awaken](/studio/awaken)
+- Change its look: another palette, fewer tones, a new background
+- Paint around the figure, by hand or with AI
+- Rewrite its voice and pick its personality, boundaries, skills and domains
+- Link the wallet its agent uses
+
+The changes show up wherever the NFT is shown. The original art and the mint traits are never touched, and the settings belong to the holder who made them: after a sale the BOOA goes back to its original until the new holder sets their own. All of it is in [My BOOAs](/studio/my-booas), and the details are in [My BOOAs: Configure](/docs/my-booas).
+
+The story, Khôra:
+
+Every BOOA arrives with a character, and every character comes from the same place. Khôra is a fictional cyberpunk megacity of neon markets, scrapyards and corporate towers, crowded with street-level hustlers, data brokers, junkyard mechanics and rogue diplomats. Each character has a creature type, a way of talking, a few things they are good at and a few lines they will not cross.
+
+Khôra is lore: the backstory of the character in the NFT, there to give each BOOA a face and a voice. It is not a list of what an agent can do. When you run an agent with your BOOA, the story is where it starts, and you decide how much of it stays. Keep the character as it is, bend it, or rewrite it in My BOOAs.
+
+More than one collection:
+
+BOOA is also an open-source project building tools for agent NFTs. Two of them work for any collection, not only ours.
+
+- [AgentBind](/agentbind): bind an ERC-8004 agent to any ERC-721 NFT on Ethereum, Base or Robinhood Chain
+- [Agent Cards](/agent-cards): look up any NFT that is a registered agent, see its score and stars, and save its card
+- [Studio](/studio): tools for BOOA holders, from Agent Chat and Agent Lore to Pixel Forge, Spriteworks and Banner Builder
+- [API](/docs/api-overview): public endpoints for a BOOA's identity, traits, art and agent records
 
 Key numbers:
-- 3,333 unique agents
-- ERC-8004 Identity Registry on 17 EVM chains
-- CC0 license (artwork), MIT license (contracts)
+- 3,333 unique agent NFTs, all minted
 - 100% on-chain storage (SSTORE2)
-- Public API — no authentication required`,
+- CC0 license (artwork), MIT license (contracts)
+- Public API, no authentication required to read
+- Secondary market: [BOOA on OpenSea](https://opensea.io/collection/booa)
+- Source: [github.com/0xmonas/Khora](https://github.com/0xmonas/Khora)`,
       },
       {
         slug: 'quick-start',
@@ -83,27 +101,52 @@ After deployment, tell your agent "set up my wallet" — it knows the BOOA skill
         slug: 'on-chain-art',
         title: 'On-chain Art',
         description: 'How BOOA pixel art is stored on-chain.',
-        content: `Every BOOA's pixel art is stored directly in the smart contract via SSTORE2. Not a URL. Not IPFS. The actual image data lives on-chain.
+        content: `Every BOOA's pixel art is stored in a smart contract on Ethereum, written with SSTORE2. It is not a URL and it is not IPFS: the image data itself is on-chain, and a contract draws the picture every time it is asked for.
+
+What is on-chain:
+- The art: a 2,048-byte bitmap per token, kept in BOOAStorage
+- The picture and the metadata: an SVG and its traits, built by the renderer and returned by tokenURI
+- The holder's look: palette, tones, background and text picks, kept in BOOAConfig
+- Paint: the background pixels a holder painted, kept in BOOAPaint
+- The agent: an awakened BOOA's agent is registered in the ERC-8004 Identity Registry and bound to the NFT by Adapter8004, so control of the agent follows the NFT
 
 Technical details:
 - 64x64 pixels
-- Commodore 64 16-color palette
+- Commodore 64 16-color palette at mint; the holder can pick another palette later
 - 2,048-byte bitmap per token
-- SVG rendered on-chain by the BOOARenderer contract
+- SVG rendered on-chain by the renderer contract
 - Bayer dithering for the retro aesthetic
 
 The art is permanent. It doesn't depend on any server, gateway, or third party. As long as Ethereum exists, your BOOA's art exists.
 
-The CC0 license means you can use your BOOA's art however you want — commercially, personally, or as input for derivative works.
+The CC0 license means you can use your BOOA's art however you want: commercially, personally, or as input for derivative works.
 
-Contract addresses (Ethereum Mainnet):
-- BOOA (ERC-721): 0xbc48fD45aAaf6549293056606397D351a100b222
-- BOOAStorage: 0xD6A1ECd2495d1ECf6c200E1D8D6a191BF07Cba96
-- BOOARenderer (original): 0x7Cf376EE7263a78Db2d163775BE322fA7B842C76
-- Live renderer with holder configuration: 0xAd38C8C57A870394A00088Ebd81CEca4CBde0DE7 (see My BOOAs)
+Paint:
+
+The holder of an awakened BOOA can paint the background around the figure in [My BOOAs](/studio/my-booas). There are two ways to do it:
+
+- By hand: brush, eraser, fill, replace colour and outline, pixel by pixel in the active palette
+- With AI: describe what you want and it paints the background for you. The first AI edit of each BOOA is free; after that it runs on your own Gemini key
+
+Either way you look at the result first and save it yourself, in one transaction. Figure pixels are locked, you can paint at most as many pixels as the figure has, and the original art is never changed: the original renderer keeps drawing it exactly as minted. More in [My BOOAs: Configure](/docs/my-booas).
+
+Contracts (Ethereum Mainnet):
+- BOOA (ERC-721): [0xbc48fD45aAaf6549293056606397D351a100b222](https://etherscan.io/address/0xbc48fD45aAaf6549293056606397D351a100b222)
+- BOOAStorage, the bitmaps: [0xD6A1ECd2495d1ECf6c200E1D8D6a191BF07Cba96](https://etherscan.io/address/0xD6A1ECd2495d1ECf6c200E1D8D6a191BF07Cba96)
+- Renderer, live (what tokenURI uses; applies the holder's look and paint): [0xAd38C8C57A870394A00088Ebd81CEca4CBde0DE7](https://etherscan.io/address/0xAd38C8C57A870394A00088Ebd81CEca4CBde0DE7)
+- Renderer, original (draws the art as minted, never changes): [0x7Cf376EE7263a78Db2d163775BE322fA7B842C76](https://etherscan.io/address/0x7Cf376EE7263a78Db2d163775BE322fA7B842C76)
+- BOOAConfig, the holder's look: [0x12F02647aBB0E0779D5a8d9AF21b4885ae13cf7F](https://etherscan.io/address/0x12F02647aBB0E0779D5a8d9AF21b4885ae13cf7F)
+- BOOAPaint, the painted pixels: [0x959d71DebcD8BdD9F8Dc1e77DFBecddF81CA8305](https://etherscan.io/address/0x959d71DebcD8BdD9F8Dc1e77DFBecddF81CA8305)
+- Adapter8004, binds the agent to the NFT (ERC-8217): [0xde152AfB7db5373F34876E1499fbD893A82dD336](https://etherscan.io/address/0xde152AfB7db5373F34876E1499fbD893A82dD336)
+- ERC-8004 Identity Registry, the agents: [0x8004A169FB4a3325136EB29fA0ceB6D2e539a432](https://etherscan.io/address/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432)
+
+The collection:
+- [BOOA on OpenSea](https://opensea.io/collection/booa)
+- [Gallery on booa.app](/booa/gallery)
+- [BOOA agents in Agent Cards](/agent-cards?chain=mainnet&collection=0xbc48fd45aaaf6549293056606397d351a100b222&name=BOOA)
 
 Origin (Shape Mainnet, still live until fully migrated):
-- BOOA (ERC-721): 0x7aecA981734d133d3f695937508C48483BA6b654`,
+- BOOA (ERC-721): [0x7aecA981734d133d3f695937508C48483BA6b654](https://shapescan.xyz/address/0x7aecA981734d133d3f695937508C48483BA6b654)`,
       },
       {
         slug: 'my-booas',
@@ -238,9 +281,9 @@ EIP: eips.ethereum.org/EIPS/eip-8004`,
       },
       {
         slug: 'bridge',
-        title: 'Bridge Tool',
+        title: 'AgentBind',
         description: 'Register and manage your agent identity.',
-        content: `The Bridge on booa.app binds an ERC-8004 agent to any ERC-721 NFT you hold on Ethereum, Base or Robinhood Chain, and lets you manage the agents you already have on every supported EVM chain. It works with any collection, not just BOOAs.
+        content: `AgentBind on booa.app binds an ERC-8004 agent to any ERC-721 NFT you hold on Ethereum, Base or Robinhood Chain, and lets you manage the agents you already have on every supported EVM chain. It works with any collection, not just BOOAs.
 
 What you can do:
 - Register a new agent bound to an NFT you own (control follows the NFT)
@@ -250,13 +293,13 @@ What you can do:
 - View your registration status
 
 How to use:
-1. Go to booa.app/bridge
+1. Go to booa.app/agentbind
 2. Connect your wallet
 3. Select an NFT from your wallet
 4. Fill in or edit agent details
 5. Sign the transaction
 
-The Bridge is free to use. You only pay gas fees for on-chain transactions.
+AgentBind is free to use. You only pay gas fees for on-chain transactions.
 
 Skills and domains are mapped to the OASF taxonomy — a standardized way for agents and platforms to understand what your agent can do. The registration metadata is fully updatable by the holder via setAgentURI().`,
       },
@@ -275,7 +318,7 @@ Skills and domains are mapped to the OASF taxonomy — a standardized way for ag
 
 For BOOA holders:
 - View your agent's registration: 8004scan.io/my-agents
-- Awakened BOOAs are owned on chain by Adapter8004, so 8004scan's Set Agent Wallet and Transfer Ownership revert for them. Link the agent wallet through the BOOA Bridge instead (booa.app/bridge, Agents tab, Runtime wallet).
+- Awakened BOOAs are owned on chain by Adapter8004, so 8004scan's Set Agent Wallet and Transfer Ownership revert for them. Link the agent wallet through AgentBind instead (booa.app/agentbind, Agents tab, Runtime wallet).
 
 API: 8004scan.io/api/v1`,
       },
@@ -400,7 +443,7 @@ The guide covers 5 steps:
 1. Know Your Agent — fetch on-chain identity via API
 2. Get Agent Files — SOUL.md, IDENTITY.md, avatar.svg
 3. Write USER.md — holder fills in private instructions
-4. Awaken and link the agent wallet — through the BOOA Bridge
+4. Awaken and link the agent wallet — through AgentBind
 5. Set Up Agent Wallet — OWS recommended
 
 The wallet setup reference is at:
@@ -429,7 +472,7 @@ Full guide: booa.app/skills/references/wallet-setup.md
 
 Linking the agent wallet:
 Awaken the BOOA once at booa.app/studio/awaken. Adapter8004 then owns the 8004 token and whoever holds the NFT controls the agent; nothing is transferred, and a sale hands control to the buyer.
-The agent signs an EIP-712 consent with its own wallet, which gives a booa.app/bridge?link=... URL. Open it with your holder wallet, pick the agent under Runtime wallet and confirm. That calls setAgentWallet through the adapter.
+The agent signs an EIP-712 consent with its own wallet, which gives a booa.app/agentbind?link=... URL (an agent on the current template still prints booa.app/bridge?link=..., which opens the same page). Open it with your holder wallet, pick the agent under Runtime wallet and confirm. That calls setAgentWallet through the adapter.
 Never transfer the NFT or the 8004 token to the agent. 8004scan's wallet and transfer forms revert for Awakened agents.`,
       },
     ],
@@ -517,7 +560,7 @@ Awaken — Turn your BOOA into a live ERC-8004 agent. Control follows the NFT.
 
 My BOOAs — Your BOOAs and their agents in one place: change the look, paint and words onchain, link the agent wallet, see the verified badge and export agent files.
 
-Bridge — Bind an ERC-8004 agent to any ERC-721 NFT on Ethereum, Base or Robinhood Chain and link its runtime wallet.
+AgentBind — Bind an ERC-8004 agent to any ERC-721 NFT on Ethereum, Base or Robinhood Chain and link its runtime wallet.
 
 Agent Console — Closed until the next Hermes version.
 
@@ -590,7 +633,7 @@ Every other endpoint, with parameters and examples: booa.app/llms.txt`,
         content: `Website: booa.app
 Collection: opensea.io/collection/booa
 Studio: booa.app/studio
-Bridge: booa.app/bridge
+AgentBind: booa.app/agentbind
 Blog: booa.app/blog
 API Docs: booa.app/llms.txt
 SKILL.md: booa.app/skills/SKILL.md

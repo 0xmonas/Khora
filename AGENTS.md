@@ -25,7 +25,8 @@ cd contracts && ~/.foundry/bin/forge test     # Run tests
 
 ## Key Conventions
 - Turkish language for user communication
-- Nav label: "Ident Cards" (not "Agents")
+- AgentBind (`/agentbind`) is the public name of the tool that binds an agent to any NFT; it was Bridge, `/bridge` redirects to it, and in code it is still `bridge` (`components/features/bridge`, `bridge-register.ts`).
+- Nav label: "Agent Cards" (`/agent-cards`), a card for any NFT that is a registered agent, in any collection. Ident Cards is gone.
 - `renounceOwnership()` disabled on all contracts: `revert("Cannot renounce")`
 - TESTNET_IDS pattern for registry address selection
 - Design system: retro Blade Runner / C64 terminal aesthetic

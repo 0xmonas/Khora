@@ -1,0 +1,255 @@
+import { describe, it, expect } from 'vitest';
+import { cardGradient, inkOn, numberColour, pickBackground, pictureColours, wash, sortCollections, cardLinks, cardParams, cardPath, collectionFromQuery, collectionPath, collectionsUrl, hitsToCards, tokensToPage, tokensUrl, ownName, pageOfCards, pickAccent, pickAccents, safeImage, toCard } from '@/lib/agent-cards';
+
+const NORMIE = {
+  chain: 'mainnet', boundAddress: '0x9eb6e2025b64f340691e424b7fe7022ffde12438', tokenId: '5957', agentId: '57290',
+  subjectLabel: 'Normie #5957', agentName: 'Normie #5957 - Dinor', contractName: 'Normies',
+  image: '/pic/abc.webp', currentControllerHolder: '0xbc820aa15ac023898048d2088ab5269f295ce384', agentWallet: null,
+  card: { description: 'The face that stares back.', services: [{ name: 'web', endpoint: 'https://x' }, { name: 'A2A', endpoint: 'javascript:alert(1)' }] },
+  reputation: { stars: 4 }, ubid: '0x' + 'ab'.repeat(32),
+};
+
+describe('agent cards', () => {
+  it('shows the agent own name only when it differs from the token name', () => {
+    expect(ownName('Normie #5957', 'Normie #5957 - Dinor')).toBe('Dinor');
+    expect(ownName('BOOA #398', 'BOOA #398')).toBeNull();
+    expect(ownName('BOOA #398', '')).toBeNull();
+    expect(ownName('HUGUNPRL', 'Token #783')).toBeNull();
+    expect(ownName('Dark Agents #4265', 'Dark Agent #4265')).toBeNull();
+    expect(ownName('HUGUNPRL', 'Hugo')).toBe('Hugo');
+    // a name the token's own label already carries is not shown twice
+    expect(ownName('#22470 - Summoner', 'Summoner')).toBeNull();
+    expect(ownName('Dark Agents #7587', 'Dark Agent 7587')).toBeNull();
+    expect(toCard({ ...NORMIE, agentName: 'Normies' })?.ownName).toBeNull();
+  });
+
+  it('keeps only pictures a card may show', () => {
+    expect(safeImage('/pic/abc.webp')).toBe('https://adapterscan.com/pic/abc.webp');
+    expect(safeImage('https://cdn.example/x.png')).toBe('https://cdn.example/x.png');
+    expect(safeImage('data:image/svg+xml;base64,AAAA')).toBe('data:image/svg+xml;base64,AAAA');
+    expect(safeImage('javascript:alert(1)')).toBeNull();
+    expect(safeImage('http://plain.example/x.png')).toBeNull();
+    expect(safeImage('data:text/html,<script>')).toBeNull();
+    expect(safeImage(null)).toBeNull();
+  });
+
+  it('turns a registered profile into a card', () => {
+    expect(toCard(NORMIE)).toEqual({
+      chain: 'mainnet', contract: '0x9eb6e2025b64f340691e424b7fe7022ffde12438', tokenId: '5957', agentId: 57290,
+      tokenName: 'Normie #5957', ownName: 'Dinor', collection: 'Normies', image: 'https://adapterscan.com/pic/abc.webp',
+      about: 'The face that stares back.', services: ['web', 'A2A'], stars: 4,
+      holder: '0xbc820aa15ac023898048d2088ab5269f295ce384', wallet: null, ubid: '0x' + 'ab'.repeat(32),
+    });
+  });
+
+  it('makes no card for a profile that is not a registered agent, or is malformed', () => {
+    expect(toCard({ ...NORMIE, agentId: null })).toBeNull();
+    expect(toCard({ ...NORMIE, chain: 'polygon' })).toBeNull();
+    expect(toCard({ ...NORMIE, boundAddress: 'nope' })).toBeNull();
+    expect(toCard(null)).toBeNull();
+    expect(toCard('x')).toBeNull();
+  });
+
+  it('reads search hits and skips what is not an agent', () => {
+    const cards = hitsToCards({ hits: [{ kind: 'identity', identity: NORMIE }, { kind: 'address', address: '0x1' }, { kind: 'identity', identity: { ...NORMIE, agentId: null } }] });
+    expect(cards.map((c) => c.tokenId)).toEqual(['5957']);
+    expect(hitsToCards({})).toEqual([]);
+    expect(hitsToCards(null)).toEqual([]);
+  });
+
+  it('accepts only a known chain, a contract address and a numeric token in a card address', () => {
+    expect(cardParams('mainnet', '0x9Eb6E2025B64f340691e424b7fe7022fFDE12438', '5957')).toEqual({ chain: 'mainnet', contract: '0x9eb6e2025b64f340691e424b7fe7022ffde12438', tokenId: '5957' });
+    expect(cardParams('polygon', '0x9Eb6E2025B64f340691e424b7fe7022fFDE12438', '1')).toBeNull();
+    expect(cardParams('mainnet', '0x123', '1')).toBeNull();
+    expect(cardParams('mainnet', '0x9Eb6E2025B64f340691e424b7fe7022fFDE12438', '1e3')).toBeNull();
+    expect(cardParams('mainnet', '0x9Eb6E2025B64f340691e424b7fe7022fFDE12438', '9'.repeat(80))).toBeNull();
+    expect(cardPath({ chain: 'base', contract: '0xabc', tokenId: '7' })).toBe('/agent-cards/base/0xabc/7');
+  });
+
+  it('takes a card colour from the picture: the strongest colour, never grey, dark enough for white text', () => {
+    const px = (list: [number, number, number, number][]) => list.flatMap(([r, g, b, n]) => Array.from({ length: n }, () => [r, g, b, 255])).flat();
+    const brick = pickAccent(px([[0, 0, 0, 300], [159, 78, 68, 60], [106, 191, 198, 20], [137, 137, 137, 80]]))!;
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(brick.slice(i, i + 2), 16));
+    expect(r).toBeGreaterThan(g + 40);
+    expect(r).toBeGreaterThan(b + 40);
+    expect(pickAccent(px([[0, 0, 0, 100], [200, 200, 200, 100], [255, 255, 255, 50]]))).toBeNull();
+    const yellow = pickAccent(px([[255, 236, 39, 100]]))!;
+    const max = Math.max(...[1, 3, 5].map((i) => parseInt(yellow.slice(i, i + 2), 16)));
+    expect(max).toBeLessThan(200);
+    expect(pickAccent([])).toBeNull();
+  });
+
+  it('reads a page of agents with the collection total', () => {
+    expect(pageOfCards({ items: [NORMIE, { ...NORMIE, agentId: null }], total: 60 })).toEqual({ cards: [toCard(NORMIE)], total: 60 });
+    expect(pageOfCards({ items: [NORMIE] })).toEqual({ cards: [toCard(NORMIE)], total: 1 });
+    expect(pageOfCards(null)).toEqual({ cards: [], total: 0 });
+    expect(pictureColours([], 0)).toEqual({ accents: [], background: null, bright: null });
+  });
+
+  it('links a card back to its collection and opens that collection from the link', () => {
+    const path = collectionPath({ chain: 'mainnet', contract: '0xfb76734ba3ff2f336894a263fe80fb43e4a6101b', collection: 'Dark Agents' });
+    expect(path).toBe('/agent-cards?chain=mainnet&collection=0xfb76734ba3ff2f336894a263fe80fb43e4a6101b&name=Dark+Agents');
+    expect(collectionFromQuery(path.split('?')[1])).toEqual({ chain: 'mainnet', contract: '0xfb76734ba3ff2f336894a263fe80fb43e4a6101b', name: 'Dark Agents', image: null, agents: 0 });
+    expect(collectionFromQuery('chain=polygon&collection=0xfb76734ba3ff2f336894a263fe80fb43e4a6101b')).toBeNull();
+    expect(collectionFromQuery('chain=mainnet&collection=nope')).toBeNull();
+    expect(collectionFromQuery('')).toBeNull();
+  });
+
+  it('reads a collection page from the token list, in the order asked for', () => {
+    const json = { total: 62, items: [{ tokenId: '5957', identity: NORMIE }, { tokenId: '1', identity: null }, { tokenId: '2', identity: { ...NORMIE, agentId: null } }] };
+    // `read` counts every row of the page, so the next page starts after the rows that were not agents too
+    expect(tokensToPage(json)).toEqual({ cards: [toCard(NORMIE)], total: 62, read: 3 });
+    expect(tokensToPage({})).toEqual({ cards: [], total: 0, read: 0 });
+    const c = { chain: 'mainnet' as const, contract: '0xfb76734ba3ff2f336894a263fe80fb43e4a6101b' };
+    expect(tokensUrl(c, 'stars', 48)).toBe('https://adapterscan.com/api/collection/0xfb76734ba3ff2f336894a263fe80fb43e4a6101b/tokens?chain=mainnet&bound=yes&limit=48&offset=48&sort=stars');
+    expect(tokensUrl(c, 'token', 0)).not.toContain('sort=');
+    // the list arrives with the collection bound to most recently first
+    expect(collectionsUrl()).toBe('https://adapterscan.com/api/collections?limit=200&sort=newest');
+  });
+
+  it('links a card to where each fact can be checked', () => {
+    const card = toCard({ ...NORMIE, agentWallet: '0x78db3b4d750cb0bbc7f730f907ea6faeb45ce8e7' })!;
+    expect(cardLinks(card)).toEqual({
+      collection: 'https://adapterscan.com/collection/mainnet/0x9eb6e2025b64f340691e424b7fe7022ffde12438',
+      profile: 'https://adapterscan.com/identity/0x' + 'ab'.repeat(32),
+      opensea: 'https://opensea.io/item/ethereum/0x9eb6e2025b64f340691e424b7fe7022ffde12438/5957',
+      token: 'https://etherscan.io/nft/0x9eb6e2025b64f340691e424b7fe7022ffde12438/5957',
+      holder: 'https://etherscan.io/address/0xbc820aa15ac023898048d2088ab5269f295ce384',
+      wallet: 'https://etherscan.io/address/0x78db3b4d750cb0bbc7f730f907ea6faeb45ce8e7',
+    });
+    // No marketplace link where we do not know one; no link for what the card does not have
+    const other = cardLinks({ ...card, chain: 'robinhood', holder: null, wallet: null, ubid: null });
+    expect(other.opensea).toBeNull();
+    expect(other.holder).toBeNull();
+    expect(other.wallet).toBeNull();
+    expect(other.profile).toBeNull();
+    expect(other.token).toBe('https://robinhoodchain.blockscout.com/token/0x9eb6e2025b64f340691e424b7fe7022ffde12438/instance/5957');
+    expect(toCard({ ...NORMIE, ubid: 'javascript:1' })?.ubid).toBeNull();
+  });
+
+  it('takes up to two colours that differ for a gradient, and one when the picture has one', () => {
+    const px = (list: [number, number, number, number][]) => list.flatMap(([r, g, b, n]) => Array.from({ length: n }, () => [r, g, b, 255])).flat();
+    const two = pickAccents(px([[0, 0, 0, 300], [159, 78, 68, 60], [150, 80, 70, 50], [106, 191, 198, 20]]));
+    expect(two).toHaveLength(2);
+    const channel = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+    // brick first, then the teal: the near-brick is not taken as a second colour
+    expect(channel(two[0], 0)).toBeGreaterThan(channel(two[0], 2));
+    expect(channel(two[1], 2)).toBeGreaterThan(channel(two[1], 0));
+    expect(pickAccents(px([[0, 0, 0, 100], [20, 60, 200, 80]]))).toHaveLength(1);
+    expect(pickAccents(px([[0, 0, 0, 100], [200, 200, 200, 80]]))).toEqual([]);
+    expect(pickAccent(px([[0, 0, 0, 100], [20, 60, 200, 80]]))).toBe(pickAccents(px([[0, 0, 0, 100], [20, 60, 200, 80]]))[0]);
+  });
+
+  it('orders collections by when their first NFT was bound, undated ones last', () => {
+    const c = (name: string, agents: number) => ({ chain: 'mainnet' as const, contract: `0x${name}`, name, image: null, agents });
+    const list = [c('big', 900), c('old', 5), c('new', 50), c('undated', 70)];
+    const first = { 'mainnet:0xold': 100, 'mainnet:0xnew': 300, 'mainnet:0xbig': 200 };
+    expect(sortCollections(list, 'newest', first).map((x) => x.name)).toEqual(['new', 'big', 'old', 'undated']);
+    expect(sortCollections(list, 'oldest', first).map((x) => x.name)).toEqual(['old', 'big', 'new', 'undated']);
+    expect(sortCollections(list, 'agents', first).map((x) => x.name)).toEqual(['big', 'undated', 'new', 'old']);
+    expect(sortCollections(list, 'recent', first).map((x) => x.name)).toEqual(['big', 'old', 'new', 'undated']);
+    expect(list.map((x) => x.name)).toEqual(['big', 'old', 'new', 'undated']);
+  });
+
+  it('always makes a soft two-colour gradient: toward the second colour, a shade of one colour, or greys', () => {
+    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const [a, b] = cardGradient(['#a05050', '#208090']);
+    expect(a).toBe('#a05050');
+    // only part of the way to the second colour, so the change is felt rather than seen
+    expect(rgb(b)[0]).toBeGreaterThan(0x20 + 40);
+    expect(rgb(b)[0]).toBeLessThan(0xa0);
+    const [c, d] = cardGradient(['#2040c0']);
+    expect(c).toBe('#2040c0');
+    expect(rgb(d)[2]).toBeLessThan(0xc0);
+    expect(rgb(d)[2]).toBeGreaterThan(0x60);
+    const mono = cardGradient([]);
+    expect(mono[0]).not.toBe(mono[1]);
+    for (const hex of mono) { const [r, g, bl] = rgb(hex); expect(Math.max(r, g, bl) - Math.min(r, g, bl)).toBeLessThan(12); }
+  });
+
+  it('prefers the most vivid colour over a duller one that covers more', () => {
+    const px = (list: [number, number, number, number][]) => list.flatMap(([r, g, b, n]) => Array.from({ length: n }, () => [r, g, b, 255])).flat();
+    const first = pickAccents(px([[0, 0, 0, 400], [150, 100, 80, 300], [20, 90, 230, 90]]))[0];
+    const [r, , b] = [1, 3, 5].map((i) => parseInt(first.slice(i, i + 2), 16));
+    expect(b).toBeGreaterThan(r + 60);
+  });
+
+  it('reads the background of a picture from its edge, not from what fills the middle', () => {
+    const size = 6;
+    const img: number[] = [];
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const edge = x === 0 || y === 0 || x === size - 1 || y === size - 1;
+      // one stray pixel on the edge does not change the answer
+      img.push(...(x === 2 && y === 0 ? [255, 255, 255, 255] : edge ? [227, 229, 228, 255] : [200, 30, 30, 255]));
+    }
+    expect(pickBackground(img, size)).toBe('#e3e5e4');
+    expect(pickBackground(img.map((v, i) => (i % 4 === 3 ? 0 : v)), size)).toBeNull();
+    expect(pickBackground([], 0)).toBeNull();
+  });
+
+  it('picks the text colour that can be read on a background', () => {
+    expect(inkOn('#e3e5e4')).toBe('dark');
+    expect(inkOn('#000000')).toBe('light');
+    expect(inkOn('#0a1a4a')).toBe('light');
+    expect(inkOn('#f5b800')).toBe('dark');
+    expect(inkOn(null)).toBe('light');
+  });
+
+  it('washes one colour into another and out to nothing with no step anywhere', () => {
+    const css = wash('#a05050', '#208090', 0.5, 80);
+    expect(css.startsWith('linear-gradient(90deg, rgba(160, 80, 80, 0.5) 0%')).toBe(true);
+    expect(css.endsWith(', rgba(32, 128, 144, 0) 80%)')).toBe(true);
+    // where each stop falls can be given by the caller, to end a wash at an exact place
+    expect(wash('#a05050', '#208090', 1, (t) => `calc(100% - ${(1 - t) * 900}px)`).endsWith(', rgba(32, 128, 144, 0) calc(100% - 0px))')).toBe(true);
+    const alphas = [...css.matchAll(/, ([\d.]+)\) [\d.]+%/g)].map((m) => Number(m[1]));
+    expect(alphas.length).toBeGreaterThanOrEqual(9);
+    // strength only ever falls, and it leaves and arrives gently: the first and last steps are the smallest
+    const steps = alphas.slice(1).map((a, i) => alphas[i] - a);
+    expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
+    expect(steps[0]).toBeLessThan(Math.max(...steps) / 2);
+    expect(steps.at(-1)!).toBeLessThan(Math.max(...steps) / 2);
+  });
+
+  it('never takes the picture background as the card colour: the vivid colour on top of it wins', () => {
+    // a purple field with a pink and cyan figure, like a BOOA on a coloured background
+    const size = 12;
+    const img: number[] = [];
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const inFigure = x >= 4 && x <= 9 && y >= 3;
+      img.push(...(!inFigure ? [80, 69, 155, 255] : (x + y) % 3 ? [255, 119, 168, 255] : [60, 210, 220, 255]));
+    }
+    const { accents, background, bright } = pictureColours(img, size);
+    // the big score takes the colour at full strength; the bands take it toned down for white text
+    expect(bright).toBe('#ff77aa');
+    expect(background).toBe('#50459b');
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(accents[0].slice(i, i + 2), 16));
+    expect(r).toBeGreaterThan(b);
+    expect(r).toBeGreaterThan(g + 40);
+    // and no second colour is the background either
+    for (const hex of accents) expect(hex).not.toMatch(/^#(4|5)\d4\d9|^#50459b/);
+    // a picture that is only its background keeps no colour at all rather than that one
+    expect(pictureColours(Array.from({ length: size * size }, () => [80, 69, 155, 255]).flat(), size).accents).toEqual([]);
+  });
+
+  it('keeps the big score readable on whatever is behind it', () => {
+    const contrast = (a: string, b: string) => {
+      const lum = (hex: string) => { const [r, g, bl] = [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
+      const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    expect(numberColour('#a25f5f', '#000000')).toBe('#a25f5f');
+    expect(numberColour('#6f7472', '#e3e5e4')).toBe('#6f7472');
+    // the grey of a colourless picture on that picture's grey background (Normie #1) is among them
+    for (const [accent, ground] of [['#50459b', '#50459b'], ['#111111', '#0a0a0a'], ['#e0e0e0', '#e3e5e4'], ['#52e0a0', '#52ffa9'], ['#6f7472', '#48494b']]) {
+      expect(contrast(numberColour(accent, ground), ground), `${accent} on ${ground}`).toBeGreaterThanOrEqual(3);
+    }
+    expect(numberColour('#a25f5f', null)).toBe('#a25f5f');
+  });
+
+  it('lets a colour that covers clearly more of the picture lead over a slightly more saturated one', () => {
+    // BOOA #164 as it is: a purple field, 692 pink pixels, 373 cyan ones
+    const px = (list: [number, number, number, number][]) => list.flatMap(([r, g, b, n]) => Array.from({ length: n }, () => [r, g, b, 255])).flat();
+    const { bright } = pictureColours([...px([[64, 53, 120, 64]]), ...px([[64, 53, 120, 1693], [255, 150, 191, 692], [108, 240, 211, 373], [128, 128, 128, 268]])], 64);
+    expect(bright).toBe('#ff99bb');
+  });
+});

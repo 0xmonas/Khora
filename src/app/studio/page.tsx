@@ -1,9 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, ExternalLink } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ExternalLink } from 'lucide-react';
 import { Header } from '@/components/layouts/Header';
 import { Footer } from '@/components/layouts/Footer';
 import {
@@ -39,16 +40,16 @@ const TOOLS: ToolCard[] = [
   {
     id: 'my-booas',
     title: 'My BOOAs',
-    description: 'Your BOOAs and their onchain agents in one place. Change the look, paint and words, link the agent wallet, check the verified badge, export agent files, and jump to chat or the ident card.',
+    description: 'Your BOOAs and their onchain agents in one place. Change the look, paint and words, link the agent wallet, check the verified badge, export agent files, and jump to chat or the agent card.',
     href: '/studio/my-booas',
     media: 'my-booas.svg',
     tag: 'NEW',
   },
   {
     id: 'bridge',
-    title: 'Bridge',
+    title: 'AgentBind',
     description: 'Turn any NFT into an ERC-8004 registered agent. Pick an NFT, set its identity, bind it onchain, and link its runtime wallet.',
-    href: '/bridge',
+    href: '/agentbind',
     media: 'bridge.svg',
     tag: 'LIVE',
   },
@@ -69,10 +70,10 @@ const TOOLS: ToolCard[] = [
     tag: 'NEW',
   },
   {
-    id: 'ident-cards',
-    title: 'Ident Cards',
-    description: 'Look up any BOOA agent by token ID. View on-chain pixel art, traits, and ERC-8004 identity.',
-    href: '/agents',
+    id: 'agent-cards',
+    title: 'Agent Cards',
+    description: 'A card for any NFT that is a registered agent, in any collection. Search, open, and save it.',
+    href: '/agent-cards',
     media: 'ident.svg',
     tag: 'LIVE',
   },
@@ -257,64 +258,56 @@ function ToolMedia({ src, alt, priority }: { src: string; alt: string; priority?
   );
 }
 
-function InternalToolCard({ tool }: { tool: ToolCard }) {
+// Studio is laid out as a desktop: a menu bar, the tools as apps, and a status bar that says what the pointed one does.
+// Three shelves, never mixed: BOOA's own tools (the collection and its holders), the open ones that
+// work for any NFT in any collection, and the ones the community built.
+const GROUPS = ['All', 'BOOA', 'Open', 'Community'] as const;
+type Group = (typeof GROUPS)[number];
+const SHELVES: { group: Exclude<Group, 'All'>; note: string }[] = [
+  { group: 'BOOA', note: 'For the collection and its holders' },
+  { group: 'Open', note: 'For any NFT, in any collection' },
+  { group: 'Community', note: 'Built by the community' },
+];
+const OPEN = new Set(['bridge', 'agent-cards']);
+const groupOf = (tool: ToolCard): Group => (tool.external ? 'Community' : OPEN.has(tool.id) ? 'Open' : 'BOOA');
+
+type Point = (tool: ToolCard) => void;
+const APP = 'group block w-full text-center outline-none';
+
+/** An app on the desktop: its picture and its name. */
+function AppFace({ tool }: { tool: ToolCard }) {
   return (
-    <Link href={tool.href} className="group block">
-      <div className="relative aspect-square overflow-hidden rounded-lg bg-neutral-100 dark:bg-neutral-900 ring-1 ring-neutral-200/60 dark:ring-neutral-800 transition-all duration-300 group-hover:ring-neutral-400 dark:group-hover:ring-neutral-600">
-        <ToolMedia src={tool.media} alt={tool.title} priority={tool.id === TOOLS[0]?.id} />
-        {tool.tag && (
-          <span
-            className="absolute top-2 right-2 text-[8px] uppercase tracking-[0.15em] px-1.5 py-0.5 border border-green-600/80 dark:border-green-500/80 text-green-700 dark:text-green-400 bg-background/85 backdrop-blur-sm rounded-sm"
-            style={font}
-          >
-            {tool.tag}
+    <>
+      <span className={`relative block w-full max-w-[112px] mx-auto aspect-square overflow-hidden rounded-xl bg-neutral-200 dark:bg-neutral-800 ring-1 ring-black/10 dark:ring-white/10 shadow-sm transition-transform duration-200 group-hover:-translate-y-1 group-active:translate-y-0 group-active:scale-95 group-focus-visible:ring-2 group-focus-visible:ring-neutral-900 dark:group-focus-visible:ring-neutral-100 ${tool.tag === 'CLOSED' ? 'grayscale opacity-60' : ''}`}>
+        <ToolMedia src={tool.media} alt="" priority={tool.id === TOOLS[0]?.id} />
+        {tool.external && (
+          <span className="absolute bottom-1 right-1 p-0.5 rounded bg-background/90">
+            <ExternalLink className="w-2.5 h-2.5 text-foreground" />
           </span>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-        <div className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-          <ArrowRight className="w-3.5 h-3.5 text-white drop-shadow-md" />
-        </div>
-      </div>
-      <div className="mt-3 space-y-1">
-        <h3 className="text-xs text-foreground" style={font}>{tool.title}</h3>
-        <p className="text-[10px] text-muted-foreground leading-relaxed line-clamp-2" style={font}>{tool.description}</p>
-      </div>
+      </span>
+      <span className="mt-2 mx-auto block w-fit max-w-full truncate px-1.5 py-0.5 rounded text-[11px] text-foreground transition-colors group-hover:bg-neutral-900 group-hover:text-white dark:group-hover:bg-neutral-100 dark:group-hover:text-black" style={font}>
+        {tool.title}
+      </span>
+    </>
+  );
+}
+
+function InternalApp({ tool, point, launch }: { tool: ToolCard; point: Point; launch: (e: React.MouseEvent<HTMLAnchorElement>, href: string) => void }) {
+  return (
+    <Link href={tool.href} onClick={(e) => launch(e, tool.href)} onMouseEnter={() => point(tool)} onFocus={() => point(tool)} className={APP}>
+      <AppFace tool={tool} />
     </Link>
   );
 }
 
-function ExternalToolCard({ tool }: { tool: ToolCard }) {
+function ExternalApp({ tool, point }: { tool: ToolCard; point: Point }) {
   const [showModal, setShowModal] = useState(false);
 
   return (
     <>
-      <button
-        onClick={() => setShowModal(true)}
-        className="group block text-left w-full"
-      >
-        <div className="relative aspect-square overflow-hidden rounded-lg bg-neutral-100 dark:bg-neutral-900 ring-1 ring-neutral-200/60 dark:ring-neutral-800 transition-all duration-300 group-hover:ring-amber-500/50 dark:group-hover:ring-amber-400/50">
-          <ToolMedia src={tool.media} alt={tool.title} />
-          <span
-            className="absolute top-2 right-2 text-[8px] uppercase tracking-[0.15em] px-1.5 py-0.5 border border-amber-600/80 dark:border-amber-500/80 text-amber-700 dark:text-amber-400 bg-background/85 backdrop-blur-sm rounded-sm"
-            style={font}
-          >
-            Community
-          </span>
-          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-          <div className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <ExternalLink className="w-3.5 h-3.5 text-white drop-shadow-md" />
-          </div>
-        </div>
-        <div className="mt-3 space-y-1">
-          <h3 className="text-xs text-foreground flex items-center gap-1" style={font}>
-            {tool.title}
-            <ExternalLink className="w-2.5 h-2.5 text-muted-foreground/40" />
-          </h3>
-          <p className="text-[10px] text-muted-foreground leading-relaxed line-clamp-2" style={font}>{tool.description}</p>
-          {tool.creator && (
-            <p className="text-[9px] text-muted-foreground/50 pt-0.5" style={font}>by {tool.creator}</p>
-          )}
-        </div>
+      <button onClick={() => setShowModal(true)} onMouseEnter={() => point(tool)} onFocus={() => point(tool)} className={APP}>
+        <AppFace tool={tool} />
       </button>
 
       <Dialog open={showModal} onOpenChange={setShowModal}>
@@ -387,12 +380,42 @@ function ExternalToolCard({ tool }: { tool: ToolCard }) {
   );
 }
 
-function ToolCardItem({ tool }: { tool: ToolCard }) {
-  if (tool.external) return <ExternalToolCard tool={tool} />;
-  return <InternalToolCard tool={tool} />;
+function Clock() {
+  const [now, setNow] = useState('');
+  useEffect(() => {
+    const tick = () => setNow(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    tick();
+    const id = setInterval(tick, 15_000);
+    return () => clearInterval(id);
+  }, []);
+  return <time className="tabular-nums">{now}</time>;
 }
 
 export default function StudioPage() {
+  const router = useRouter();
+  const [group, setGroup] = useState<Group>('All');
+  const [pointed, setPointed] = useState<ToolCard | null>(null);
+  const shown = group === 'All' ? TOOLS : TOOLS.filter((tool) => groupOf(tool) === group);
+  const shelves = SHELVES.filter((shelf) => group === 'All' || shelf.group === group);
+
+  // An app opens out of its own icon: the next page is revealed from where the icon was (see theme-open in globals.css).
+  const arrived = useRef<(() => void) | null>(null);
+  useEffect(() => () => arrived.current?.(), []);
+  const launch = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    e.preventDefault();
+    const icon = e.currentTarget.getBoundingClientRect();
+    const root = document.documentElement;
+    root.style.setProperty('--theme-x', `${icon.left + icon.width / 2}px`);
+    root.style.setProperty('--theme-y', `${icon.top + icon.width / 2}px`);
+    document.startViewTransition(() => new Promise<void>((resolve) => {
+      arrived.current = resolve;
+      setTimeout(resolve, 1500);
+      router.push(href);
+    }));
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Header />
@@ -401,24 +424,54 @@ export default function StudioPage() {
           <div className="w-full lg:grid lg:grid-cols-12">
             <div className="hidden lg:block lg:col-span-1" />
             <div className="lg:col-span-10">
-              {/* Title */}
-              <div className="max-w-2xl space-y-3">
-                <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest" style={font}>
-                  BOOA
-                </p>
-                <h1 className="text-2xl sm:text-3xl text-foreground" style={font}>
-                  Studio
-                </h1>
-                <p className="text-sm text-muted-foreground leading-relaxed max-w-lg" style={font}>
-                  Tools and utilities for the BOOA collection.
-                </p>
-              </div>
+              <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 overflow-hidden" style={font}>
+                {/* Menu bar */}
+                <div className="flex items-center justify-between gap-4 h-10 px-4 border-b border-neutral-200 dark:border-neutral-800 bg-background/70 text-[11px]">
+                  <div className="flex items-center gap-1 min-w-0">
+                    <h1 className="shrink-0 pr-3 text-foreground">BOOA Studio</h1>
+                    {GROUPS.map((g) => (
+                      <button key={g} onClick={() => setGroup(g)} aria-pressed={group === g}
+                        className={`px-2 py-1 rounded transition-colors ${group === g ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black' : 'text-muted-foreground hover:text-foreground'}`}>
+                        {g}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="hidden sm:flex items-center gap-4 text-muted-foreground">
+                    <span className="tabular-nums">{shown.length} tools</span>
+                    <Clock />
+                  </div>
+                </div>
 
-              {/* Tool Grid */}
-              <div className="mt-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-5 gap-y-8">
-                {TOOLS.map((tool) => (
-                  <ToolCardItem key={tool.id} tool={tool} />
-                ))}
+                {/* Desktop */}
+                <div className="min-h-[52vh] p-5 md:p-10 space-y-10 bg-[radial-gradient(hsl(var(--border))_1px,transparent_1px)] [background-size:16px_16px]"
+                  onMouseLeave={() => setPointed(null)}>
+                  {shelves.map((shelf) => (
+                    <section key={shelf.group} aria-labelledby={`shelf-${shelf.group}`}>
+                      <h2 id={`shelf-${shelf.group}`} className="flex flex-wrap items-baseline gap-x-3 pb-5 text-[11px]">
+                        <span className="text-foreground">{shelf.group}</span>
+                        <span className="text-muted-foreground">{shelf.note}</span>
+                      </h2>
+                      <div className="grid content-start grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-x-3 gap-y-7">
+                        {shown.filter((tool) => groupOf(tool) === shelf.group).map((tool) => (tool.external
+                          ? <ExternalApp key={tool.id} tool={tool} point={setPointed} />
+                          : <InternalApp key={tool.id} tool={tool} point={setPointed} launch={launch} />))}
+                      </div>
+                    </section>
+                  ))}
+                </div>
+
+                {/* Status bar */}
+                <p className="flex items-center gap-2 h-10 px-4 border-t border-neutral-200 dark:border-neutral-800 bg-background/70 text-[11px] text-muted-foreground" role="status">
+                  {pointed ? (
+                    <>
+                      <span className="shrink-0 text-foreground">{pointed.title}</span>
+                      <span className="truncate">{pointed.description}</span>
+                      {pointed.creator && <span className="shrink-0 hidden sm:inline">by {pointed.creator}</span>}
+                    </>
+                  ) : (
+                    <span className="truncate">Tools and utilities for the BOOA collection.</span>
+                  )}
+                </p>
               </div>
             </div>
             <div className="hidden lg:block lg:col-span-1" />

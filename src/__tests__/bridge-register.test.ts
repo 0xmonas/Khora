@@ -27,7 +27,7 @@ describe('what Bridge may register', () => {
     expect(plan).toEqual({
       ok: false,
       reason: 'erc1155',
-      message: 'This is an ERC-1155 token. It can have many holders, and each of them would control the same agent, so Bridge does not register it.',
+      message: 'This is an ERC-1155 token. It can have many holders, and each of them would control the same agent, so AgentBind does not register it.',
     });
     expect(registerPlan({ chain: 'polygon', tokenType: 'ERC1155' })).toMatchObject({ reason: 'erc1155' });
   });

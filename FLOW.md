@@ -36,7 +36,7 @@
 
    Served as GET /api/v1/booas/{id} and GET /api/v1/booas/{id}/{file}.
    Also read by booa-image, agent-files, booa-token, agent-chat, agent-lore
-   and the Ident Card OG image.
+   and the Agent Cards page and its share image.
 
 
 ═══════════════════════════════════════════════════════════════════════
@@ -58,7 +58,10 @@
              links         OpenSea + onchainchecker (Shape contract while
                            the token is still on Shape)
 
- /agents            Ident Cards: look up a token ID → /agent/ethereum/{tokenId}
+ /agent-cards       Agent Cards: search any collection's agents (Adapterscan,
+                    read by the browser) → /agent-cards/{chain}/{contract}/{tokenId}
+                    poster, scores (8004scan), card to download, share image.
+                    /agents and /agent/{chain}/{id} 308 here.
  /booask            BOOASK oracle (see AI)
  /studio            tools (see STUDIO)
  /docs              docs site, source src/app/docs/content.ts
@@ -79,7 +82,7 @@
 
  Owned BOOAs:
    GET /api/fetch-nfts?address=…&chain=ethereum&contract=BOOA
-   one route for My BOOAs, Awaken, Bridge,
+   one route for My BOOAs, Awaken, AgentBind,
    BOOASK and the gallery's "mine" filter
    GET /api/migration/holdings/{address} adds BOOAs still on Shape
    Both read the owner of every token at one block from the chain
@@ -124,7 +127,7 @@
    head read in the last 10 s? The adapter would accept a second register
    and mint a second agent, so nothing is sent until this answers "no".
    It cannot see a register still in the mempool, or one mined while the
-   wallet prompt is open. Bridge runs the same check for a BOOA →
+   wallet prompt is open. AgentBind runs the same check for a BOOA →
  adapter.register(ERC721, BOOA, tokenId, agentURI)
    • the registry mints a new 8004 agent, owned by the adapter
    • whoever holds the NFT controls the agent; a sale moves control,
@@ -138,7 +141,7 @@
  The BOOA already has an 8004 agent registered straight on the registry?
  It stays wallet-owned: the adapter has no call that takes over an
  existing agent. Awaken registers a new one; the older agent can still
- be edited from Bridge → Agents.
+ be edited from AgentBind → Agents.
 
 
 ═══════════════════════════════════════════════════════════════════════
@@ -183,14 +186,15 @@
 
  agentId, awakened date, verified, agent wallet, services and skills
  from GET /api/agent-registry/1/{id}; Chat (/studio/agent-chat?token=),
- Ident (/agent/ethereum/{id}), Bridge
+ Card (/agent-cards/mainnet/{BOOA contract}/{id}), AgentBind
    not awakened              → Awaken (/studio/awaken?token={id})
    wallet set by an earlier
    holder (walletStale)      → warning + Relink
 
  Link the agent wallet:
    the agent signs an EIP-712 consent with its own wallet
-   → it hands you booa.app/bridge?link=…
+   → it hands you booa.app/agentbind?link=… (the current template
+     still prints booa.app/bridge?link=…, which 308s to it)
    → open it with the holder wallet → Agents → Runtime wallet → confirm
    → adapter.setAgentWallet
    → /api/agent-registry/1/{id} shows agentWallet
@@ -214,9 +218,11 @@
                            ANY NFT: BRIDGE
 ═══════════════════════════════════════════════════════════════════════
 
- /bridge (also a Studio card)
+ /agentbind (also a Studio card; /bridge 308s here)
 
- 1. select     NFTs tab: /api/fetch-nfts on any of the 17 chains
+ 1. select     NFTs tab: collections first (/api/fetch-collections on any
+               of the 17 chains), then one collection's NFTs
+               (/api/fetch-nfts with contract=)
                Agents tab: /api/discover-agents (existing 8004 agents)
                an NFT that already has a bound agent opens that agent
                (BOOA: /api/awakened/check; other collections: the
@@ -228,7 +234,7 @@
                                agentURI) on the NFT's own chain, where
                                the adapter is deployed (Ethereum, Base,
                                Robinhood Chain). On the other chains,
-                               and for ERC-1155 tokens, Bridge says why
+                               and for ERC-1155 tokens, AgentBind says why
                                it cannot register. The bound-agent check
                                runs again first; no answer, nothing sent
                existing agent  registry.setAgentURI(agentId, agentURI)
@@ -338,7 +344,7 @@
 
  /studio, 17 tools, each with a 32x32 C64 pixel logo (public/studio/*.svg)
 
-   Awaken · My BOOAs · Bridge · Agent Console · BOOASK · Ident Cards
+   Awaken · My BOOAs · AgentBind · Agent Console · BOOASK · Agent Cards
    Writers Room · Spriteworks · BOOASCII · Img2Booa
    Agent Sound · Banner Builder · Agent Chat · Agent Lore · Persona Quiz
    Agent Layers · Pixel Forge
@@ -361,7 +367,7 @@
 
 
 ═══════════════════════════════════════════════════════════════════════
-                           API MAP (44 routes)
+                           API MAP (45 routes)
 ═══════════════════════════════════════════════════════════════════════
 
  BOOA data (single source)
@@ -384,6 +390,7 @@
 
  Wallet + collection
    GET   /api/fetch-nfts                        NFTs in a wallet (BOOA: chain; others: Alchemy)
+   GET   /api/fetch-collections                 NFT collections a wallet holds on one chain (Alchemy)
    GET   /api/gallery                           collection via Alchemy; its art can
                                                 lag behind holder edits; booa.app
                                                 no longer calls it

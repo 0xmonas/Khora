@@ -83,7 +83,7 @@ Used for blockchain RPC calls and NFT data fetching. See Alchemy's Privacy Polic
 
 Adapterscan
 
-When you pick or register an NFT of a collection other than BOOA in Bridge, your browser asks adapterscan.com whether that NFT already has an agent. The request carries the NFT's chain, contract address and token id.
+When you pick or register an NFT of a collection other than BOOA in AgentBind, your browser asks adapterscan.com whether that NFT already has an agent. The request carries the NFT's chain, contract address and token id.
 
 Wallet Providers
 

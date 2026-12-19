@@ -323,8 +323,8 @@ export default function AwakenPage() {
                                 <Fragment key={nft.tokenId}>
                                 <button onClick={() => { sfx.playClick(); if (busy || isSel) return; setSelected(nft); setError(null); setState('idle'); }} disabled={busy}
                                   className={`relative aspect-square rounded-md overflow-hidden transition-all disabled:cursor-not-allowed ${
-                                    isSel ? 'ring-2 ring-neutral-900 dark:ring-neutral-100' : 'ring-1 ring-neutral-200 dark:ring-neutral-800 hover:ring-neutral-400 dark:hover:ring-neutral-600'
-                                  }`} title={nft.name || `BOOA #${nft.tokenId}`}>
+                                    isSel ? 'ring-2 ring-neutral-900 dark:ring-neutral-100 ring-offset-2 ring-offset-background' : 'ring-1 ring-neutral-200 dark:ring-neutral-800 hover:ring-neutral-400 dark:hover:ring-neutral-600'
+                                  } ${selected && !isSel ? 'opacity-40 hover:opacity-100' : ''}`} title={nft.name || `BOOA #${nft.tokenId}`}>
                                   {nft.image ? (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img src={nft.image} alt={nft.name} className="w-full h-full object-cover" style={{ imageRendering: 'pixelated' }} />
@@ -335,7 +335,16 @@ export default function AwakenPage() {
                                 {/* Opens right under the row of the BOOA that was picked: the dense grid lets the tiles after it finish that row. */}
                                 {isSel && (
                                   <div className="col-span-full rounded-md border border-neutral-200 dark:border-neutral-800 p-3 space-y-3">
-                                    <p className="text-xs text-foreground" style={font}>{nft.name || `BOOA #${nft.tokenId}`}</p>
+                                    <div className="flex items-center gap-3">
+                                      {/* The picked one, shown again here so there is no doubt which it is */}
+                                      <div className="w-12 h-12 shrink-0 rounded-md overflow-hidden ring-1 ring-neutral-200 dark:ring-neutral-800 bg-neutral-50 dark:bg-neutral-900">
+                                        {nft.image && (
+                                          // eslint-disable-next-line @next/next/no-img-element
+                                          <img src={nft.image} alt="" className="w-full h-full object-cover" style={{ imageRendering: 'pixelated' }} />
+                                        )}
+                                      </div>
+                                      <p className="text-xs text-foreground" style={font}>{nft.name || `BOOA #${nft.tokenId}`}</p>
+                                    </div>
                                     <AgentRecords tokenId={Number(nft.tokenId)} viewer={address ?? null} only="wallet-owned"
                                       lead="This BOOA already has agent records. Awaken opens a new agent bound to the NFT. The older ones stay with the wallet that owns them." />
                                     <div className="flex flex-wrap items-center gap-3">

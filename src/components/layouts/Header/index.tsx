@@ -107,12 +107,16 @@ function WalletButton() {
   );
 }
 
-type NavLink = { href: string; label: string; highlight?: boolean; shimmer?: boolean };
+type NavLink = { href: string; label: string; highlight?: boolean; shimmer?: boolean; sparkle?: boolean };
 
 const NAV_LINKS: NavLink[] = [
-  { href: '/booa', label: 'BOOA' },
-  { href: '/migrate', label: 'Migrate', shimmer: true },
+  { href: '/', label: 'Home' },
+  { href: '/booa', label: 'Collection' },
   { href: '/studio', label: 'Studio' },
+  // The ones with an effect sit together at the end
+  { href: '/agent-cards', label: 'Agent Cards', sparkle: true },
+  { href: '/migrate', label: 'Migrate', shimmer: true },
+  { href: '/agentbind', label: 'AgentBind', sparkle: true },
 ];
 
 const ACCOUNT_LINKS: NavLink[] = [
@@ -186,6 +190,8 @@ export function Header() {
                     className={`text-sm transition-colors ${
                       link.shimmer
                         ? 'rainbow-shimmer font-semibold hover:opacity-80'
+                        : link.sparkle
+                          ? 'star-sparkle font-semibold hover:opacity-80'
                         : link.highlight
                           ? 'text-green-600 dark:text-green-500 hover:text-foreground'
                           : 'text-muted-foreground hover:text-foreground'
@@ -272,6 +278,8 @@ export function Header() {
               className={`text-lg transition-colors ${
                 link.shimmer
                   ? 'rainbow-shimmer font-semibold hover:opacity-80'
+                  : link.sparkle
+                    ? 'star-sparkle font-semibold hover:opacity-80 self-start'
                   : link.highlight
                     ? 'text-green-600 dark:text-green-500 hover:text-foreground'
                     : 'text-muted-foreground hover:text-foreground'

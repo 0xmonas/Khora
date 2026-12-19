@@ -20,7 +20,7 @@ export function registerPlan(nft: Pick<NFTItem, 'chain' | 'tokenType'>): Registe
     return {
       ok: false,
       reason: 'erc1155',
-      message: 'This is an ERC-1155 token. It can have many holders, and each of them would control the same agent, so Bridge does not register it.',
+      message: 'This is an ERC-1155 token. It can have many holders, and each of them would control the same agent, so AgentBind does not register it.',
     };
   }
   const chain = CHAIN_CONFIG[nft.chain as SupportedChain];

@@ -53,6 +53,11 @@ function isBooaOriginContract(caipContract: string): boolean {
   });
 }
 
+export interface OpenCollection {
+  contractAddress: string;
+  name: string;
+}
+
 export interface LinkPreview {
   blob: AgentWalletBlob;
   agentTokenId: number;
@@ -62,6 +67,11 @@ export interface LinkPreview {
 }
 
 interface BridgeContextType {
+  // The collection whose NFTs are listed (null = the collections view)
+  collection: OpenCollection | null;
+  openCollection: (c: OpenCollection) => void;
+  closeCollection: () => void;
+
   // NFT listing
   nfts: NFTItem[];
   loading: boolean;
@@ -153,6 +163,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [pageKey, setPageKey] = useState<string | null>(null);
+  const [collection, setCollection] = useState<OpenCollection | null>(null);
   const selectedChain = useMemo<BridgeChain>(() => {
     return SUPPORTED_CHAINS.find((key) => CHAIN_CONFIG[key].chainId === walletChainId) ?? 'ethereum';
   }, [walletChainId]);
@@ -181,7 +192,8 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
   const [linkPreview, setLinkPreview] = useState<LinkPreview | null>(null);
 
   // Read ?link=<blob> once on mount: the runtime hands the holder a
-  // booa.app/bridge?link=… deep-link, so linking is select-agent + confirm.
+  // booa.app/agentbind?link=… deep-link (older agents: /bridge?link=…, redirected here with
+  // its query), so linking is select-agent + confirm.
   // The param is stripped from the URL immediately so the code does not linger in
   // history, referrers or analytics beacons.
   useEffect(() => {
@@ -220,8 +232,9 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   // Fetch NFTs when address or chain changes
+  // NFTs are listed one collection at a time; a wallet can hold thousands across all of them.
   const fetchNFTs = useCallback(async (key?: string | null) => {
-    if (!address) return;
+    if (!address || !collection) return;
     setLoading(true);
     // Loading the next page must not wipe an error that belongs to the open selection.
     if (!key) setError(null);
@@ -229,6 +242,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
       const url = new URL('/api/fetch-nfts', window.location.origin);
       url.searchParams.set('address', address);
       url.searchParams.set('chain', selectedChain);
+      url.searchParams.set('contract', collection.contractAddress);
       if (key) url.searchParams.set('pageKey', key);
 
       const res = await fetch(url.toString());
@@ -249,7 +263,10 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [address, selectedChain]);
+  }, [address, selectedChain, collection]);
+
+  // Collections belong to one wallet on one chain.
+  useEffect(() => { setCollection(null); }, [address, selectedChain]);
 
   useEffect(() => {
     if (isConnected && address) {
@@ -931,6 +948,16 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     }
   }, [linkPreview, walletChainId, switchChainAsync, writeContractAsync, wagmiConfig, publicClient]);
 
+  const openCollection = useCallback((c: OpenCollection) => {
+    clearSelection();
+    setCollection(c);
+  }, [clearSelection]);
+
+  const closeCollection = useCallback(() => {
+    clearSelection();
+    setCollection(null);
+  }, [clearSelection]);
+
   const plan = useMemo(
     () => (selectedNFT && !isExistingAgent ? registerPlan(selectedNFT) : null),
     [selectedNFT, isExistingAgent],
@@ -944,6 +971,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <BridgeContext.Provider value={{
+      collection, openCollection, closeCollection,
       nfts, loading, loadMore, refresh, hasMore, selectedChain,
       selectedNFT, selectNFT, clearSelection, isExistingAgent, isAdapterBound, configLoading, plan, openedFor,
       agentName, setAgentName, agentDescription, setAgentDescription, agentImage,

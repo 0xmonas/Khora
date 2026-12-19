@@ -270,7 +270,7 @@ export default function AgentLayersPage() {
               <a href="https://opensea.io/collection/booa" target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-2">Get a BOOA</a>
               <Link href="/docs/hermes" className="text-foreground underline underline-offset-2">Setup Guide</Link>
               <Link href="/studio/my-booas" className="text-foreground underline underline-offset-2">Download Agent Files</Link>
-              <Link href="/bridge" className="text-foreground underline underline-offset-2">Register on ERC-8004</Link>
+              <Link href="/agentbind" className="text-foreground underline underline-offset-2">Register on ERC-8004</Link>
             </div>
           </div>
 

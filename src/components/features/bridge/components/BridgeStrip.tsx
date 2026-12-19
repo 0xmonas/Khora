@@ -14,7 +14,7 @@ const font = { fontFamily: 'var(--font-departure-mono)' };
 export function BridgeStrip({ onClose }: { onClose: () => void }) {
   const {
     selectedNFT, isExistingAgent, configLoading, plan, openedFor,
-    agentName, register, updateAgent, error, step, note, registerTxHash,
+    agentName, agentImage, register, updateAgent, error, step, note, registerTxHash,
   } = useBridge();
   // An existing agent is opened to be edited, so its details start open.
   const [details, setDetails] = useState(isExistingAgent);
@@ -29,6 +29,15 @@ export function BridgeStrip({ onClose }: { onClose: () => void }) {
   return (
     <div className="col-span-full rounded-md border border-neutral-200 dark:border-neutral-800 p-3 space-y-3">
       <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+        {/* The picked one, shown again here so there is no doubt which it is */}
+        <div className="relative w-12 h-12 shrink-0 rounded-md overflow-hidden ring-1 ring-neutral-200 dark:ring-neutral-800 bg-neutral-50 dark:bg-neutral-900">
+          {(agentImage || selectedNFT.image) && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={agentImage || selectedNFT.image} alt="" className="w-full h-full object-cover"
+              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+          )}
+        </div>
         <div className="min-w-0 space-y-0.5">
           <p className="text-xs text-foreground truncate" style={font}>{agentName || selectedNFT.name || `#${selectedNFT.tokenId}`}</p>
           <p className="text-[10px] text-muted-foreground truncate" style={font}>
@@ -40,6 +49,7 @@ export function BridgeStrip({ onClose }: { onClose: () => void }) {
               </a>
             )}
           </p>
+        </div>
         </div>
         <button onClick={onClose} disabled={busy} aria-label="Close"
           className="p-1.5 rounded-md text-muted-foreground/60 hover:text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors disabled:opacity-30">

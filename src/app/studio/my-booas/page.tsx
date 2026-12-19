@@ -10,12 +10,13 @@ import { Header } from '@/components/layouts/Header';
 import { Footer } from '@/components/layouts/Footer';
 import { ConnectPrompt } from '@/components/features/generator/components/ConnectPrompt';
 import { awakenedHere } from '@/lib/awakened-here';
-import { getBooaEthAddress } from '@/lib/contracts/booa-eth';
+import { BOOA_ETH_ADDRESS, getBooaEthAddress } from '@/lib/contracts/booa-eth';
 import { BOOA_CONFIG_ABI, OVERRIDE_COMPONENTS, LIMITS, KEEP, getBooaConfigAddress, vibeError, encodeBg, decodeBg } from '@/lib/contracts/booa-config';
 import { decodeAbiParameters } from 'viem';
 import { BOOA_PERSONALITY, BOOA_BOUNDARIES, PERSONALITY_LIST, BOUNDARY_LIST, type BooaCategory } from '@/lib/booa-taxonomy';
 import { OASF_SKILLS, OASF_DOMAINS } from '@/lib/oasf-taxonomy';
 import { AgentRecords } from '@/components/features/AgentRecords';
+import { PickList } from '@/components/features/PickList';
 import { BOOA_PALETTES, C64, LEVELS, posterize, renderPreview, renderGrid, svgToGrid, bgSlot, outsideMask, type PaintEntry } from '@/lib/booa-palettes';
 import { BOOA_V2_STORAGE_ABI, getV2StorageAddress } from '@/lib/contracts/booa-v2';
 import { traitsToAgent } from '@/utils/helpers/exportFormats';
@@ -79,78 +80,6 @@ const fromIdx = (list: string[], idx: readonly number[]) => idx.map((i) => list[
 interface Form { palette: number; levels: number; bg: string; keep: number; vibe: string; personality: string[]; boundaries: string[]; skills: string[]; domains: string[] }
 
 type Step = 'idle' | 'switching' | 'saving' | 'done' | 'error';
-
-function PickList({ title, cats, max, picked, onChange, original, keep, onKeep }: {
-  title: string; cats: BooaCategory[]; max: number; picked: string[]; onChange: (v: string[]) => void;
-  original: string[]; keep: boolean; onKeep: (v: boolean) => void;
-}) {
-  const [q, setQ] = useState('');
-  const [open, setOpen] = useState<string | null>(null);
-  const lq = q.toLowerCase();
-  const toggle = (item: string) => {
-    sfx.playClick();
-    if (picked.includes(item)) return onChange(picked.filter((p) => p !== item));
-    if (picked.length >= max) return;
-    onChange([...picked, item]);
-  };
-  return (
-    <div className="space-y-2 rounded-md border border-neutral-200 dark:border-neutral-800 p-3">
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-foreground" style={font}>{title}</span>
-        <span className="text-[10px] text-muted-foreground/60" style={font}>{picked.length}/{max}</span>
-      </div>
-      {original.length > 0 && (
-        <div className="flex items-start justify-between gap-2">
-          <p className="text-[10px] text-muted-foreground/60 line-clamp-2" style={font} title={original.join(', ')}>
-            Mint: {original.join(' · ')}
-          </p>
-          <button onClick={() => { sfx.playClick(); onKeep(!keep); }} disabled={picked.length === 0} title={picked.length === 0 ? 'Nothing picked, mint values stay' : keep ? 'Your picks are added to the mint values' : 'Your picks replace the mint values'}
-            className={`text-[10px] px-2 py-0.5 rounded-md border shrink-0 transition-colors disabled:opacity-40 ${keep ? 'border-neutral-900 dark:border-neutral-100 text-foreground' : 'border-neutral-200 dark:border-neutral-800 text-muted-foreground hover:border-neutral-400 dark:hover:border-neutral-600'}`} style={font}>
-            {picked.length === 0 ? 'mint stays' : keep ? 'keeps mint' : 'replaces mint'}
-          </button>
-        </div>
-      )}
-      {picked.length > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {picked.map((p) => (
-            <button key={p} onClick={() => toggle(p)} className="text-[10px] px-2 py-0.5 rounded-md bg-neutral-900 dark:bg-neutral-700 text-white hover:opacity-80" style={font}>
-              {p} ×
-            </button>
-          ))}
-        </div>
-      )}
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search"
-        className="w-full text-[11px] px-2 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-800 bg-transparent outline-none focus:border-neutral-400 dark:focus:border-neutral-600" style={font} />
-      <div className="max-h-44 overflow-y-auto rounded-md border border-neutral-200 dark:border-neutral-800 divide-y divide-neutral-100 dark:divide-neutral-800">
-        {cats.map((c) => {
-          const items = lq ? c.items.filter((i) => i.toLowerCase().includes(lq)) : c.items;
-          if (items.length === 0) return null;
-          const isOpen = !!lq || open === c.label;
-          return (
-            <div key={c.label}>
-              <button onClick={() => setOpen(isOpen && !lq ? null : c.label)} className="w-full text-left text-[10px] px-2 py-1.5 text-muted-foreground hover:text-foreground" style={font}>
-                {c.label} <span className="opacity-50">({items.length})</span>
-              </button>
-              {isOpen && (
-                <div className="flex flex-wrap gap-1 px-2 pb-2">
-                  {items.map((i) => {
-                    const on = picked.includes(i);
-                    return (
-                      <button key={i} onClick={() => toggle(i)} disabled={!on && picked.length >= max}
-                        className={`text-[10px] px-2 py-0.5 rounded-md border transition-colors disabled:opacity-30 ${on ? 'border-neutral-900 dark:border-neutral-100 text-foreground' : 'border-neutral-200 dark:border-neutral-800 text-muted-foreground hover:border-neutral-400 dark:hover:border-neutral-600'}`} style={font}>
-                        {i}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 interface ArtChange { part: 'paint' | 'look'; action: 'set' | 'clear' | 'flag' | 'unflag'; by: string | null; owner: string | null; pixels: number | null; tx: string; logIndex: number; at: number | null }
 
@@ -962,8 +891,8 @@ export default function MyBooasPage() {
                               )}
                               <div className="grid grid-cols-3 gap-1.5">
                                 <Link href={`/studio/agent-chat?token=${selected.tokenId}`} className={`${PILL} justify-center`} style={font}>Chat</Link>
-                                <Link href={`/agent/ethereum/${selected.tokenId}`} className={`${PILL} justify-center`} style={font}>Ident</Link>
-                                <Link href="/bridge" className={`${PILL} justify-center`} style={font}>Bridge</Link>
+                                <Link href={`/agent-cards/mainnet/${BOOA_ETH_ADDRESS.toLowerCase()}/${selected.tokenId}`} className={`${PILL} justify-center`} style={font}>Card</Link>
+                                <Link href="/agentbind" className={`${PILL} justify-center`} style={font}>AgentBind</Link>
                               </div>
                             </>
                           ) : (

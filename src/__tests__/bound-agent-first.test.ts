@@ -65,25 +65,6 @@ describe('which agent is the BOOA\'s agent', () => {
     scanned = {};
   });
 
-  it('Ident shows the bound agent when a saved wallet-owned one also exists', async () => {
-    store['agent:registry:1:42'] = { agentId: 7 };
-    const { identAgentId } = await import('@/lib/server/ident-card');
-    expect(await identAgentId(1, 42)).toBe(900);
-  });
-
-  it('Ident still shows the saved agent when nothing is bound', async () => {
-    store['agent:registry:1:42'] = { agentId: 7 };
-    awakening = null;
-    const { identAgentId } = await import('@/lib/server/ident-card');
-    expect(await identAgentId(1, 42)).toBe(7);
-  });
-
-  it('Ident on another chain shows that chain\'s saved agent', async () => {
-    store['agent:registry:137:42'] = { agentId: 7 };
-    const { identAgentId } = await import('@/lib/server/ident-card');
-    expect(await identAgentId(137, 42)).toBe(7);
-  });
-
   it('the status route reports the bound agent first', async () => {
     store['agent:registry:1:42'] = { agentId: 7, registeredBy: SELLER };
     const body = await status('1');

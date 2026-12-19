@@ -2,317 +2,301 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { Github, ArrowRight } from 'lucide-react';
-import { ShaderLogo } from '@/components/ui/ShaderLogo';
-import { CHAIN_META } from '@/utils/constants/chains';
+import { ArrowUpRight } from 'lucide-react';
+import { BooaDemo } from './BooaDemo';
+import { AwakenScene, EditScene, StudioScene } from './HolderScenes';
+import { BridgeDemo } from './BridgeDemo';
+import { AgentCardsDemo } from './AgentCardsDemo';
+import { POSTS } from '@/app/blog/posts';
+import { bindingChainIds } from '@/lib/contracts/booa-adapter';
+import { getRegistryAddress, IDENTITY_REGISTRY_MAINNET } from '@/lib/contracts/identity-registry';
+import { CHAIN_CONFIG } from '@/types/agent';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
 const micro = 'text-[9px] uppercase tracking-[0.2em]';
+const cells = 'gap-px bg-neutral-200 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 rounded-lg overflow-hidden';
 
-/* ═══════════════════════════════════════
-   DATA — reflects the full BOOA ecosystem
-   ═══════════════════════════════════════ */
+/* The page is about BOOA. Top to bottom: the collection (hero), who is behind it (About),
+   what its holders use, then Bridge shown as a platform of its own inside BOOA (for any NFT),
+   and last what anyone can read and build on across the whole site. */
 
-// Mainnets only for the landing chain selector (drop Shape Sepolia).
-const SUPPORTED_CHAINS = CHAIN_META.filter((c) => c.chainId !== 11011);
+// BOOA's own world: only for the collection and its holders. Each card plays its own small figure.
+const HOLDERS = [
+  { title: 'Awaken', text: 'Bind an onchain agent to your BOOA.', href: '/studio/awaken', Scene: AwakenScene },
+  { title: 'My BOOAs', text: 'Change its look, paint, voice and traits.', href: '/studio/my-booas', Scene: EditScene },
+  { title: 'Studio', text: 'Chat, lore, sprites, banners and sound.', href: '/studio', Scene: StudioScene },
+];
 
-function LiveStats() {
-  const [stats, setStats] = useState<{ booaMinted: number; agentsRegistered: number; chainsSupported: number } | null>(null);
-  const [awakened, setAwakened] = useState<number | null>(null);
-  const [selectedChain, setSelectedChain] = useState<number | null>(null);
+// Reading and building: these belong to the whole site, not to one tool.
+const DOCS = [
+  { name: 'Getting Started', href: '/docs/what-is-booa' },
+  { name: 'Your BOOA', href: '/docs/on-chain-art' },
+  { name: 'ERC-8004 Identity', href: '/docs/what-is-erc-8004' },
+  { name: 'Studio Tools', href: '/docs/overview' },
+];
+const LATEST = [...POSTS].sort((x, y) => y.date.localeCompare(x.date)).slice(0, 2);
+const API_SAMPLE = `{
+  "id": 398,
+  "name": "BOOA #398",
+  "home": "ethereum",
+  "identity": {
+    "name": "Petal-Snap",
+    …
+  }
+}`;
+const tile = 'group rounded-lg border border-neutral-200 dark:border-neutral-800 p-6 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors';
+const arrow = 'w-4 h-4 text-muted-foreground/30 group-hover:text-foreground transition-colors';
 
-  useEffect(() => {
-    const url = selectedChain ? `/api/stats?chainId=${selectedChain}` : '/api/stats';
-    fetch(url)
-      .then(r => r.json())
-      .then(setStats)
-      .catch(() => {});
-  }, [selectedChain]);
+// Mainnets where the adapter is deployed, so a new agent can be bound there.
+const BIND_CHAINS = bindingChainIds()
+  .filter((id) => getRegistryAddress(id) === IDENTITY_REGISTRY_MAINNET)
+  .map((id) => Object.values(CHAIN_CONFIG).find((c) => c.chainId === id)?.name)
+  .filter((n): n is string => !!n);
 
-  useEffect(() => {
-    // Awakened = BOOAs bound to an onchain agent via Adapter8004 (default Ethereum).
-    const url = selectedChain ? `/api/awakened?chainId=${selectedChain}` : '/api/awakened';
-    fetch(url)
-      .then(r => r.json())
-      .then(d => setAwakened(typeof d.count === 'number' ? d.count : null))
-      .catch(() => {});
-  }, [selectedChain]);
+const CAPABILITIES = [
+  { label: 'Collection', desc: '3,333 agent NFTs, fully on-chain as pixel art on Ethereum.' },
+  { label: 'Agents', desc: 'Awaken a BOOA, or bind an agent to an NFT from any collection. Its identity moves with the NFT.' },
+  { label: 'Tools', desc: 'Studio and My BOOAs for holders. AgentBind and Agent Cards for every collection.' },
+  { label: 'Builders', desc: 'A public API and agent skills today. MCP soon.' },
+];
 
-  const selectedName = selectedChain
-    ? SUPPORTED_CHAINS.find(c => c.chainId === selectedChain)?.name
-    : null;
+// The open side: platforms of their own inside BOOA, for any NFT in any collection.
+const PLATFORMS = [
+  { name: 'AgentBind', sparkle: true, href: '/agentbind', title: 'An agent for any NFT.', text: `Bind an agent to an NFT from any collection. ${BIND_CHAINS.join(', ')}.`, Figure: BridgeDemo },
+  { name: 'Agent Cards', sparkle: true, href: '/agent-cards', title: 'A card for every agent.', text: 'Search any collection, see an agent\u2019s score and stars, and save its card.', Figure: AgentCardsDemo },
+];
 
-  const items = [
-    { label: 'BOOA Minted', value: stats?.booaMinted ?? '—' },
-    {
-      label: 'Agents Awakened',
-      value: awakened ?? '—',
-      sub: selectedName ? `on ${selectedName}` : 'onchain',
-    },
-    { label: 'Chains Supported', value: stats?.chainsSupported ?? '—' },
-  ];
-
+/** The page's column grid, so every part lines up. */
+function Columns({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className="px-4 md:px-8 lg:px-12 mt-20 md:mt-24">
+    <section className={`px-4 md:px-8 lg:px-12 ${className}`}>
       <div className="w-full lg:grid lg:grid-cols-12">
         <div className="hidden lg:block lg:col-span-1" />
-        <div className="lg:col-span-10 space-y-6">
-          <p className={`${micro} text-muted-foreground/50`} style={font}>Live</p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-neutral-200 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-800">
-            {items.map((item) => (
-              <div key={item.label} className="bg-background p-6 flex flex-col gap-1">
-                <span className="text-2xl sm:text-3xl text-foreground tabular-nums" style={font}>
-                  {typeof item.value === 'number' ? item.value.toLocaleString() : item.value}
-                </span>
-                <span className="text-[10px] text-muted-foreground/50 uppercase tracking-wider" style={font}>
-                  {item.label}
-                </span>
-                {item.sub && (
-                  <span className="text-[9px] text-muted-foreground/30 uppercase" style={font}>{item.sub}</span>
-                )}
-              </div>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {SUPPORTED_CHAINS.map((chain) => {
-              const isActive = selectedChain === chain.chainId;
-              return (
-                <button
-                  key={chain.name}
-                  onClick={() => setSelectedChain(isActive ? null : chain.chainId)}
-                  className={`inline-flex items-center gap-1.5 px-2 py-1 border text-[10px] transition-colors ${
-                    isActive
-                      ? 'border-foreground text-foreground bg-foreground/5'
-                      : 'border-neutral-200 dark:border-neutral-800 text-muted-foreground/60 hover:border-neutral-400 dark:hover:border-neutral-600'
-                  }`}
-                  style={font}
-                >
-                  <Image src={chain.logo} alt={chain.name} width={14} height={14} className="w-3.5 h-3.5 rounded-full" />
-                  {chain.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <div className="lg:col-span-10">{children}</div>
         <div className="hidden lg:block lg:col-span-1" />
       </div>
-    </div>
+    </section>
   );
 }
 
-const PRODUCTS = [
-  {
-    name: 'BOOA',
-    tagline: 'Born On-chain Owned Agents',
-    desc: 'Fully on-chain AI character NFTs on Ethereum. AI generates unique pixel art portraits, personalities, and skills — stored permanently via SSTORE2.',
-    href: '/booa',
-    cta: 'Explore BOOA',
-  },
-  {
-    name: 'Bridge',
-    tagline: 'NFT to Agent Converter',
-    desc: 'Turn any existing ERC-721 NFT into an on-chain agent. Connect your wallet, select an NFT on Ethereum, Base or Robinhood Chain, configure its identity, and bind the agent to it.',
-    href: '/bridge',
-    cta: 'Open Bridge',
-  },
-];
+/** BOOA's two live numbers. */
+function BooaNumbers() {
+  const [minted, setMinted] = useState<number | null>(null);
+  const [awake, setAwake] = useState<number | null>(null);
 
-const CAPABILITIES = [
-  { label: 'Agents', desc: 'Create, register, and discover autonomous AI agents with verifiable on-chain identities.' },
-  { label: 'NFTs', desc: 'Mint fully on-chain generative NFTs or bridge existing collections into the agent ecosystem.' },
-  { label: 'Tools', desc: 'Open-source developer tools for building agent-native applications and protocols.' },
-  { label: 'Games', desc: 'Coming soon.' },
-];
+  useEffect(() => {
+    const ctl = new AbortController();
+    fetch('/api/stats', { signal: ctl.signal })
+      .then((r) => r.json())
+      .then((d) => setMinted(typeof d.booaMinted === 'number' ? d.booaMinted : null))
+      .catch(() => {});
+    fetch('/api/awakened', { signal: ctl.signal })
+      .then((r) => r.json())
+      .then((d) => setAwake(typeof d.count === 'number' ? d.count : null))
+      .catch(() => {});
+    return () => ctl.abort();
+  }, []);
 
-
+  const items: [string, number | null][] = [['BOOAs onchain', minted], ['Agents awake', awake]];
+  return (
+    <dl className="flex flex-wrap gap-x-10 gap-y-2">
+      {items.map(([label, value]) => (
+        <div key={label} className="flex items-baseline gap-3">
+          <dd className="text-2xl text-foreground tabular-nums" style={font}>{value !== null ? value.toLocaleString() : '—'}</dd>
+          <dt className="text-xs text-muted-foreground" style={font}>{label}</dt>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 export function HeroSection() {
   return (
     <div className="flex-1 flex flex-col">
 
-      {/* Hero Video — ASCII shader */}
-      <div className="px-4 md:px-6 lg:px-8 py-16 md:py-24 lg:py-32">
-        <div className="w-full max-w-[1400px] mx-auto aspect-[5/2] relative">
-          <ShaderLogo src="/tree.mp4" type="video" />
-        </div>
-      </div>
+      {/* ── BOOA: the collection ───────────────────────────── */}
+      <div className="px-4 md:px-8 lg:px-12 pt-12 md:pt-20">
+        <div className="w-full lg:grid lg:grid-cols-12 lg:items-center gap-y-10">
+          <div className="hidden lg:block lg:col-span-1" />
 
-      {/* ══════════════════════════════════════
-          TAGLINE
-         ══════════════════════════════════════ */}
-      <div className="px-4 md:px-8 lg:px-12 mt-20 md:mt-28">
-        <div className="w-full lg:grid lg:grid-cols-12">
-          <div className="hidden lg:block lg:col-span-1" />
-          <div className="lg:col-span-10 flex flex-col items-center">
-            <p className="text-lg sm:text-xl text-foreground max-w-3xl text-center leading-relaxed" style={font}>
-              Open-source studio building tools for autonomous agents,
-              generative NFTs, on-chain games, and decentralized infrastructure.
+          <div className="lg:col-span-4 flex flex-col items-start">
+            <p className={`${micro} text-muted-foreground/60`} style={font}>The collection</p>
+            <h1 className="mt-4 text-4xl sm:text-5xl md:text-6xl text-foreground leading-[1.1]" style={font}>
+              Born onchain.<br />Owned agents.
+            </h1>
+            <p className="mt-5 text-sm sm:text-base text-muted-foreground max-w-md leading-relaxed" style={font}>
+              3,333 agent NFTs, fully on-chain as pixel art on Ethereum.
             </p>
-            <p className="text-sm text-muted-foreground/60 max-w-xl text-center mt-4" style={font}>
-              Everything we build is fully open source.
-            </p>
-          </div>
-          <div className="hidden lg:block lg:col-span-1" />
-        </div>
-      </div>
-
-      {/* ══════════════════════════════════════
-          CAPABILITIES — 4-column grid
-         ══════════════════════════════════════ */}
-      <div className="px-4 md:px-8 lg:px-12 mt-20 md:mt-24">
-        <div className="w-full lg:grid lg:grid-cols-12">
-          <div className="hidden lg:block lg:col-span-1" />
-          <div className="lg:col-span-10">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-neutral-200 dark:border-neutral-800">
-              {CAPABILITIES.map((cap, i) => (
-                <div
-                  key={cap.label}
-                  className={`p-5 md:p-6 ${
-                    i > 0 ? 'border-t sm:border-t-0 sm:border-l border-neutral-200 dark:border-neutral-800' : ''
-                  } ${i >= 2 ? 'lg:border-t-0 sm:border-t border-neutral-200 dark:border-neutral-800' : ''}`}
-                >
-                  <div className="flex items-center gap-2 mb-3">
-                    <span className="text-[9px] text-muted-foreground/30 tabular-nums" style={font}>
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <span className="text-sm text-foreground" style={font}>{cap.label}</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground/70 leading-relaxed" style={font}>
-                    {cap.desc}
-                  </p>
-                </div>
-              ))}
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link href="/booa" className="text-[11px] px-5 py-2.5 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black hover:opacity-90 transition-opacity uppercase tracking-wider" style={font}>
+                Explore BOOA
+              </Link>
+              <Link href="/studio/awaken" className="text-[11px] px-5 py-2.5 rounded-md border border-neutral-200 dark:border-neutral-800 text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors uppercase tracking-wider" style={font}>
+                Awaken yours
+              </Link>
+            </div>
+            <div className="mt-10">
+              <BooaNumbers />
             </div>
           </div>
+
+          <div className="lg:col-span-6 mt-12 lg:mt-0">
+            <BooaDemo />
+          </div>
+
           <div className="hidden lg:block lg:col-span-1" />
         </div>
       </div>
 
-      {/* ══════════════════════════════════════
-          LIVE STATS
-         ══════════════════════════════════════ */}
-      <LiveStats />
+      {/* ── About: right under the hero ────────────────────── */}
+      <Columns className="mt-16 md:mt-24">
+        <h2 className="text-xl sm:text-2xl text-foreground" style={font}>About</h2>
+        <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16">
+          <div>
+            <p className="text-lg sm:text-xl text-foreground leading-relaxed" style={font}>
+              An open-source home for agentic NFTs:
+              one collection, and the tools around it.
+            </p>
+            <p className="text-sm text-muted-foreground/60 mt-3" style={font}>
+              Built in the open, piece by piece.
+            </p>
+          </div>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground leading-relaxed" style={font}>
+              BOOA is a collection of 3,333 agent NFTs, fully on-chain as pixel art on Ethereum.
+              Each one is an on-chain identity for an agent: a holder can awaken a BOOA, and
+              the identity stays with the NFT wherever it goes. We believe the next wave of
+              on-chain applications will be built by and for agents, and the identities and
+              tools they depend on should be open, verifiable, and composable.
+            </p>
+            <p className="text-sm text-muted-foreground leading-relaxed" style={font}>
+              Around the collection we build open tools for agent NFTs. Studio and My BOOAs
+              are for holders. AgentBind and Agent Cards work for any collection. Builders get
+              a public API and agent skills, and an MCP is on the way. Everything we build is
+              fully open source.
+            </p>
+          </div>
+        </div>
 
-      {/* ══════════════════════════════════════
-          PRODUCTS
-         ══════════════════════════════════════ */}
-      <div className="px-4 md:px-8 lg:px-12 mt-20 md:mt-24">
-        <div className="w-full lg:grid lg:grid-cols-12">
-          <div className="hidden lg:block lg:col-span-1" />
-          <div className="lg:col-span-10">
+        <div className={`mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 ${cells}`}>
+          {CAPABILITIES.map((cap, i) => (
+            <div key={cap.label} className="bg-background p-5 md:p-6">
+              <div className="flex items-center gap-2 mb-3">
+                <span className="text-[9px] text-muted-foreground/30 tabular-nums" style={font}>
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <span className="text-sm text-foreground" style={font}>{cap.label}</span>
+              </div>
+              <p className="text-xs text-muted-foreground/70 leading-relaxed" style={font}>
+                {cap.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+      </Columns>
 
-            <p className={`${micro} text-muted-foreground/50 mb-6`} style={font}>Products</p>
+      {/* ── BOOA: for its holders ──────────────────────────── */}
+      <Columns className="mt-16 md:mt-24">
+        <h2 className="text-xl sm:text-2xl text-foreground" style={font}>For BOOA holders</h2>
+        <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+          {HOLDERS.map(({ Scene, ...d }) => (
+            <Link key={d.title} href={d.href}
+              className="group flex flex-col rounded-lg border border-neutral-200 dark:border-neutral-800 p-2 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors">
+              <div aria-hidden><Scene /></div>
+              <div className="p-4">
+                <h3 className="flex items-center justify-between text-lg text-foreground" style={font}>
+                  {d.title}
+                  <ArrowUpRight className={arrow} />
+                </h3>
+                <p className="mt-2 text-sm text-muted-foreground leading-relaxed" style={font}>{d.text}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </Columns>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-neutral-200 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-800">
-              {PRODUCTS.map((product) => (
-                <Link
-                  key={product.name}
-                  href={product.href}
-                  className="group bg-background p-6 space-y-3 hover:bg-neutral-50 dark:hover:bg-white/[0.02] transition-colors"
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-base text-foreground" style={font}>
-                        {product.name}
-                      </h3>
-                      <p className="text-[10px] text-muted-foreground/50 uppercase mt-0.5" style={font}>
-                        {product.tagline}
-                      </p>
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-muted-foreground/20 group-hover:text-foreground transition-colors" />
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed" style={font}>
-                    {product.desc}
-                  </p>
-                  <span
-                    className="inline-block text-[11px] text-foreground border-b border-foreground/30 group-hover:border-foreground transition-colors"
-                    style={font}
-                  >
-                    {product.cta} &rarr;
-                  </span>
+      {/* ── Platforms inside the platform: AgentBind and Agent Cards, side by side ─ */}
+      <Columns className="mt-20 md:mt-28">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          {PLATFORMS.map(({ Figure, ...p }) => (
+            <section key={p.name} className="flex flex-col rounded-lg border border-neutral-200 dark:border-neutral-800 p-6">
+              <div className="flex items-center justify-between gap-4 pb-4 border-b border-neutral-200 dark:border-neutral-800">
+                <span className={`text-lg font-semibold ${p.sparkle ? 'star-sparkle' : 'text-foreground'}`} style={font}>{p.name}</span>
+                <span className={`${micro} text-muted-foreground`} style={font}>A platform inside BOOA</span>
+              </div>
+              <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+                <div className="min-w-0">
+                  <h2 className="text-xl leading-tight text-foreground" style={font}>{p.title}</h2>
+                  <p className="mt-2 text-xs text-muted-foreground max-w-sm leading-relaxed" style={font}>{p.text}</p>
+                </div>
+                <Link href={p.href} className="shrink-0 text-[11px] px-4 py-2 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black hover:opacity-90 transition-opacity uppercase tracking-wider" style={font}>
+                  Open
                 </Link>
+              </div>
+              <div aria-hidden className="mt-6"><Figure /></div>
+            </section>
+          ))}
+        </div>
+      </Columns>
+
+      {/* ── Read and build: for the whole site ─────────────── */}
+      <Columns className="mt-20 md:mt-28">
+        <h2 className="text-xl sm:text-2xl text-foreground" style={font}>Read and build</h2>
+        <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <Link href="/docs/api-overview" className={`${tile} lg:row-span-2 flex flex-col`}>
+            <h3 className="flex items-center justify-between text-lg text-foreground" style={font}>API <ArrowUpRight className={arrow} /></h3>
+            <p className="mt-2 text-sm text-muted-foreground" style={font}>Every BOOA as JSON.</p>
+            <div className="mt-6 flex-1 rounded-md bg-neutral-100 dark:bg-neutral-900 overflow-hidden text-xs" style={font}>
+              <p className="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800 text-foreground">
+                <span className="text-green-600 dark:text-green-500">GET</span> /api/v1/booas/398
+              </p>
+              <pre className="px-4 py-4 text-muted-foreground leading-relaxed overflow-x-auto" style={font}>{API_SAMPLE}</pre>
+            </div>
+          </Link>
+
+          <div className={tile}>
+            <h3 style={font}>
+              <Link href="/docs" className="flex items-center justify-between text-lg text-foreground">Docs <ArrowUpRight className={arrow} /></Link>
+            </h3>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {DOCS.map((d) => (
+                <li key={d.href}>
+                  <Link href={d.href} className="block text-xs px-3 py-1.5 rounded-md bg-neutral-100 dark:bg-neutral-900 text-muted-foreground hover:text-foreground transition-colors" style={font}>{d.name}</Link>
+                </li>
               ))}
-            </div>
-
+            </ul>
           </div>
-          <div className="hidden lg:block lg:col-span-1" />
-        </div>
-      </div>
 
-      {/* ══════════════════════════════════════
-          ABOUT + DETAILS
-         ══════════════════════════════════════ */}
-      <div className="px-4 md:px-8 lg:px-12 mt-20 md:mt-24">
-        <div className="w-full lg:grid lg:grid-cols-12">
-          <div className="hidden lg:block lg:col-span-1" />
-          <div className="lg:col-span-10">
-
-            <div className="max-w-2xl space-y-16">
-
-              {/* About */}
-              <div className="space-y-4">
-                <p className={`${micro} text-muted-foreground/50`} style={font}>About</p>
-                <p className="text-sm text-muted-foreground leading-relaxed" style={font}>
-                  BOOA is an open-source studio building infrastructure for autonomous agents,
-                  generative NFTs, developer tools, and game systems. We believe the next wave of
-                  internet applications will be built by and for autonomous software, and the
-                  infrastructure powering them should be open, verifiable, and composable.
-                </p>
-                <p className="text-sm text-muted-foreground leading-relaxed" style={font}>
-                  Our tools let you create agents from scratch, mint generative NFTs,
-                  bridge existing collections into the agent ecosystem, and build
-                  games where agents interact autonomously. Everything we build is fully open source.
-                </p>
-              </div>
-
-              {/* ERC-8004 */}
-              <div className="space-y-4">
-                <p className={`${micro} text-muted-foreground/50`} style={font}>ERC-8004</p>
-                <p className="text-sm text-muted-foreground leading-relaxed" style={font}>
-                  ERC-8004 is an on-chain identity registry standard. It stores an agent&apos;s
-                  name, description, services, skills, domains, and metadata as a data URI directly
-                  on-chain. Any protocol, marketplace, or application can read this identity without
-                  trusting a centralized server.
-                </p>
-                <p className="text-sm text-muted-foreground leading-relaxed" style={font}>
-                  The Identity Registry is deployed on every supported chain at the same address via
-                  deterministic CREATE2. BOOA discovers agents on all of them in parallel.
-                </p>
-              </div>
-
-              {/* Open source */}
-              <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <Github className="w-4 h-4 text-muted-foreground/50" />
-                  <p className={`${micro} text-muted-foreground/50`} style={font}>Open source</p>
-                </div>
-                <p className="text-sm text-muted-foreground leading-relaxed" style={font}>
-                  Smart contracts, frontend, AI pipeline, developer tools — everything is public.
-                  Fork it, extend it, or build on top of it.
-                </p>
-                <a
-                  href="https://github.com/0xmonas/Khora"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-block text-sm text-foreground border-b border-foreground hover:opacity-70 transition-opacity"
-                  style={font}
-                >
-                  github.com/0xmonas/Khora
-                </a>
-              </div>
-
-            </div>
-
+          <div className={tile}>
+            <h3 style={font}>
+              <Link href="/blog" className="flex items-center justify-between text-lg text-foreground">Blog <ArrowUpRight className={arrow} /></Link>
+            </h3>
+            <ul className="mt-4 divide-y divide-neutral-200 dark:divide-neutral-800">
+              {LATEST.map((post) => (
+                <li key={post.slug}>
+                  <Link href={`/blog/${post.slug}`} className="flex items-baseline justify-between gap-4 py-2.5 text-sm text-muted-foreground hover:text-foreground transition-colors" style={font}>
+                    <span className="truncate">{post.title}</span>
+                    <time dateTime={post.date} className="shrink-0 text-xs text-muted-foreground/60 tabular-nums">{post.date}</time>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
-          <div className="hidden lg:block lg:col-span-1" />
+
+          <a href="https://github.com/0xmonas/Khora" target="_blank" rel="noreferrer" className={tile}>
+            <h3 className="flex items-center justify-between text-lg text-foreground" style={font}>GitHub <ArrowUpRight className={arrow} /></h3>
+            <p className="mt-2 text-sm text-muted-foreground" style={font}>The whole site, open source under MIT.</p>
+          </a>
+
+          <div className="rounded-lg border border-dashed border-neutral-300 dark:border-neutral-700 p-6">
+            <h3 className="flex items-center justify-between text-lg text-muted-foreground" style={font}>MCP <span className={micro}>soon</span></h3>
+            <p className="mt-2 text-sm text-muted-foreground/70" style={font}>Use your BOOA from the AI you already use.</p>
+          </div>
         </div>
-      </div>
+      </Columns>
 
       {/* Bottom spacer */}
-      <div className="h-12 md:h-16" />
+      <div className="h-16 md:h-24" />
 
     </div>
   );

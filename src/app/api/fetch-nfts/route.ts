@@ -5,6 +5,7 @@ import { rejectUnknownParams } from '@/lib/server/query-params';
 import { isBooaContract } from '@/lib/contracts/booa-v2';
 import { BOOA_ETH_ADDRESS, getShapeBooaAddress } from '@/lib/contracts/booa-eth';
 import { ownedBooas, type OwnershipChain } from '@/lib/server/ownership';
+import { CHAIN_TO_NETWORK, CHAIN_IDS } from '@/lib/server/nft-networks';
 
 export const maxDuration = 30;
 
@@ -14,54 +15,6 @@ const ALCHEMY_API_KEY = process.env.ALCHEMY_API_KEY || '';
 const FILTERED_CONTRACTS = new Set(
   [IDENTITY_REGISTRY_MAINNET, IDENTITY_REGISTRY_TESTNET].map(a => a.toLowerCase())
 );
-
-// Alchemy network slugs — all chains with ERC-8004 registry
-const CHAIN_TO_NETWORK: Record<string, string> = {
-  ethereum: 'eth-mainnet',
-  base: 'base-mainnet',
-  shape: 'shape-mainnet',
-  polygon: 'polygon-mainnet',
-  arbitrum: 'arb-mainnet',
-  optimism: 'opt-mainnet',
-  avalanche: 'avax-mainnet',
-  bsc: 'bnb-mainnet',
-  celo: 'celo-mainnet',
-  gnosis: 'gnosis-mainnet',
-  scroll: 'scroll-mainnet',
-  linea: 'linea-mainnet',
-  mantle: 'mantle-mainnet',
-  metis: 'metis-mainnet',
-  abstract: 'abstract-mainnet',
-  monad: 'monad-mainnet',
-  robinhood: 'robinhood-mainnet',
-  // Testnets
-  'base-sepolia': 'base-sepolia',
-  'shape-sepolia': 'shape-sepolia',
-  'robinhood-testnet': 'robinhood-testnet',
-};
-
-const CHAIN_IDS: Record<string, number> = {
-  ethereum: 1,
-  base: 8453,
-  shape: 360,
-  polygon: 137,
-  arbitrum: 42161,
-  optimism: 10,
-  avalanche: 43114,
-  bsc: 56,
-  celo: 42220,
-  gnosis: 100,
-  scroll: 534352,
-  linea: 59144,
-  mantle: 5000,
-  metis: 1088,
-  abstract: 2741,
-  monad: 143,
-  robinhood: 4663,
-  'base-sepolia': 84532,
-  'shape-sepolia': 11011,
-  'robinhood-testnet': 46630,
-};
 
 export interface NFTItem {
   contractAddress: string;

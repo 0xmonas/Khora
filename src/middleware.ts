@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getIronSession } from 'iron-session';
 import { sessionOptions, type SessionData } from '@/lib/session';
-import { CHAIN_CONFIG } from '@/types/agent';
+import { cardParams } from '@/lib/agent-cards';
 import { generalLimiter, writeLimiter, imageLimiter, memoryLimit, getIP, rateLimitHeaders } from '@/lib/ratelimit-edge';
 
 // Routes that skip SIWE session but ARE rate-limited.
@@ -27,6 +27,7 @@ const SOFT_AUTH_PREFIXES = [
 // Public read-only routes — no auth required, rate-limited
 const PUBLIC_READ_PATHS = [
   '/api/fetch-nfts',
+  '/api/fetch-collections',
   '/api/discover-agents',
   '/api/fetch-agent',
   '/api/gallery',
@@ -59,9 +60,8 @@ const isBooaId = (id: string) => /^(0|[1-9]\d{0,3})$/.test(id) && Number(id) < B
 // Providers bail the page tree out to the client, so a page-level notFound() is
 // already past the 200 status line. Ids that can never be a BOOA are decided here.
 function booaPageExists(pathname: string): boolean | null {
-  const m = /^\/(?:booa\/gallery\/([^/]+)|agent\/([^/]+)\/([^/]+))\/?$/.exec(pathname);
-  if (!m) return null;
-  return m[1] !== undefined ? isBooaId(m[1]) : Object.hasOwn(CHAIN_CONFIG, m[2]) && isBooaId(m[3]);
+  const m = /^\/booa\/gallery\/([^/]+)\/?$/.exec(pathname);
+  return m ? isBooaId(m[1]) : null;
 }
 
 export async function middleware(request: NextRequest) {
@@ -84,6 +84,20 @@ export async function middleware(request: NextRequest) {
     NextResponse.next({ request: { headers: sanitizedHeaders } });
 
   const ip = getIP(request);
+
+  // A card page reads outside services and renders on our side, and its addresses have no end.
+  // One that cannot be a card stops here; the rest are held to a per-visitor pace.
+  if (pathname.startsWith('/agent-cards/')) {
+    const [chain = '', contract = '', tokenId = ''] = pathname.split('/').slice(2);
+    if (!cardParams(chain, contract, tokenId)) return NextResponse.rewrite(new URL('/__booa-not-found', request.url), { status: 404 });
+    let cardOk = true;
+    try {
+      cardOk = (await generalLimiter.limit(`cards:${ip}`)).success;
+    } catch {
+      cardOk = memoryLimit(`cards:${ip}`, 60).success;
+    }
+    return cardOk ? NextResponse.next() : new NextResponse('Too many requests.', { status: 429 });
+  }
 
   if (pathname.startsWith('/_next/image')) {
     let imgOk = true;
@@ -195,5 +209,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/api/:path*', '/_next/image', '/booa/gallery/:id', '/agent/:chain/:id'],
+  matcher: ['/api/:path*', '/_next/image', '/booa/gallery/:id', '/agent-cards/:chain/:contract/:tokenId/:rest*'],
 };

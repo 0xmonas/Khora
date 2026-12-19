@@ -11,6 +11,8 @@ interface AgentBindingCardProps {
   className?: string;
 }
 
+const font = { fontFamily: 'var(--font-departure-mono)' };
+
 function shortAddress(addr: string): string {
   if (!addr || addr.length < 10) return addr;
   return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
@@ -29,30 +31,30 @@ export function AgentBindingCard({ agentId, bindingContract, chainId, className 
   const { agent: eightScan, contract: adapterScan } = bindingLinks(chainId, agentId, bindingContract);
 
   return (
-    <div className={`border border-neutral-300 dark:border-neutral-700 p-3 space-y-2 ${className ?? ''}`}>
-      <p className="font-mono text-[10px] text-neutral-500 uppercase tracking-wider">
+    <div className={`space-y-2 rounded-md border border-neutral-200 dark:border-neutral-800 p-3 ${className ?? ''}`} style={font}>
+      <p className="text-xs text-foreground">
         Onchain agent binding
       </p>
       <div className="space-y-1.5">
-        <div className="flex justify-between items-center font-mono text-[11px]">
-          <span className="text-neutral-500">Agent ID</span>
+        <div className="flex justify-between items-center text-[11px]">
+          <span className="text-muted-foreground">Agent ID</span>
           <a
             href={eightScan}
             target="_blank"
             rel="noopener noreferrer"
-            className="dark:text-white hover:underline"
+            className="text-foreground hover:underline"
             title="View on 8004scan"
           >
             #{agentId.toString()}
           </a>
         </div>
-        <div className="flex justify-between items-center font-mono text-[11px]">
-          <span className="text-neutral-500">Binding Contract</span>
+        <div className="flex justify-between items-center text-[11px]">
+          <span className="text-muted-foreground">Binding Contract</span>
           <a
             href={adapterScan}
             target="_blank"
             rel="noopener noreferrer"
-            className="dark:text-white hover:underline"
+            className="text-foreground hover:underline"
             title={bindingContract}
           >
             {shortAddress(bindingContract)}

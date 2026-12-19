@@ -2,11 +2,12 @@
 
 import { Fragment, useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { useAccount } from 'wagmi';
-import { ArrowUpRight, Check, RefreshCw } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Check, RefreshCw } from 'lucide-react';
 import { useBridge } from '../BridgeContext';
 import { BridgeStrip } from './BridgeStrip';
 import { bindingLinks } from '@/components/features/AgentBindingCard';
 import type { NFTItem } from '@/app/api/fetch-nfts/route';
+import type { CollectionItem } from '@/app/api/fetch-collections/route';
 import { CHAIN_CONFIG } from '@/types/agent';
 import type { DiscoveredAgent } from '@/types/agent';
 import { VISIBLE_CHAIN_OPTIONS } from '@/utils/constants/chains';
@@ -49,6 +50,7 @@ const keyOf = (tab: Tab, nft: NFTItem) => `${tab}:${nft.chain}:${nft.contractAdd
 /** One panel, the same shape as Awaken's: tiles, and the action right under the tile that was picked. */
 export function NFTGrid() {
   const {
+    collection, openCollection, closeCollection,
     nfts, loading, loadMore, refresh, hasMore,
     selectedChain,
     selectedNFT, selectNFT, clearSelection, isExistingAgent,
@@ -61,6 +63,10 @@ export function NFTGrid() {
   const [agents, setAgents] = useState<DiscoveredAgent[]>([]);
   const [agentsLoading, setAgentsLoading] = useState(false);
   const [agentsVersion, setAgentsVersion] = useState(0);
+  const [collections, setCollections] = useState<CollectionItem[]>([]);
+  const [collectionsKey, setCollectionsKey] = useState<string | null>(null);
+  const [collectionsLoading, setCollectionsLoading] = useState(false);
+  const [collectionsError, setCollectionsError] = useState(false);
   const [sortOrder, setSortOrder] = useState<SortOrder>('latest');
   const [agentVisibleCount, setAgentVisibleCount] = useState(PAGE_SIZE);
   const [searchQuery, setSearchQuery] = useState('');
@@ -83,6 +89,37 @@ export function NFTGrid() {
       .finally(() => { if (!ctl.signal.aborted) setAgentsLoading(false); });
     return () => ctl.abort();
   }, [isConnected, address, selectedChain, agentsVersion]);
+
+  // The wallet's collections on the selected chain, one provider page at a time.
+  const loadCollections = useCallback(async (pageKey: string | null, signal?: AbortSignal) => {
+    if (!address) return;
+    setCollectionsLoading(true);
+    setCollectionsError(false);
+    try {
+      const url = new URL('/api/fetch-collections', window.location.origin);
+      url.searchParams.set('address', address);
+      url.searchParams.set('chain', selectedChain);
+      if (pageKey) url.searchParams.set('pageKey', pageKey);
+      const res = await fetch(url.toString(), { signal });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'failed');
+      setCollections((prev) => (pageKey ? [...prev, ...(data.collections || [])] : data.collections || []));
+      setCollectionsKey(data.pageKey || null);
+    } catch {
+      if (!signal?.aborted) setCollectionsError(true);
+    } finally {
+      if (!signal?.aborted) setCollectionsLoading(false);
+    }
+  }, [address, selectedChain]);
+
+  useEffect(() => {
+    setCollections([]);
+    setCollectionsKey(null);
+    if (!isConnected || !address) return;
+    const ctl = new AbortController();
+    void loadCollections(null, ctl.signal);
+    return () => ctl.abort();
+  }, [isConnected, address, loadCollections, agentsVersion]);
 
   // Adapter-bound agents carry the BOOA they are bound to, so an NFT in the NFTs tab
   // can show where it already lives as an agent instead of looking unregistered.
@@ -127,7 +164,10 @@ export function NFTGrid() {
   // Unified infinite scroll for both tabs
   useEffect(() => {
     const isNftsTab = tab === 'nfts';
-    const shouldObserve = isNftsTab ? (hasMore && !loading) : (agentHasMore && !agentsLoading);
+    const listing = isNftsTab && !collection;
+    const shouldObserve = listing
+      ? (!!collectionsKey && !collectionsLoading)
+      : isNftsTab ? (hasMore && !loading) : (agentHasMore && !agentsLoading);
     if (!shouldObserve) return;
 
     const sentinel = sentinelRef.current;
@@ -135,7 +175,8 @@ export function NFTGrid() {
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          if (isNftsTab) loadMore();
+          if (listing) void loadCollections(collectionsKey);
+          else if (isNftsTab) loadMore();
           else loadMoreAgents();
         }
       },
@@ -143,7 +184,7 @@ export function NFTGrid() {
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [tab, hasMore, loading, loadMore, agentHasMore, agentsLoading, loadMoreAgents]);
+  }, [tab, collection, collectionsKey, collectionsLoading, loadCollections, hasMore, loading, loadMore, agentHasMore, agentsLoading, loadMoreAgents]);
 
   const close = useCallback(() => {
     setOpenKey(null);
@@ -153,6 +194,7 @@ export function NFTGrid() {
   const switchTab = (next: Tab) => {
     if (next === tab || busy) return;
     close();
+    setSearchQuery('');
     setTab(next);
   };
 
@@ -162,7 +204,14 @@ export function NFTGrid() {
     setAgentsVersion((v) => v + 1);
   };
 
-  const isLoading = tab === 'nfts' ? loading : agentsLoading;
+  // NFTs tab without an open collection lists the collections themselves.
+  const listing = tab === 'nfts' && !collection;
+  const shownCollections = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return q ? collections.filter((c) => c.name.toLowerCase().includes(q) || c.contractAddress.toLowerCase().includes(q)) : collections;
+  }, [collections, searchQuery]);
+
+  const isLoading = listing ? collectionsLoading : tab === 'nfts' ? loading : agentsLoading;
   const rawItems = tab === 'nfts' ? nfts : agentItems;
   const items = useMemo(() => {
     if (!searchQuery.trim()) return rawItems;
@@ -176,7 +225,7 @@ export function NFTGrid() {
     );
   }, [rawItems, searchQuery, tab, openKey]);
   const isEmpty = !isLoading && items.length === 0;
-  const showSentinel = tab === 'nfts' ? hasMore : agentHasMore;
+  const showSentinel = listing ? !!collectionsKey : tab === 'nfts' ? hasMore : agentHasMore;
   const chainLabel = CHAIN_OPTIONS.find(c => c.value === selectedChain)?.label || selectedChain;
   // The strip never disappears with its tile: if the tile leaves the list, the strip moves above it.
   const anchorShown = !!openKey && items.some((nft) => keyOf(tab, nft) === openKey);
@@ -201,7 +250,7 @@ export function NFTGrid() {
         <span className="text-xs text-foreground truncate" style={font}>
           {done
             ? (isExistingAgent ? 'Updated' : 'Registered')
-            : selectedNFT ? (agentName || selectedNFT.name || `#${selectedNFT.tokenId}`) : tab === 'nfts' ? 'Select an NFT' : 'Select an agent'}
+            : selectedNFT ? (agentName || selectedNFT.name || `#${selectedNFT.tokenId}`) : listing ? 'Select a collection' : tab === 'nfts' ? 'Select an NFT' : 'Select an agent'}
         </span>
         {!done && (
           <button onClick={reload} disabled={isLoading || busy}
@@ -253,8 +302,8 @@ export function NFTGrid() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by name, id or collection"
-              aria-label="Search by name, id or collection"
+              placeholder={listing ? 'Search collections' : 'Search by name or id'}
+              aria-label={listing ? 'Search collections' : 'Search by name or id'}
               className="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-800 bg-transparent text-[11px] text-foreground placeholder:text-muted-foreground/50 outline-none"
               style={font}
             />
@@ -277,7 +326,61 @@ export function NFTGrid() {
             {selectedNFT && !anchorShown && (
               <div className="mb-3"><BridgeStrip key={stripKey} onClose={close} /></div>
             )}
-            {isLoading && items.length === 0 ? (
+            {tab === 'nfts' && collection && (
+              <div className="flex items-center gap-3 mb-3">
+                <button onClick={() => { setOpenKey(null); setSearchQuery(''); closeCollection(); }} disabled={busy}
+                  className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30" style={font}>
+                  <ArrowLeft className="w-3 h-3" /> Collections
+                </button>
+                <span className="text-[11px] text-foreground truncate" style={font}>{collection.name}</span>
+              </div>
+            )}
+            {listing ? (
+              collectionsLoading && collections.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 gap-3">
+                  <div className="w-5 h-5 border-2 border-neutral-300 dark:border-neutral-700 border-t-transparent rounded-full animate-spin" />
+                  <p className="text-xs text-muted-foreground" style={font}>Loading your collections</p>
+                </div>
+              ) : collectionsError && collections.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 gap-3 text-center px-6">
+                  <p className="text-xs text-foreground" style={font}>Could not load your collections right now.</p>
+                  <button onClick={() => void loadCollections(null)} className="mt-1 text-[11px] px-4 py-2 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black hover:opacity-90 transition-opacity uppercase tracking-wider" style={font}>
+                    Try again
+                  </button>
+                </div>
+              ) : shownCollections.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 gap-3 text-center px-6">
+                  <p className="text-xs text-muted-foreground" style={font}>
+                    {searchQuery.trim() ? 'Nothing matches that search.' : `No NFTs found on ${chainLabel}.`}
+                  </p>
+                  {!searchQuery.trim() && (
+                    <p className="text-[11px] text-muted-foreground/60 max-w-xs leading-relaxed" style={font}>
+                      The list follows the chain your wallet is on. Switch chains in your wallet to see what you hold elsewhere.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-x-3 gap-y-4">
+                  {shownCollections.map((c) => (
+                    <button key={c.contractAddress} onClick={() => { setSearchQuery(''); openCollection({ contractAddress: c.contractAddress, name: c.name }); }}
+                      className="group text-left" title={c.name}>
+                      <div className="relative aspect-square rounded-lg overflow-hidden ring-1 ring-neutral-200 dark:ring-neutral-800 group-hover:ring-neutral-400 dark:group-hover:ring-neutral-600 transition-all">
+                        <div className="absolute inset-0 flex items-center justify-center bg-neutral-50 dark:bg-neutral-900 text-[10px] text-muted-foreground/50 px-1 text-center" style={font}>{c.name.slice(0, 14)}</div>
+                        {c.image && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={c.image} alt="" className="absolute inset-0 w-full h-full object-cover" loading="lazy"
+                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                        )}
+                      </div>
+                      <div className="mt-2 space-y-0.5">
+                        <p className="text-[11px] text-foreground truncate" style={font}>{c.name}</p>
+                        <p className="text-[10px] text-muted-foreground" style={font}>{c.count} {c.count === 1 ? 'NFT' : 'NFTs'}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )
+            ) : isLoading && items.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 gap-3">
                 <div className="w-5 h-5 border-2 border-neutral-300 dark:border-neutral-700 border-t-transparent rounded-full animate-spin" />
                 <p className="text-xs text-muted-foreground" style={font}>{tab === 'nfts' ? 'Loading your NFTs' : 'Loading your agents'}</p>
@@ -309,8 +412,8 @@ export function NFTGrid() {
                         onClick={() => { if (busy || isOpen) return; setOpenKey(key); selectNFT(nft); }}
                         disabled={busy}
                         className={`relative aspect-square rounded-md overflow-hidden transition-all disabled:cursor-not-allowed ${
-                          isOpen ? 'ring-2 ring-neutral-900 dark:ring-neutral-100' : 'ring-1 ring-neutral-200 dark:ring-neutral-800 hover:ring-neutral-400 dark:hover:ring-neutral-600'
-                        }`}
+                          isOpen ? `ring-2 ${badge ? 'ring-[#f5b800]' : 'ring-neutral-900 dark:ring-neutral-100'} ring-offset-2 ring-offset-background` : 'ring-1 ring-neutral-200 dark:ring-neutral-800 hover:ring-neutral-400 dark:hover:ring-neutral-600'
+                        } ${selectedNFT && anchorShown && !isOpen ? 'opacity-40 hover:opacity-100' : ''}`}
                         title={label}
                       >
                         {/* Shown when there is no picture, or when it fails to load */}
@@ -326,7 +429,7 @@ export function NFTGrid() {
                           />
                         )}
                         {badge && (
-                          <span className="absolute bottom-0.5 left-0.5 px-1 py-px rounded-sm bg-background/85 backdrop-blur-sm text-foreground text-[7px] leading-none" style={font}>
+                          <span className="absolute bottom-0.5 left-0.5 px-1 py-px rounded-sm bg-[#f5b800] text-[#1a1400] text-[7px] leading-none" style={font}>
                             {badge}
                           </span>
                         )}
@@ -339,7 +442,7 @@ export function NFTGrid() {
               </div>
             )}
 
-            {!isLoading && items.length > 0 && tab === 'nfts' && boundAgentByToken.size > 0 && (
+            {!listing && !isLoading && items.length > 0 && tab === 'nfts' && boundAgentByToken.size > 0 && (
               <p className="mt-3 text-[10px] text-muted-foreground/70 text-center" style={font}>
                 {boundAgentByToken.size} already {boundAgentByToken.size === 1 ? 'has' : 'have'} an agent on {chainLabel}, tagged with its number
               </p>
@@ -349,13 +452,13 @@ export function NFTGrid() {
             {showSentinel && <div ref={sentinelRef} className="h-4" />}
           </div>
 
-          {!selectedNFT && items.length > 0 && (
+          {!selectedNFT && (listing ? shownCollections.length > 0 : items.length > 0) && (
             <div className="px-4 py-3 border-t border-neutral-100 dark:border-neutral-800">
               {error ? (
                 <span className="text-[11px] text-red-400 block break-words" role="status" style={font}>{error}</span>
               ) : (
                 <span className="text-[11px] text-muted-foreground/70" style={font}>
-                  {tab === 'nfts' ? 'Pick an NFT above' : 'Pick an agent above'}
+                  {listing ? 'Pick a collection above' : tab === 'nfts' ? 'Pick an NFT above' : 'Pick an agent above'}
                 </span>
               )}
             </div>
