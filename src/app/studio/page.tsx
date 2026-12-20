@@ -40,7 +40,7 @@ const TOOLS: ToolCard[] = [
   {
     id: 'my-booas',
     title: 'My BOOAs',
-    description: 'Your BOOAs and their onchain agents in one place. Change the look, paint and words, link the agent wallet, check the verified badge, export agent files, and jump to chat or the agent card.',
+    description: 'Your BOOAs and their agent identities in one place. Change the look, paint and words, give an agent access, check the verified badge, export the character files, and jump to chat or the agent card.',
     href: '/studio/my-booas',
     media: 'my-booas.svg',
     tag: 'NEW',
@@ -52,14 +52,6 @@ const TOOLS: ToolCard[] = [
     href: '/agentbind',
     media: 'agentbind.svg',
     tag: 'LIVE',
-  },
-  {
-    id: 'agent-console',
-    title: 'Agent Console',
-    description: 'Closed while we build the next version of the Hermes template.',
-    href: '/studio/agent-console',
-    media: 'agent-console.svg',
-    tag: 'CLOSED',
   },
   {
     id: 'booask',
@@ -174,7 +166,7 @@ const TOOLS: ToolCard[] = [
   {
     id: 'booa-skill-synergy',
     title: 'BOOA Skill Synergy',
-    description: 'Find the perfect match between on-chain agents. Discover complementary skills and collaboration opportunities across the BOOA collection and ERC-8004 registry.',
+    description: 'Find the perfect match between agent NFTs. Discover complementary skills and collaboration opportunities across the BOOA collection and ERC-8004 registry.',
     href: 'https://booa-skill-synergy.vercel.app',
     media: 'skills.s.jpg',
     external: true,

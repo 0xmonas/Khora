@@ -35,6 +35,17 @@ export const imageLimiter = strict(new Ratelimit({
   timeout: 1000,
 }));
 
+/**
+ * Connector (MCP) calls: 300 per 60s per IP. Chat apps reach us from a few shared addresses, so one
+ * address is many people; the day's ceilings in the route are what bound the cost.
+ */
+export const connectorLimiter = strict(new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(300, '60 s'),
+  prefix: 'rl:connector',
+  timeout: 1000,
+}));
+
 const MEMORY_WINDOW_MS = 60_000;
 const memoryHits = new Map<string, number[]>();
 

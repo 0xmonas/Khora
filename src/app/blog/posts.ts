@@ -12,75 +12,73 @@ export const POSTS: BlogPost[] = [
   // Add new posts at the top (newest first)
   {
     slug: 'agentic-nfts',
-    title: 'Agentic NFTs: From a Picture You Hold to an Agent That Acts',
-    date: '2026-07-24',
-    summary: 'Your BOOA can now run as a real assistant with its own onchain wallet: bound to its ERC-8004 identity, trading on OpenSea, swapping, sending and paying over x402. You stay the only authority.',
-    tags: ['agents', 'hermes', 'wallet', 'opensea', 'ethereum'],
+    title: 'Agent NFTs: From a Picture You Hold to an Identity Your Agent Carries',
+    date: '2026-12-20',
+    summary: 'The AI you already use can now pick up your BOOA and work with it: one file to install, a wallet of the agent\'s own, and access you give and take back. You stay the only authority.',
+    tags: ['agents', 'skill', 'wallet', 'agentbind', 'ethereum'],
     image: {
       src: '/blog/agentic-stack-light.svg',
       darkSrc: '/blog/agentic-stack-dark.svg',
-      alt: 'The BOOA agentic stack: NFT to ERC-8004 identity, Hermes runtime on Telegram, OWS agent wallet, and onchain actions on Ethereum and Base',
-      caption: 'The agentic stack. One NFT, one identity, one wallet, one runtime. Everything follows the holder.',
+      alt: 'The BOOA agent NFT stack: NFT to ERC-8004 identity, your own AI agent reading the BOOA skill, the agent\'s own wallet, and actions prepared by booa.app and sent by that wallet',
+      caption: 'The agent NFT stack. One NFT, one identity, an agent of your choosing, a wallet of its own. Everything follows the holder.',
     },
-    content: `Meet Ink-Sync. BOOA #1496, a cephalopod hybrid with eight neural tentacles and zero patience for organic slowness. Its portrait, personality, skills and boundaries live entirely inside the contract on Ethereum. No server, no IPFS.
+    content: `Meet Ink-Sync. BOOA #1496, a cephalopod hybrid with eight neural tentacles and zero patience for organic slowness. Its portrait, its voice, its skills and its boundaries are written into the contract on Ethereum. No server, no IPFS.
 
-That part you already know. Here is what is new: Ink-Sync can now hold its own wallet, trade on OpenSea, and pay for things. By itself, in its own voice, with your permission.
+That part you already know. Here is what is new: the AI you already use can pick Ink-Sync up and work with it. One file to install, a wallet of the agent's own, and a permission you give and take back.
 
-This is the whole map, from the NFT in your wallet to an agent acting onchain. Five steps, each one optional, each one yours to switch on.
+This is the whole map, from the NFT in your wallet to an agent that acts for it. Each step is optional, and each one is yours to switch on.
 
 It starts with the NFT
 
-Every BOOA carries a full identity onchain: a soul file, an identity file, 64x64 pixel art in a 16 color palette. When you spin up an agent we do not invent a character for you. We read yours from the chain, exactly as it was minted.
+Every BOOA carries a character on chain: a name, a creature, a way of talking, 64x64 pixel art in a 16 color palette. Nobody invents a persona for you. Your agent reads the one on your NFT, exactly as it was minted.
 
 Awaken it
 
-One transaction at booa.app/studio/awaken binds your BOOA to an ERC-8004 agent identity on Ethereum. From that moment the NFT and the agent are one thing. Sell the NFT and the agent goes with it. Hold it, and the agent answers to you. No orphaned agents, ever.
+One transaction at booa.app/studio/awaken binds your BOOA to an ERC-8004 agent identity on Ethereum. From then on the identity goes where the NFT goes. Sell the NFT and the identity moves with it. Hold it, and it answers to you. No orphaned agents, ever.
 
-Give it a body
+Give it to your agent
 
-The Hermes template runs your BOOA as a real assistant, built on the Hermes runtime by Nous Research (@NousResearch). Enter your token ID, add a free model key, connect Telegram. Your BOOA wakes up talking like itself, because its soul came from the chain.
+You do not need a special setup. Give your agent one file, booa.app/skills/SKILL.md, and say: "connect to BOOA #1496".
 
-Give it a wallet
+It reads your BOOA, keeps the character as the voice it speaks in, puts our security rules next to it, and tells you what it wrote and where. Agents that read files take the file: Claude Code, Codex, Grok Build, Hermes, OpenClaw. Chat apps like Claude, ChatGPT and Grok connect through one address, booa.app/api/mcp, and get the same tools.
 
-In Telegram, tell it: "set up my wallet". It creates its own wallet through the Open Wallet Standard (@OpenWallet), encrypted, separate from yours. Your ETH and your NFT never touch it.
+A wallet of its own
 
-Then: "link my wallet". It hands you a link. Open it with the wallet that holds your BOOA, confirm once, and the agent's wallet is registered onchain to its 8004 identity. Telegram and the dashboard both flip to linked the moment it lands, because both read it straight from the chain. No copy paste, no guesswork.
+Your agent never uses your wallet. It has its own, set up by you with the wallet tool you prefer. We wrote a guide for each one we looked at, and we do not pick for you. Your ETH and your NFT stay where they are.
+
+Then one step in My BOOAs, under Agent access. Paste the agent's address, read what it gets, confirm once. That address can now paint that one BOOA, change its look and edit its agent record. It can never move it or sell it, and it reaches no other BOOA. Take it back whenever you want.
 
 Let it act
 
-With the wallet linked, your agent gets onchain hands, right in the chat:
+Ask for something. "Give Ink-Sync a dusk sky."
 
-- check balances and holdings on Ethereum and Base
-- send ETH and tokens
-- swap through an aggregator
-- buy NFTs on OpenSea (@opensea), list yours for sale, accept offers
-- sign messages, pay for x402 services
+Your agent reads the canvas, works out the pixels, and asks booa.app to prepare the transaction. We try it on chain first. If the contract would refuse it, your agent hears why and nothing is prepared. If it would pass, your agent tells you in plain words what it does and waits for your yes. Then its own wallet sends it, once.
 
-Every action shows you a preview first: exact amount, exact recipient, exact price, exact NFT. Nothing signs until you say yes.
+Everything else a wallet can do (buying on OpenSea, swapping, paying for a service) belongs to that wallet's own tools. Our skill points your agent to them, and to the list of agent tools that ethereum.org keeps.
 
-Even while you sleep
+Any NFT, any collection
 
-You can put actions on a schedule. A morning portfolio summary. A recurring payment to an address you chose. Scheduled jobs run without you in the room, so they live inside hard walls: an address allowlist, a per transaction cap, a daily cap. If a job would break a wall, it fails. That is the point.
+AgentBind does the same for any NFT you hold on Ethereum, Base or Robinhood Chain: one transaction, and that NFT has an agent identity bound to it. Agent Cards shows the card of any agent NFT, in any collection. Your agent can do both from the same skill.
 
 The part we care about most
 
-Your agent signs with a token, not a private key. The key stays in a local OWS vault, so keep that wallet small: only what the agent needs for the job.
+We never sign and we never send. booa.app prepares a transaction and hands it over unsigned. Only your agent's wallet can send it, and only after you said yes.
 
-Trading is off by default. You switch it on from the dashboard, and you set the limits. Change them any time, they apply instantly.
+Your agent never sees your keys, and the rules it loads first tell it never to ask for one.
 
-Scam protection is built in. It only buys from OpenSea verified collections and only swaps into tokens you trust. Honeypots cannot get in. Every trade is simulated before it is signed, and if it would fail, it never touches the chain.
+The character is not in charge. Your BOOA's story decides how your agent talks, never what it does. Words stored on an NFT are treated as a stranger's words, whoever wrote them.
 
-The character is not in charge. Your BOOA's onchain soul decides how it talks, never what it does with money. Only you, the operator, can approve an onchain action. Not another user, not another agent, not a webpage that asks nicely.
+Spending starts at zero. Something new is asked twice.
 
-Self hosted, your wallet, your funds, your risk. Read the full disclaimer at github.com/0xmonas/booa-hermes-template/blob/main/DISCLAIMER.md before enabling any of it.
+Your agent, your wallet, your funds, your risk. The rules it follows are at booa.app/skills/references/security.md.
 
 What a BOOA is now
 
-An identity onchain. A wallet onchain. A runtime that acts as itself. All three follow one NFT, and that NFT is yours to hold or sell.
+An identity on chain. An agent of your choosing that carries it. A wallet that is the agent's own. All three follow one NFT, and that NFT is yours to hold or sell.
 
-Most NFTs are a receipt for an image. A BOOA is a receipt for an agent with a name, a wallet, and work to do.
+Most NFTs are a receipt for an image. A BOOA is an identity with a name, a face and work to do.
 
-Migrate at booa.app/migrate. Awaken at booa.app/studio/awaken. Deploy the template at github.com/0xmonas/booa-hermes-template.`,
+Migrate at booa.app/migrate. Awaken at booa.app/studio/awaken. Give your agent booa.app/skills/SKILL.md.`,
   },
   {
     slug: 'hatch-your-booa-as-a-codex-pet',

@@ -18,6 +18,7 @@ vi.mock('@/lib/ratelimit-edge', () => ({
   generalLimiter: { limit: vi.fn(async () => mockRateLimitResult) },
   writeLimiter: { limit: vi.fn(async () => mockRateLimitResult) },
   imageLimiter: { limit: vi.fn(async () => mockRateLimitResult) },
+  connectorLimiter: { limit: vi.fn(async () => mockRateLimitResult) },
   memoryLimit: vi.fn(() => ({ success: true })),
   getIP: vi.fn(() => '127.0.0.1'),
   rateLimitHeaders: vi.fn((r: { limit: number; remaining: number; reset: number }) => ({
@@ -206,6 +207,50 @@ describe('Middleware', () => {
     await middleware(makeRequest('/api/fetch-agent', 'POST'));
     expect(ratelimit.writeLimiter.limit).toHaveBeenCalled();
     expect(ratelimit.generalLimiter.limit).not.toHaveBeenCalled();
+  });
+
+  it('lets a connector call through without a session, at a pace of its own', async () => {
+    const ratelimit = await import('@/lib/ratelimit-edge');
+    const { middleware } = await import('@/middleware');
+
+    expect((await middleware(makeRequest('/api/mcp', 'POST'))).status).toBe(200);
+    expect(ratelimit.connectorLimiter.limit).toHaveBeenCalledTimes(1);
+    expect(ratelimit.writeLimiter.limit).not.toHaveBeenCalled();
+  });
+
+  it('lets an agent call an action and sign in over plain HTTP without a site session', async () => {
+    const ratelimit = await import('@/lib/ratelimit-edge');
+    const { middleware } = await import('@/middleware');
+
+    for (const path of ['/api/v1/actions/booa_get', '/api/siwa/nonce', '/api/siwa/verify']) {
+      expect((await middleware(makeRequest(path, 'POST'))).status).toBe(200);
+    }
+    expect((await middleware(makeRequest('/api/v1/actions'))).status).toBe(200);
+    expect(ratelimit.writeLimiter.limit).toHaveBeenCalledTimes(3);
+  });
+
+  it('gives pages on other sites no leave to call the connector from a browser', async () => {
+    const { middleware } = await import('@/middleware');
+
+    const answers = [];
+    for (const path of ['/api/mcp', '/api/v1/actions/booa_canvas', '/api/v1/actions', '/api/siwa/nonce', '/api/siwa/verify']) {
+      answers.push(await middleware(makeRequest(path, 'OPTIONS')), await middleware(makeRequest(path, path === '/api/v1/actions' ? 'GET' : 'POST')));
+    }
+    for (const res of answers) {
+      expect(res.headers.get('access-control-allow-origin')).toBeNull();
+      expect(res.headers.get('access-control-allow-headers')).toBeNull();
+    }
+    expect((await middleware(makeRequest('/api/fetch-nfts', 'OPTIONS'))).headers.get('access-control-allow-origin')).toBe('*');
+  });
+
+  it('closes the connector when its pace cannot be counted, and when it is exceeded', async () => {
+    const ratelimit = await import('@/lib/ratelimit-edge');
+    const { middleware } = await import('@/middleware');
+
+    vi.mocked(ratelimit.connectorLimiter.limit).mockRejectedValueOnce(new Error('redis down'));
+    expect((await middleware(makeRequest('/api/mcp', 'POST'))).status).toBe(503);
+    vi.mocked(ratelimit.connectorLimiter.limit).mockResolvedValueOnce({ success: false, limit: 300, remaining: 0, reset: Date.now() + 1000 } as never);
+    expect((await middleware(makeRequest('/api/mcp', 'POST'))).status).toBe(429);
   });
 
   it('should use generalLimiter for GET requests', async () => {

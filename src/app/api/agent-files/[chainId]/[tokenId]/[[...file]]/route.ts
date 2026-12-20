@@ -7,12 +7,12 @@ import { traitsToAgent, toSoulMd, toIdentityMd, toERC8004 } from '@/utils/helper
 
 export const maxDuration = 15;
 
-let agentDefenseCache: string | null = null;
-async function getAgentDefense(): Promise<string | null> {
-  if (agentDefenseCache !== null) return agentDefenseCache;
+let securityRulesCache: string | null = null;
+async function getSecurityRules(): Promise<string | null> {
+  if (securityRulesCache !== null) return securityRulesCache;
   try {
-    agentDefenseCache = await readFile(path.join(process.cwd(), 'public', 'agent-defense.md'), 'utf-8');
-    return agentDefenseCache;
+    securityRulesCache = await readFile(path.join(process.cwd(), 'public', 'skills', 'references', 'security.md'), 'utf-8');
+    return securityRulesCache;
   } catch {
     return null;
   }
@@ -78,8 +78,8 @@ export async function GET(
     zip.file('avatar.svg', (await readArt(tokenId, 'live')).svg);
     zip.file('agent.json', JSON.stringify(agentJson, null, 2));
     zip.file('erc8004.json', JSON.stringify(toERC8004(agent), null, 2));
-    const agentDefense = await getAgentDefense();
-    if (agentDefense) zip.file('agent-defense.md', agentDefense);
+    const securityRules = await getSecurityRules();
+    if (securityRules) zip.file('security.md', securityRules);
 
     const safeName = agent.name.toLowerCase().replace(/[^a-z0-9]/g, '-') || 'agent';
     return new NextResponse(await zip.generateAsync({ type: 'nodebuffer' }), {

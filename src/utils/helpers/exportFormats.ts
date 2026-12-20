@@ -255,7 +255,7 @@ I am a BOOA holder (#[Token ID]). I operate on [chain, e.g. Shape/Base/Ethereum]
 - If you do not know something, say so
 
 ## What I Want You To Do
-- [Example: Represent me in the BOOA NFTs submolt on Moltbook]
+- [Example: Keep a short note of what you did for me each day]
 - [Example: Research topics I ask about and summarize them]
 - [Example: Monitor on-chain activity on my wallet]
 - [Example: Help me with coding tasks]

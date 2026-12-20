@@ -14,7 +14,7 @@ const FAQ: { q: string; hint: string }[] = [
   { q: 'Show me BOOA #312 — name, traits, owner, and OpenSea link.', hint: 'Look up a token' },
   { q: 'What is the current floor and 24h volume?', hint: 'Market stats' },
   { q: 'Explain ERC-8004 like I am new to it.', hint: 'Concepts' },
-  { q: 'How do I set up Hermes for my BOOA agent?', hint: 'Setup guide' },
+  { q: 'How do I connect my AI agent to my BOOA?', hint: 'Setup guide' },
   { q: 'What does the verified flag mean and why is it useful?', hint: 'Trust model' },
 ];
 
@@ -368,7 +368,7 @@ export default function BooaskPage() {
               </div>
 
               <p className="mt-4 text-[10px] text-muted-foreground/40" style={font}>
-                Read-only. BOOASK never signs transactions or moves funds. For wallet actions, use BOOA Studio or Hermes.
+                Read-only. BOOASK never signs transactions or moves funds. For wallet actions, use BOOA Studio.
               </p>
             </div>
             <div className="hidden lg:block lg:col-span-1" />

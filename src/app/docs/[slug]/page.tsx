@@ -6,7 +6,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Header } from '@/components/layouts/Header';
 import { Footer } from '@/components/layouts/Footer';
 import { DOCS } from '../content';
-import { inlineParts } from '@/lib/docs-inline';
+import { docBlocks, inlineParts } from '@/lib/docs-inline';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
 
@@ -131,7 +131,7 @@ export default function DocPage() {
                 </div>
 
                 <div className="space-y-4">
-                  {page.content.split('\n\n').map((paragraph, i) => {
+                  {docBlocks(page.content).map((paragraph, i) => {
                     const trimmed = paragraph.trim();
                     if (!trimmed) return null;
 

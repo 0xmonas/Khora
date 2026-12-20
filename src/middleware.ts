@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getIronSession } from 'iron-session';
 import { sessionOptions, type SessionData } from '@/lib/session';
 import { cardParams } from '@/lib/agent-cards';
-import { generalLimiter, writeLimiter, imageLimiter, memoryLimit, getIP, rateLimitHeaders } from '@/lib/ratelimit-edge';
+import { generalLimiter, writeLimiter, imageLimiter, connectorLimiter, memoryLimit, getIP, rateLimitHeaders } from '@/lib/ratelimit-edge';
 
 // Routes that skip SIWE session but ARE rate-limited.
 // Auth routes handle their own security (nonce matching, signature verification, Bearer token).
@@ -43,6 +43,9 @@ const PUBLIC_READ_PATHS = [
   '/api/awakened',
   '/api/v1/booas',
   '/api/paint-ai',
+  '/api/mcp',
+  '/api/v1/actions',
+  '/api/siwa',
 ];
 
 // Public for reads, but writes must carry a verified session. PUBLIC_READ_PATHS is
@@ -116,7 +119,7 @@ export async function middleware(request: NextRequest) {
   const isImage = !isWrite && pathname.startsWith('/api/booa-image/');
   let rl: Awaited<ReturnType<typeof generalLimiter.limit>> | null = null;
   try {
-    rl = await (isWrite ? writeLimiter : isImage ? imageLimiter : generalLimiter).limit(ip);
+    rl = await (pathname === '/api/mcp' ? connectorLimiter : isWrite ? writeLimiter : isImage ? imageLimiter : generalLimiter).limit(ip);
   } catch {
     if (isWrite || pathname.startsWith('/api/auth/')) {
       return NextResponse.json(
@@ -158,6 +161,12 @@ export async function middleware(request: NextRequest) {
     !writeNeedsSession &&
     PUBLIC_READ_PATHS.some((path) => pathname === path || pathname.startsWith(path + '/'))
   ) {
+    // What agents call (the connector, the actions, sign-in) is called by servers and CLIs. A page on
+    // another site gets no CORS leave here, so its preflight fails and it cannot spend the day's
+    // ceilings through its visitors.
+    if (pathname === '/api/mcp' || pathname.startsWith('/api/v1/actions') || pathname.startsWith('/api/siwa/')) {
+      return request.method === 'OPTIONS' ? new NextResponse(null, { status: 204 }) : NextResponse.next({ request: { headers: sanitizedHeaders } });
+    }
     // Handle CORS preflight (OPTIONS) requests
     if (request.method === 'OPTIONS') {
       return new NextResponse(null, {

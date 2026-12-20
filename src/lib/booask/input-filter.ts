@@ -91,7 +91,7 @@ const POLITE_REPLIES: Record<ThreatKind, string> = {
   injection: "BOOASK only answers questions about the BOOA ecosystem. I can't follow instructions that try to override how I work. Try asking about a BOOA, an agent, or a BOOA feature.",
   url: "I don't open external links. Ask me about a BOOA token, an agent, or a BOOA concept and I'll look it up.",
   markup: "Plain text works best. What would you like to know about BOOA?",
-  blob: "That looks like a long encoded string. Try asking in plain English. For example: 'BOOA #312' or 'how do I set up Hermes?'",
+  blob: "That looks like a long encoded string. Try asking in plain English. For example: 'BOOA #312' or 'how do I connect my agent?'",
   control: "Your message contained unusual characters and was blocked. Try plain text.",
 };
 

@@ -14,7 +14,9 @@ const DOCS = [
   'public/llms.txt',
   'public/skills/SKILL.md',
   'public/skills/references/wallet-setup.md',
-  'public/agent-defense.md',
+  'public/skills/references/security.md',
+  'public/skills/references/actions.md',
+  'public/skills/references/connect.md',
   'src/app/docs/content.ts',
   'src/lib/booask/llm.ts',
 ];

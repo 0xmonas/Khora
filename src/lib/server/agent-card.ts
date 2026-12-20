@@ -1,7 +1,8 @@
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import sharp from 'sharp';
-import { createPublicClient, http, parseAbi, type PublicClient } from 'viem';
+import { parseAbi } from 'viem';
+import { chainClient } from '@/lib/server/chain-clients';
 import type { CardCharacter, CardScores } from '@/components/features/agent-cards/AgentCardFace';
 import { CARD_CHAINS, SAMPLE, agentsUrl, collectionsUrl, itemsToCards, pictureColours, toCollections, toUnbound, tokenUrl, type AgentCard, type CardChain, type CardColours, type CardRef, type UnboundToken } from '@/lib/agent-cards';
 import { booaPersona, dataJson, liveImage, registrationPersona, type Persona } from '@/lib/agent-persona';
@@ -40,21 +41,8 @@ async function booaCharacter(ref: CardRef): Promise<{ name: string; about: strin
   }
 }
 
-// One client a chain, kept for the life of the server instance. Without a key nothing is read and the
-// card falls back to what the explorer has.
-const NETWORKS: Record<CardChain, string> = { mainnet: 'eth-mainnet', base: 'base-mainnet', robinhood: 'robinhood-mainnet' };
+// Without a key nothing is read and the card falls back to what the explorer has.
 const TOKEN_URI = parseAbi(['function tokenURI(uint256 tokenId) view returns (string)']);
-const clients = new Map<CardChain, PublicClient>();
-function chainClient(chain: CardChain): PublicClient | null {
-  const key = process.env.ALCHEMY_API_KEY;
-  if (!key) return null;
-  let client = clients.get(chain);
-  if (!client) {
-    client = createPublicClient({ transport: http(`https://${NETWORKS[chain]}.g.alchemy.com/v2/${key}`, { timeout: 4000, retryCount: 0 }) });
-    clients.set(chain, client);
-  }
-  return client;
-}
 
 /**
  * What the chain itself holds for a card, kept five minutes: the picture the NFT's own contract gives

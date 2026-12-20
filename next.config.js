@@ -33,6 +33,12 @@ const nextConfig = {
       { source: '/studio/my-agents', destination: '/studio/my-booas', permanent: true },
       { source: '/studio/agent-sound', destination: '/studio', permanent: false },
       { source: '/studio/agent-layers', destination: '/studio', permanent: false },
+      // The defense spec became the skill's security rules.
+      { source: '/agent-defense.md', destination: '/skills/references/security.md', permanent: false },
+      // Docs pages for runtimes we no longer document: send old links to what replaced them.
+      { source: '/docs/:slug(hermes|agent-console|openclaw|other-frameworks|installing-skills)', destination: '/docs/connectors', permanent: false },
+      { source: '/docs/agent-files-api', destination: '/docs/api-overview', permanent: false },
+      { source: '/docs/:slug(moltbook|x402)', destination: '/docs', permanent: false },
       // Ident Cards became Agent Cards; a BOOA's old card address goes to its new one.
       // Bridge was renamed AgentBind. Agents still hand out /bridge?link=… links; the query rides along.
       { source: '/bridge', destination: '/agentbind', permanent: true },

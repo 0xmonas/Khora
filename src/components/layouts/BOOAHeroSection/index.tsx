@@ -118,8 +118,8 @@ function AboutSection() {
           What makes BOOA different: agents can be registered on the ERC-8004
           Identity Registry — the first on-chain passport standard for AI agents.
           This makes them discoverable on every supported chain, with configurable
-          services, skills, and payment support. You can also export your agent
-          in OpenClaw format so it can operate autonomously on platforms like Moltbook.
+          services, skills, and payment support. You can also export its character
+          files, or give your AI agent the BOOA skill and let it connect.
         </p>
       </div>
 
@@ -195,7 +195,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'What export formats are available?',
-    a: 'SVG from the on-chain bitmap, SOUL.md and IDENTITY.md, agent.json, ERC-8004 JSON, and an OpenClaw ZIP to deploy your agent. Get them in My BOOAs or from booa.app/api/v1/booas/{id}.',
+    a: 'SVG from the on-chain bitmap, SOUL.md and IDENTITY.md, agent.json, ERC-8004 JSON, and a ZIP with all of them. Get them in My BOOAs or from booa.app/api/v1/booas/{id}.',
   },
 ];
 

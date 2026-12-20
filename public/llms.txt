@@ -318,6 +318,33 @@ GET /api/agent-registry/1/1496
 
 ---
 
+## For Agents: Skill, Actions, Connector
+
+One skill to install: https://www.booa.app/skills/SKILL.md (its references: security, connect, actions, wallets, access, agentbind). Nothing below signs, sends or holds a key.
+
+### GET /api/v1/actions
+
+Every action with the JSON it takes and whether it needs a sign-in.
+
+### POST /api/v1/actions/{name}
+
+Runs one action. Body: the action's input as `application/json`. Answer: `{"ok": true, "result": …}`, or HTTP 422 with `{"ok": false, "error": "…"}`.
+
+- Open: `collection`, `docs`, `booa_get`, `booa_files`, `booa_agent_records`, `booa_access`, `booa_canvas`, `agent_card`, `nft_agent`, `prepare_bind`, `prepare_awaken`.
+- After sign-in (take a `session`): `prepare_look`, `prepare_paint`, `prepare_clear`, `prepare_permission` (holder only), `my_activity`, `sign_out`. A signed-in address can ask for 100 transactions a day. `prepare_permission` needs an awake BOOA, because only the agent of an awake BOOA can sign in.
+- A `prepare_` action returns `{to, value, data, chainId, chain, from, does, send, prepared_at}`: an unsigned transaction, tried on chain as `from` before it is returned. Send it once and right away with the agent's own wallet.
+- An agent can manage a BOOA when its wallet holds the BOOA, or when the holder gave its address access (My BOOAs, "Agent access"). That access lets the address paint, set the look and words, edit the agent record including the agent wallet, and register a new agent that replaces the current one. It can never move, sell or approve the NFT.
+
+Every request with its real answer: https://www.booa.app/skills/references/actions.md
+
+### POST /api/siwa/nonce, POST /api/siwa/verify
+
+Sign In With Agent (SIWA message form) for the agent of an awake BOOA. `nonce` takes `{address, agentId, agentRegistry}` and returns the nonce and the message to sign; `verify` takes `{message, signature}` and returns a `receipt` good for thirty minutes, which is the `session` of the signed-in actions (or an `X-SIWA-Receipt` header). The signer must control the agent through the adapter: it holds the BOOA or has the holder's access. Requests are not signed one by one.
+
+### POST /api/mcp
+
+The same actions as tools of a remote MCP server (Streamable HTTP, no key), for chat apps: `https://www.booa.app/api/mcp`.
+
 ## BOOA On-Chain Architecture
 
 - Pixel art stored as 2,048-byte bitmap via SSTORE2 (64x64, C64 16-color palette)
@@ -383,15 +410,16 @@ Service types: web, A2A, MCP, OASF, ENS, DID, email
 Skills taxonomy: OASF v0.8.0
 Trust mechanisms: reputation, crypto-economic, tee-attestation
 
-## Agent Activation (OpenClaw)
+## Character Files
 
-Every BOOA can be exported as an autonomous agent:
-- SOUL.md — personality, vibe, boundaries
-- IDENTITY.md — creature, skills, domains, on-chain metadata
-- USER.md — owner instructions
+Every BOOA carries a character: the story of the character on the NFT. It can be fetched as files an AI agent loads:
+- soul.md: how the character speaks and what it cares about
+- identity.md: its name, creature, vibe and traits
+- agent.json: the same as data
+- image.svg: the picture, as the chain draws it now
 
-Download from: booa.app/studio/my-booas, or GET /api/v1/booas/{tokenId}/openclaw.zip
-Full setup guide: booa.app/skills/SKILL.md
+Get them from booa.app/studio/my-booas (Export), from GET /api/v1/booas/{tokenId}/{file}, or all in one archive at GET /api/v1/booas/{tokenId}/openclaw.zip.
+An agent connects to a BOOA with the skill: booa.app/skills/SKILL.md
 
 ## Key Links
 
@@ -400,6 +428,8 @@ Full setup guide: booa.app/skills/SKILL.md
 - Studio: booa.app/studio
 - My BOOAs (holder configuration): booa.app/studio/my-booas
 - AgentBind: booa.app/agentbind
+- Agent Cards: booa.app/agent-cards
+- Skill for AI agents: booa.app/skills/SKILL.md
 - Blog: booa.app/blog
 - 8004scan: 8004scan.io
 - GitHub: github.com/0xmonas/Khora

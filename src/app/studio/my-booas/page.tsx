@@ -28,6 +28,7 @@ import { downloadFormat } from '@/components/features/booa/TokenDetail';
 import { Rewind } from '@/components/features/booa/Rewind';
 import { BooaTools, type BooaTool } from '@/components/features/booa/BooaTools';
 import { LinkAgentWalletModal } from '@/components/features/booa/LinkAgentWalletModal';
+import { AgentAccess } from '@/components/features/booa/AgentAccess';
 import { getAdapterAddress } from '@/lib/contracts/booa-adapter';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
@@ -914,6 +915,8 @@ export default function MyBooasPage() {
                           )}
                           <AgentRecords tokenId={Number(selected.tokenId)} viewer={address ?? null} />
                         </div>
+
+                        {address && <AgentAccess tokenId={selected.tokenId} holder={address} />}
                       </div>
 
                       <div className="space-y-4 min-w-0">

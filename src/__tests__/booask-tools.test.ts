@@ -104,12 +104,12 @@ describe('searchBooaDocs', () => {
     expect(r.results.some((x) => x.source === 'skill')).toBe(true);
   });
 
-  it('indexes agent-defense.md (finds defense spec)', async () => {
+  it('indexes the security rules for agents', async () => {
     const { executors } = buildTools(makeRequest());
-    const r = (await executors.searchBooaDocs({ query: 'invariants threat model defense' })) as {
+    const r = (await executors.searchBooaDocs({ query: 'recovery phrase spending limit operator' })) as {
       results: { source: string }[];
     };
-    expect(r.results.some((x) => x.source === 'agent-defense')).toBe(true);
+    expect(r.results.some((x) => x.source === 'security')).toBe(true);
   });
 
   it('indexes Privacy Policy (finds data collection info)', async () => {

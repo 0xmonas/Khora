@@ -250,10 +250,11 @@
                          AGENTS + DEVELOPERS
 ═══════════════════════════════════════════════════════════════════════
 
- /skills/SKILL.md     onboarding guide any agent can follow (frontmatter
-                      name "khora", so the Hermes command is /khora)
+ /skills/SKILL.md     the one skill an agent installs (name "booa"): connect
+                      to a BOOA, read, sign in, prepare; references beside it
  /llms.txt            full public API reference
- /agent-defense.md    baseline defense spec for agents with wallets
+ /skills/references/  security rules (load first), connect, actions, wallets,
+                      access, agentbind, one guide a wallet tool
 
  GET /api/v1/booas/{id}
      live identity, attributes, owner, home, mint identity, agent link
@@ -334,7 +335,7 @@
                tools: getAgentByToken, getBooaTraits, getReputation,
                getCollectionStats, getOpenSeaListing, getRecentSales,
                getHolderBooas, getAwakenedAgents, searchBooaDocs (docs,
-               blog, SKILL.md, agent-defense, privacy, terms)
+               blog, SKILL.md, security rules, privacy, terms)
 
  Pixel Forge   images on the user's own key, called from the browser:
                Gemini (gemini-nano-banana-3) or OpenRouter
@@ -350,9 +351,9 @@
                                STUDIO
 ═══════════════════════════════════════════════════════════════════════
 
- /studio, 15 tools, each with a 32x32 C64 pixel logo (public/studio/*.svg)
+ /studio, 14 tools, each with a 32x32 C64 pixel logo (public/studio/*.svg)
 
-   Awaken · My BOOAs · AgentBind · Agent Console · BOOASK · Agent Cards
+   Awaken · My BOOAs · AgentBind · BOOASK · Agent Cards
    Writers Room · Spriteworks · BOOASCII · Img2Booa
    Banner Builder · Agent Chat · Agent Lore · Persona Quiz · Pixel Forge
 
@@ -377,7 +378,7 @@
 
 
 ═══════════════════════════════════════════════════════════════════════
-                           API MAP (46 routes)
+                           API MAP (51 routes)
 ═══════════════════════════════════════════════════════════════════════
 
  BOOA data (single source)
@@ -399,6 +400,13 @@
    GET   /api/agent-card/art                    pictures a listed collection's tokens carry onchain now (Agent Cards list)
    GET   /api/discover-agents                     agents owned by a wallet
    POST  /api/fetch-agent                         raw registration
+
+ For agents (one list of actions, two ways in; they read and prepare unsigned transactions, never sign or send)
+   GET   /api/v1/actions                          every action with the JSON it takes
+   POST  /api/v1/actions/{name}                   run one action: read a BOOA, docs, Agent Cards, AgentBind; prepare awaken, access, look, paint
+   POST  /api/siwa/nonce                          Sign In With Agent, first half: nonce and message for the agent of an awake BOOA
+   POST  /api/siwa/verify                         second half: signature in, thirty-minute receipt out (signer must control the agent)
+   POST  /api/mcp                                 the same actions as tools of a remote MCP server, for chat apps
 
  Wallet + collection
    GET   /api/fetch-nfts                        NFTs in a wallet (BOOA: chain; others: Alchemy)

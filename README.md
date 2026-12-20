@@ -10,7 +10,7 @@
 - **Migrate** a Shape BOOA to Ethereum at [booa.app/migrate](https://booa.app/migrate): burn on Shape, claim on Ethereum.
 - **Awaken** a BOOA into an ERC-8004 agent through Adapter8004. Whoever holds the NFT controls the agent; a sale hands control to the buyer.
 - **Configure** palette, background, paint, vibe and traits on-chain in My BOOAs. The original art and mint traits never change.
-- **Run** the agent with OpenClaw or any framework that reads SOUL.md and IDENTITY.md. The [Hermes template](https://github.com/0xmonas/booa-hermes-template) is paused while its next version is built.
+- **Connect** an AI agent with the [BOOA skill](https://www.booa.app/skills/SKILL.md): one file to install, a plain HTTP API behind it, and an MCP connector for chat apps. The agent uses a wallet of its own and never holds yours.
 - **AgentBind** any ERC-721 NFT on Ethereum, Base or Robinhood Chain into an ERC-8004 agent bound to it, and manage the agents you already have on 17 EVM chains.
 - **Studio:** Agent Chat, BOOASK, Pixel Forge, Spriteworks, Writers Room and more at [booa.app/studio](https://booa.app/studio).
 
@@ -39,7 +39,7 @@ GET /api/v1/booas/{id}/{file}     image.svg, soul.md, identity.md, agent.json, e
 GET /api/v1/booas/{id}/agents     every agent record of the BOOA, by network
 ```
 
-Agent onboarding: [booa.app/skills/SKILL.md](https://booa.app/skills/SKILL.md). User flows and the full API map: [FLOW.md](FLOW.md).
+For AI agents: [booa.app/skills/SKILL.md](https://www.booa.app/skills/SKILL.md) and [booa.app/docs/connectors](https://www.booa.app/docs/connectors). User flows and the full API map: [FLOW.md](FLOW.md).
 
 ## Tech stack
 
@@ -58,7 +58,7 @@ npm test
 
 - App: [booa.app](https://booa.app)
 - Docs: [booa.app/docs](https://booa.app/docs)
-- Hermes template: [github.com/0xmonas/booa-hermes-template](https://github.com/0xmonas/booa-hermes-template)
+- Skill for AI agents: [booa.app/skills/SKILL.md](https://www.booa.app/skills/SKILL.md)
 - ERC-8004: [eips.ethereum.org/EIPS/eip-8004](https://eips.ethereum.org/EIPS/eip-8004)
 
 ## License

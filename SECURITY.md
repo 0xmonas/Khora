@@ -9,8 +9,8 @@ BOOA is an on-chain AI agent identity system. Smart contracts are immutable once
 - **Smart contracts on Ethereum mainnet:** BOOA `0xbc48fD45aAaf6549293056606397D351a100b222`, BOOAStorage, the live and original renderers, BOOAConfig and BOOAPaint (addresses in [README.md](README.md)). Awaken binds through Adapter8004, the ERC-8217 adapter maintained by its author; report bugs in that contract upstream at [github.com/nxt3d/adapter-nxt3d](https://github.com/nxt3d/adapter-nxt3d)
 - **Shape origin contract** `0x7aecA981734d133d3f695937508C48483BA6b654` and the migration path (burn on Shape, operator-signed claim tickets, claim on Ethereum)
 - **ERC-8004 / ERC-8217 integration logic** (how we read Adapter8004 bindings, `verified` field, `nftOrigin`, agent wallet linking, ownership checks)
-- **Web application** at [booa.app](https://booa.app) — all routes including `/api/*`, `/studio`, `/bridge`, `/booa/gallery`, `/migrate`
-- **Agent-facing artifacts** — `public/skills/SKILL.md`, `public/agent-defense.md`, `/api/v1/booas/*`, `/api/agent-files/*`
+- **Web application** at [booa.app](https://booa.app) — all routes including `/api/*`, `/studio`, `/agentbind`, `/booa/gallery`, `/migrate`
+- **Agent-facing artifacts** — `public/skills/SKILL.md` and `public/skills/references/`, `/api/v1/actions/*`, `/api/siwa/*`, `/api/mcp`, `/api/v1/booas/*`, `/api/agent-files/*`
 - **BOOA Hermes Template** at [github.com/0xmonas/booa-hermes-template](https://github.com/0xmonas/booa-hermes-template)
 - **Client-side wallet interactions** — SIWE flow, signing logic, session management
 
@@ -32,7 +32,7 @@ Issues that can lead to:
 - Orphaned 8004 registrations being treated as valid (bypassing the dual-check verification)
 - Identity hijack — an impersonator being served as legitimate
 - Leakage of private keys, mnemonics, API tokens, or user-private files (e.g. USER.md) through any BOOA-controlled surface
-- Injection attacks against agent artifacts (SOUL.md, IDENTITY.md, SKILL.md) — including prompt injection that bypasses the defenses documented in [agent-defense.md](public/agent-defense.md)
+- Injection attacks against agent artifacts (SOUL.md, IDENTITY.md, SKILL.md) — including prompt injection that gets past the rules in [security.md](public/skills/references/security.md)
 - Cross-site scripting, SSRF, IDOR, auth bypass in the web app
 
 ## How to Report
@@ -60,7 +60,7 @@ Email **saystupidshit@gmail.com** with:
 
 ## Agent Security
 
-If you are developing an agent that uses BOOA artifacts (SOUL.md, IDENTITY.md, skills), read the [Agent Defense Specification](public/agent-defense.md). It documents the threat model for AI agents operating in adversarial environments (Twitter replies, chat, agent-to-agent) and the baseline defenses every BOOA-derived agent should implement.
+If you are developing an agent that uses BOOA artifacts (SOUL.md, IDENTITY.md, the skill), read the [security rules](public/skills/references/security.md). They are the rules an agent follows first: who may instruct it, why text stored on chain is untrusted, never touching keys, spending that starts at zero, when to ask before acting, and the costumes attacks come in.
 
 Contributions, critiques, and attack reports against the defense spec are welcome through the same reporting channel.
 

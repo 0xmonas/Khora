@@ -57,7 +57,7 @@ const CAPABILITIES = [
   { label: 'Collection', desc: '3,333 agent NFTs, fully on-chain as pixel art on Ethereum.' },
   { label: 'Agents', desc: 'Awaken a BOOA, or bind an agent to an NFT from any collection. Its identity moves with the NFT.' },
   { label: 'Tools', desc: 'Studio and My BOOAs for holders. AgentBind and Agent Cards for every collection.' },
-  { label: 'Builders', desc: 'A public API and agent skills today. MCP soon.' },
+  { label: 'Builders', desc: 'A public API, an agent skill and an MCP connector.' },
 ];
 
 // The open side: platforms of their own inside BOOA, for any NFT in any collection.
@@ -172,7 +172,7 @@ export function HeroSection() {
             <p className="text-sm text-muted-foreground leading-relaxed" style={font}>
               Around the collection we build open tools for agent NFTs. Studio and My BOOAs
               are for holders. AgentBind and Agent Cards work for any collection. Builders get
-              a public API and agent skills, and an MCP is on the way. Everything we build is
+              a public API, an agent skill and an MCP connector. Everything we build is
               fully open source.
             </p>
           </div>
@@ -288,10 +288,10 @@ export function HeroSection() {
             <p className="mt-2 text-sm text-muted-foreground" style={font}>The whole site, open source under MIT.</p>
           </a>
 
-          <div className="rounded-lg border border-dashed border-neutral-300 dark:border-neutral-700 p-6">
-            <h3 className="flex items-center justify-between text-lg text-muted-foreground" style={font}>MCP <span className={micro}>soon</span></h3>
-            <p className="mt-2 text-sm text-muted-foreground/70" style={font}>Use your BOOA from the AI you already use.</p>
-          </div>
+          <Link href="/docs/connectors" className={tile}>
+            <h3 className="flex items-center justify-between text-lg text-foreground" style={font}><span className="star-new">MCP</span> <ArrowUpRight className={arrow} /></h3>
+            <p className="mt-2 text-sm text-muted-foreground" style={font}>Use your BOOA from the AI you already use.</p>
+          </Link>
         </div>
       </Columns>
 

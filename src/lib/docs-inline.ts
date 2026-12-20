@@ -11,3 +11,8 @@ export function inlineParts(text: string): { text: string; href?: string }[] {
   if (last < text.length || !out.length) out.push({ text: text.slice(last) });
   return out;
 }
+
+/** The paragraphs of a docs page. Text is split on blank lines; a fenced code block stays whole. */
+export function docBlocks(content: string): string[] {
+  return content.split(/(```[\s\S]*?```)/).flatMap((part) => (part.startsWith('```') ? [part] : part.split('\n\n').map((p) => p.trim()).filter(Boolean)));
+}

@@ -5,27 +5,27 @@ import { PRIVACY_TEXT, TERMS_TEXT } from './legal-content';
 import type { ToolDef, ToolExecutor } from './types';
 
 interface SearchEntry {
-  source: 'docs' | 'blog' | 'skill' | 'agent-defense' | 'privacy' | 'terms';
+  source: 'docs' | 'blog' | 'skill' | 'security' | 'privacy' | 'terms';
   title: string;
   url: string;
   text: string;
 }
 
-let _markdownCache: { skill: string; agentDefense: string } | null = null;
-async function loadMarkdownDocs(): Promise<{ skill: string; agentDefense: string }> {
+let _markdownCache: { skill: string; securityRules: string } | null = null;
+async function loadMarkdownDocs(): Promise<{ skill: string; securityRules: string }> {
   if (_markdownCache) return _markdownCache;
   try {
     const fs = await import('node:fs/promises');
     const path = await import('node:path');
     const publicDir = path.join(process.cwd(), 'public');
-    const [skill, agentDefense] = await Promise.all([
+    const [skill, securityRules] = await Promise.all([
       fs.readFile(path.join(publicDir, 'skills/SKILL.md'), 'utf-8'),
-      fs.readFile(path.join(publicDir, 'agent-defense.md'), 'utf-8'),
+      fs.readFile(path.join(publicDir, 'skills/references/security.md'), 'utf-8'),
     ]);
-    _markdownCache = { skill, agentDefense };
+    _markdownCache = { skill, securityRules };
     return _markdownCache;
   } catch {
-    return { skill: '', agentDefense: '' };
+    return { skill: '', securityRules: '' };
   }
 }
 
@@ -53,17 +53,17 @@ async function buildSearchIndex(): Promise<SearchEntry[]> {
   if (md.skill) {
     items.push({
       source: 'skill',
-      title: 'SKILL.md — BOOA Agent Setup Manifest',
+      title: 'SKILL.md: the BOOA skill for AI agents',
       url: '/skills/SKILL.md',
       text: md.skill,
     });
   }
-  if (md.agentDefense) {
+  if (md.securityRules) {
     items.push({
-      source: 'agent-defense',
-      title: 'Agent Defense Specification',
-      url: '/agent-defense.md',
-      text: md.agentDefense,
+      source: 'security',
+      title: 'Security rules for agents',
+      url: '/skills/references/security.md',
+      text: md.securityRules,
     });
   }
   items.push({
