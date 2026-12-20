@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { Header } from '@/components/layouts/Header';
 import { Footer } from '@/components/layouts/Footer';
 import { AgentCardView } from '@/components/features/agent-cards/AgentCardView';
+import { NotAnAgent } from '@/components/features/agent-cards/NotAnAgent';
 import { CARD_CHAINS, cardParams } from '@/lib/agent-cards';
 import { barlow } from '@/lib/fonts';
-import { isBooa, loadAgentCard, outsideColours } from '@/lib/server/agent-card';
+import { isBooa, loadAgentCard, loadUnbound, outsideColours } from '@/lib/server/agent-card';
 
 // One render per card every five minutes, however many people open it
 export const revalidate = 300;
@@ -30,15 +31,16 @@ export default async function AgentCardPage({ params }: Params) {
   const ref = cardParams(p.chain, p.contract, p.tokenId);
   if (!ref) notFound();
   const loaded = await loadAgentCard(ref);
-  // A BOOA that is not awake yet has no card; its own page is the gallery
-  if (loaded === null) { if (isBooa(ref)) redirect(`/booa/gallery/${ref.tokenId}`); notFound(); }
+  // An NFT that exists without an agent gets a page that says so and points to the next step
+  const unbound = loaded === null ? await loadUnbound(ref) : null;
+  if (loaded === null && !unbound) notFound();
 
-  let body = (
+  let body = unbound ? <NotAnAgent token={unbound.token} at={ref} collection={unbound.collection} booa={isBooa(ref)} /> : (
     <p className="p-8 md:p-12 text-sm text-muted-foreground" style={{ fontFamily: 'var(--font-departure-mono)' }}>
       This card cannot be read right now. Try again in a moment.
     </p>
   );
-  if (loaded !== 'down') {
+  if (loaded && loaded !== 'down') {
     const { card, art, scores, character } = loaded;
     const colours = art?.startsWith('https://') ? await outsideColours(art) : null;
     body = <AgentCardView card={card} art={art} colours={colours} scores={scores} character={character} />;

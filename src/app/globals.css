@@ -142,34 +142,22 @@ a {
   animation: rainbow-shimmer 3s linear infinite;
 }
 
-/* A yellow that glints like a star: a bright band sweeps across the letters, and a small star beside them twinkles. */
-@keyframes star-sweep {
-  0% { background-position: 200% 50%; }
-  100% { background-position: -100% 50%; }
-}
+/* Marks a new feature: the label keeps its own colour and a small gold star beside it twinkles. */
 @keyframes star-twinkle {
   0%, 100% { opacity: 0.25; transform: scale(0.7) rotate(0deg); }
   50% { opacity: 1; transform: scale(1.15) rotate(18deg); }
 }
-.star-sparkle {
+.star-new {
   position: relative;
-  background-image: linear-gradient(100deg, #d99a00 0%, #f5b800 35%, #fff6c2 50%, #f5b800 65%, #d99a00 100%);
-  background-size: 250% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 6px rgba(245, 184, 0, 0.45));
-  animation: star-sweep 2.8s linear infinite;
 }
-.star-sparkle::after {
+.star-new::after {
   content: '✦';
   position: absolute;
   top: -0.45em;
   right: -0.75em;
   font-size: 0.6em;
   color: #f5b800;
-  -webkit-text-fill-color: #f5b800;
+  text-shadow: 0 0 6px rgba(245, 184, 0, 0.6);
   animation: star-twinkle 1.6s ease-in-out infinite;
 }
 /* A Studio tool opens out of its icon: the studio page sets the point and starts the transition */
@@ -180,6 +168,5 @@ a {
   to { clip-path: circle(150vmax at var(--theme-x, 50%) var(--theme-y, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .star-sparkle, .star-sparkle::after { animation: none; }
-  .star-sparkle::after { opacity: 0.9; }
+  .star-new::after { animation: none; opacity: 0.9; }
 }

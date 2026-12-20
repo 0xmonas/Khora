@@ -304,4 +304,15 @@ export function cardLinks(card: AgentCard) {
   };
 }
 
+/** One token of a collection the explorer lists, agent or not. */
+export const tokenUrl = (ref: CardRef) => `${API}/collection/${ref.contract}/tokens?chain=${ref.chain}&q=${ref.tokenId}&limit=10`;
+export interface UnboundToken { tokenName: string; image: string | null; holder: string | null }
+/** The NFT at `ref` when it exists and no agent is bound to it; null when it is missing or already an agent. */
+export function toUnbound(json: unknown, ref: CardRef): UnboundToken | null {
+  const items = (json as { items?: unknown } | null)?.items;
+  const row = Array.isArray(items) ? items.find((t) => t?.tokenId === ref.tokenId) : null;
+  if (!row || row.identity) return null;
+  return { tokenName: text(row.name, 80) || `#${ref.tokenId}`, image: safeImage(row.image), holder: address(row.holder) };
+}
+
 export const shortAddress = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;

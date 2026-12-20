@@ -25,7 +25,7 @@ export default function BridgePage() {
 
           <div>
             <div className="flex items-center justify-between gap-4 pb-5 border-b border-neutral-200 dark:border-neutral-800">
-              <h1 className="star-sparkle text-2xl sm:text-3xl" style={font}>AgentBind</h1>
+              <h1 className="star-new text-2xl sm:text-3xl text-foreground" style={font}>AgentBind</h1>
               <span className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground" style={font}>A platform inside BOOA</span>
             </div>
             <p className="mt-6 mb-6 text-sm text-muted-foreground leading-relaxed max-w-lg" style={font}>

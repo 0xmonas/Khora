@@ -2097,19 +2097,15 @@ export default function PixelForgePage() {
             <div className="hidden lg:block lg:col-span-1" />
             <div className="lg:col-span-10 space-y-6">
 
-              <Link
-                href="/studio"
-                className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-                style={font}
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Back to Studio
-              </Link>
-
               <div className="space-y-3">
-                <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest" style={font}>
-                  BOOA Studio
-                </p>
+                <Link
+                  href="/studio"
+                  className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
+                  style={font}
+                >
+                  <ArrowLeft className="w-3 h-3" />
+                  Studio
+                </Link>
                 <h1 className="text-2xl sm:text-3xl text-foreground" style={font}>
                   Pixel Forge
                 </h1>
@@ -2133,10 +2129,10 @@ export default function PixelForgePage() {
                     <button
                       key={key}
                       onClick={() => { sfx.playClick(); setImportCollection(key); setTokenError(null); }}
-                      className={`flex-1 py-1 text-[9px] uppercase border transition-colors ${
+                      className={`rounded-md flex-1 py-1 text-[9px] uppercase border transition-colors ${
                         importCollection === key
                           ? 'border-foreground bg-foreground/10 text-foreground'
-                          : 'border-neutral-700 dark:border-neutral-600 text-muted-foreground/50 hover:border-foreground/50'
+                          : 'border-neutral-200 dark:border-neutral-800 text-muted-foreground/50 hover:border-foreground/50'
                       }`}
                       style={font}
                     >
@@ -2151,13 +2147,13 @@ export default function PixelForgePage() {
                     onChange={e => setTokenIdInput(e.target.value.replace(/\D/g, ''))}
                     onKeyDown={e => e.key === 'Enter' && handleImportToken()}
                     placeholder={`ID (0-${COLLECTIONS[importCollection].max})`}
-                    className="flex-1 border border-neutral-700 dark:border-neutral-600 bg-background px-2 py-1.5 text-[10px] focus:outline-none focus:border-foreground text-foreground placeholder:text-muted-foreground/30"
+                    className="rounded-md flex-1 border border-neutral-200 dark:border-neutral-800 bg-background px-2 py-1.5 text-[10px] focus:outline-none focus:border-foreground text-foreground placeholder:text-muted-foreground/30"
                     style={font}
                   />
                   <button
                     onClick={() => { sfx.playClick(); handleImportToken(); }}
                     disabled={tokenLoading || !tokenIdInput}
-                    className="border border-neutral-700 dark:border-neutral-600 px-2 py-1.5 hover:bg-foreground/5 disabled:opacity-30 transition-colors"
+                    className="rounded-md border border-neutral-200 dark:border-neutral-800 px-2 py-1.5 hover:bg-foreground/5 disabled:opacity-30 transition-colors"
                   >
                     {tokenLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
                   </button>
@@ -2169,7 +2165,7 @@ export default function PixelForgePage() {
               <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 p-3 space-y-2">
                 <p className="text-[10px] uppercase tracking-wider text-muted-foreground/50" style={font}>Upload</p>
                 <div
-                  className="border border-dashed border-neutral-600 dark:border-neutral-400 p-3 text-center cursor-pointer hover:border-foreground/50 transition-colors"
+                  className="rounded-md border border-dashed border-neutral-200 dark:border-neutral-800 p-3 text-center cursor-pointer hover:border-foreground/50 transition-colors"
                   onClick={() => { sfx.playClick(); fileInputRef.current?.click(); }}
                 >
                   <Upload className="w-4 h-4 mx-auto mb-1 text-muted-foreground" />
@@ -2188,7 +2184,7 @@ export default function PixelForgePage() {
                     max={MAX_CANVAS_SIZE}
                     value={canvasWidth}
                     onChange={e => setCanvasWidth(Math.min(MAX_CANVAS_SIZE, Math.max(MIN_CANVAS_SIZE, Number(e.target.value) || MIN_CANVAS_SIZE)))}
-                    className="flex-1 bg-transparent border border-neutral-700 dark:border-neutral-600 px-1 py-1 text-[10px] text-foreground text-center focus:outline-none focus:border-foreground"
+                    className="rounded-md flex-1 bg-transparent border border-neutral-200 dark:border-neutral-800 px-1 py-1 text-[10px] text-foreground text-center focus:outline-none focus:border-foreground"
                     style={font}
                   />
                   <span className="text-[10px] text-muted-foreground/40" style={font}>x</span>
@@ -2198,7 +2194,7 @@ export default function PixelForgePage() {
                     max={MAX_CANVAS_SIZE}
                     value={canvasHeight}
                     onChange={e => setCanvasHeight(Math.min(MAX_CANVAS_SIZE, Math.max(MIN_CANVAS_SIZE, Number(e.target.value) || MIN_CANVAS_SIZE)))}
-                    className="flex-1 bg-transparent border border-neutral-700 dark:border-neutral-600 px-1 py-1 text-[10px] text-foreground text-center focus:outline-none focus:border-foreground"
+                    className="rounded-md flex-1 bg-transparent border border-neutral-200 dark:border-neutral-800 px-1 py-1 text-[10px] text-foreground text-center focus:outline-none focus:border-foreground"
                     style={font}
                   />
                 </div>
@@ -2216,10 +2212,10 @@ export default function PixelForgePage() {
                           const newH = Math.max(MIN_CANVAS_SIZE, Math.min(MAX_CANVAS_SIZE, Math.round(canvasHeight * ratio)));
                           setCanvasWidth(newW); setCanvasHeight(newH);
                         }}
-                        className={`px-1 py-1 text-[9px] border transition-colors ${
+                        className={`rounded-md px-1 py-1 text-[9px] border transition-colors ${
                           isActive
                             ? 'border-foreground bg-foreground/10 text-foreground'
-                            : 'border-neutral-700 dark:border-neutral-600 text-muted-foreground/40 hover:border-foreground/50'
+                            : 'border-neutral-200 dark:border-neutral-800 text-muted-foreground/40 hover:border-foreground/50'
                         }`}
                         style={font}
                       >
@@ -2251,10 +2247,10 @@ export default function PixelForgePage() {
                           newH = Math.max(MIN_CANVAS_SIZE, Math.min(MAX_CANVAS_SIZE, newH));
                           setCanvasWidth(newW); setCanvasHeight(newH);
                         }}
-                        className={`px-0.5 py-1 text-[8px] border transition-colors ${
+                        className={`rounded-md px-0.5 py-1 text-[8px] border transition-colors ${
                           isActive
                             ? 'border-foreground bg-foreground/10 text-foreground'
-                            : 'border-neutral-700 dark:border-neutral-600 text-muted-foreground/40 hover:border-foreground/50'
+                            : 'border-neutral-200 dark:border-neutral-800 text-muted-foreground/40 hover:border-foreground/50'
                         }`}
                         style={font}
                       >
@@ -2273,7 +2269,7 @@ export default function PixelForgePage() {
                     <button
                       key={type}
                       onClick={() => { sfx.playClick(); setTool(type); if (type !== ToolType.SELECT && type !== ToolType.MOVE) setSelection(null); }}
-                      className={`p-2 border transition-colors ${tool === type ? 'border-foreground bg-foreground/10' : 'border-neutral-700 dark:border-neutral-600 hover:border-foreground/50'}`}
+                      className={`rounded-md p-2 border transition-colors ${tool === type ? 'border-foreground bg-foreground/10' : 'border-neutral-200 dark:border-neutral-800 hover:border-foreground/50'}`}
                       title={label}
                     >
                       <Icon className="w-3.5 h-3.5 mx-auto" />
@@ -2281,21 +2277,21 @@ export default function PixelForgePage() {
                   ))}
                   <button
                     onClick={() => { sfx.playToggle(!showGrid); setShowGrid(!showGrid); }}
-                    className={`p-2 border transition-colors ${showGrid ? 'border-foreground bg-foreground/10' : 'border-neutral-700 dark:border-neutral-600 hover:border-foreground/50'}`}
+                    className={`rounded-md p-2 border transition-colors ${showGrid ? 'border-foreground bg-foreground/10' : 'border-neutral-200 dark:border-neutral-800 hover:border-foreground/50'}`}
                     title="Grid"
                   >
                     <Grid3X3 className="w-3.5 h-3.5 mx-auto" />
                   </button>
                   <button
                     onClick={() => { sfx.playClick(); handleChromaKey(); }}
-                    className="p-2 border border-neutral-700 dark:border-neutral-600 hover:border-foreground/50 transition-colors"
+                    className="rounded-md p-2 border border-neutral-200 dark:border-neutral-800 hover:border-foreground/50 transition-colors"
                     title="Remove green background"
                   >
                     <Droplet className="w-3.5 h-3.5 mx-auto" />
                   </button>
                   <button
                     onClick={() => { sfx.playClick(); handleInvertLayer(); }}
-                    className="p-2 border border-neutral-700 dark:border-neutral-600 hover:border-foreground/50 transition-colors"
+                    className="rounded-md p-2 border border-neutral-200 dark:border-neutral-800 hover:border-foreground/50 transition-colors"
                     title="Invert colors (selection if active)"
                   >
                     <Contrast className="w-3.5 h-3.5 mx-auto" />
@@ -2316,7 +2312,7 @@ export default function PixelForgePage() {
                           if (p) setActivePalette(p);
                         }
                       }}
-                      className="flex-1 bg-transparent border border-neutral-700 dark:border-neutral-600 text-[9px] text-foreground px-1 py-0.5 cursor-pointer focus:outline-none"
+                      className="rounded-md flex-1 bg-transparent border border-neutral-200 dark:border-neutral-800 text-[9px] text-foreground px-1 py-0.5 cursor-pointer focus:outline-none"
                       style={font}
                     >
                       {PALETTE_PRESETS.map(p => (
@@ -2333,14 +2329,14 @@ export default function PixelForgePage() {
                       value={customPaletteName}
                       onChange={e => setCustomPaletteName(e.target.value)}
                       placeholder="Palette name"
-                      className="w-full bg-transparent border border-neutral-700 dark:border-neutral-600 text-[9px] text-foreground px-1 py-0.5 mb-1 focus:outline-none focus:border-foreground"
+                      className="rounded-md w-full bg-transparent border border-neutral-200 dark:border-neutral-800 text-[9px] text-foreground px-1 py-0.5 mb-1 focus:outline-none focus:border-foreground"
                       style={font}
                     />
                   )}
                   <div className="flex gap-1">
                     <button
                       onClick={() => { sfx.playClick(); paletteFileInputRef.current?.click(); }}
-                      className="flex-1 border border-neutral-700 dark:border-neutral-600 px-1 py-0.5 text-[8px] uppercase hover:bg-foreground/5 transition-colors"
+                      className="rounded-md flex-1 border border-neutral-200 dark:border-neutral-800 px-1 py-0.5 text-[8px] uppercase hover:bg-foreground/5 transition-colors"
                       style={font}
                       title="Import a Lospec .hex palette"
                     >
@@ -2348,7 +2344,7 @@ export default function PixelForgePage() {
                     </button>
                     <button
                       onClick={() => { sfx.playClick(); handleExportPalette(); }}
-                      className="flex-1 border border-neutral-700 dark:border-neutral-600 px-1 py-0.5 text-[8px] uppercase hover:bg-foreground/5 transition-colors"
+                      className="rounded-md flex-1 border border-neutral-200 dark:border-neutral-800 px-1 py-0.5 text-[8px] uppercase hover:bg-foreground/5 transition-colors"
                       style={font}
                       title="Export as Lospec .hex (one hex per line)"
                     >
@@ -2362,7 +2358,7 @@ export default function PixelForgePage() {
                     <div key={`p-${i}`} className="relative group">
                       <button
                         onClick={() => { sfx.playClick(); setPrimaryColor(color); }}
-                        className={`w-full aspect-square border ${primaryColor === color ? 'border-foreground ring-1 ring-foreground' : 'border-neutral-700 dark:border-neutral-600'}`}
+                        className={`rounded-sm w-full aspect-square border ${primaryColor === color ? 'border-foreground ring-1 ring-foreground' : 'border-neutral-200 dark:border-neutral-800'}`}
                         style={{ backgroundColor: color }}
                         title={color}
                       />
@@ -2384,12 +2380,12 @@ export default function PixelForgePage() {
                     return (
                     <div key={`c-${i}`} className="relative group">
                       <label
-                        className={`relative block w-full aspect-square border cursor-pointer transition-colors ${
+                        className={`rounded-sm relative block w-full aspect-square border cursor-pointer transition-colors ${
                           isEmpty
                             ? 'border-dashed border-foreground/40 hover:border-foreground'
                             : primaryColor === color
                               ? 'border-foreground ring-1 ring-foreground'
-                              : 'border-neutral-700 dark:border-neutral-600 hover:border-foreground/60'
+                              : 'border-neutral-200 dark:border-neutral-800 hover:border-foreground/60'
                         }`}
                         style={isEmpty ? {
                           backgroundImage: 'linear-gradient(45deg, #888 25%, transparent 25%), linear-gradient(-45deg, #888 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #888 75%), linear-gradient(-45deg, transparent 75%, #888 75%)',
@@ -2424,7 +2420,7 @@ export default function PixelForgePage() {
                     type="color"
                     value={primaryColor === 'transparent' ? '#ffffff' : primaryColor}
                     onChange={e => { sfx.playClick(); setPrimaryColor(e.target.value); }}
-                    className="h-6 w-8 border border-neutral-700 dark:border-neutral-600 bg-background cursor-pointer"
+                    className="rounded-sm h-6 w-8 border border-neutral-200 dark:border-neutral-800 bg-background cursor-pointer"
                     title="Pick color"
                   />
                   <button
@@ -2433,7 +2429,7 @@ export default function PixelForgePage() {
                       setCustomColors(prev => [...activePalette.colors, ...prev, '']);
                       setActivePalette({ name: '__custom__', colors: [] });
                     }}
-                    className="border border-neutral-700 dark:border-neutral-600 px-1.5 h-6 text-[9px] hover:border-foreground/50 transition-colors"
+                    className="rounded-md border border-neutral-200 dark:border-neutral-800 px-1.5 h-6 text-[9px] hover:border-foreground/50 transition-colors"
                     style={font}
                     title="Add a new color slot"
                   >
@@ -2441,7 +2437,7 @@ export default function PixelForgePage() {
                   </button>
                   <button
                     onClick={() => { sfx.playClick(); setPrimaryColor('transparent'); }}
-                    className={`flex-1 h-6 border text-[9px] uppercase ${primaryColor === 'transparent' ? 'border-foreground ring-1 ring-foreground' : 'border-neutral-700 dark:border-neutral-600 hover:border-foreground/50'}`}
+                    className={`rounded-md flex-1 h-6 border text-[9px] uppercase ${primaryColor === 'transparent' ? 'border-foreground ring-1 ring-foreground' : 'border-neutral-200 dark:border-neutral-800 hover:border-foreground/50'}`}
                     style={{
                       ...font,
                       backgroundImage: 'linear-gradient(45deg, #888 25%, transparent 25%), linear-gradient(-45deg, #888 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #888 75%), linear-gradient(-45deg, transparent 75%, #888 75%)',
@@ -2468,7 +2464,7 @@ export default function PixelForgePage() {
                 <div className="flex gap-1">
                   <button
                     onClick={() => { sfx.playClick(); handleApplySettings(); }}
-                    className="flex-1 border border-neutral-700 dark:border-neutral-600 p-1 text-[9px] uppercase hover:bg-foreground/5 transition-colors"
+                    className="rounded-md flex-1 border border-neutral-200 dark:border-neutral-800 p-1 text-[9px] uppercase hover:bg-foreground/5 transition-colors"
                     style={font}
                   >
                     Apply
@@ -2476,7 +2472,7 @@ export default function PixelForgePage() {
                   {(contrast !== 0 || brightness !== 0) && (
                     <button
                       onClick={() => { sfx.playClick(); setContrast(0); setBrightness(0); }}
-                      className="flex-1 border border-neutral-700 dark:border-neutral-600 p-1 text-[9px] uppercase hover:bg-foreground/5 transition-colors"
+                      className="rounded-md flex-1 border border-neutral-200 dark:border-neutral-800 p-1 text-[9px] uppercase hover:bg-foreground/5 transition-colors"
                       style={font}
                     >
                       Reset
@@ -2494,7 +2490,7 @@ export default function PixelForgePage() {
                   <button onClick={() => { sfx.playClick(); handleAddLayer(); }} className="text-muted-foreground hover:text-foreground"><Plus className="w-3 h-3" /></button>
                 </div>
                 {activeLayer && (
-                  <div className="pb-1 mb-1 border-b border-neutral-700/40 dark:border-neutral-600/40">
+                  <div className="pb-1 mb-1 border-b border-neutral-200 dark:border-neutral-800">
                     <PixelSlider
                       label="Layer Opacity"
                       value={activeLayer.opacity}
@@ -2521,7 +2517,7 @@ export default function PixelForgePage() {
                           setSpriteFrameIndex(idx);
                         }
                       }}
-                      className={`flex items-center gap-2 p-1.5 text-[10px] cursor-pointer border transition-colors ${layer.id === activeLayerId ? 'border-foreground bg-foreground/5' : 'border-transparent hover:border-neutral-700 dark:hover:border-neutral-600'}`}
+                      className={`rounded-md flex items-center gap-2 p-1.5 text-[10px] cursor-pointer border transition-colors ${layer.id === activeLayerId ? 'border-foreground bg-foreground/5' : 'border-transparent hover:border-neutral-200 dark:hover:border-neutral-800'}`}
                       style={font}
                     >
                       <button onClick={e => { e.stopPropagation(); sfx.playToggle(!layer.visible); setLayers(prev => prev.map(l => l.id === layer.id ? { ...l, visible: !l.visible } : l)); }}>
@@ -2562,29 +2558,29 @@ export default function PixelForgePage() {
               {/* Actions */}
               <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 p-3 space-y-1.5">
                 <div className="grid grid-cols-2 gap-1.5">
-                  <button onClick={() => { sfx.playClick(); handleUndo(); }} disabled={historyIndex === 0} className="flex items-center justify-center gap-2 border border-neutral-700 dark:border-neutral-600 p-1.5 text-[10px] uppercase disabled:opacity-30 hover:bg-foreground/5 transition-colors" style={font}>
+                  <button onClick={() => { sfx.playClick(); handleUndo(); }} disabled={historyIndex === 0} className="rounded-md flex items-center justify-center gap-2 border border-neutral-200 dark:border-neutral-800 p-1.5 text-[10px] uppercase disabled:opacity-30 hover:bg-foreground/5 transition-colors" style={font}>
                     <Undo className="w-3 h-3" /> Undo
                   </button>
-                  <button onClick={() => { sfx.playClick(); handleRedo(); }} disabled={historyIndex >= history.length - 1} className="flex items-center justify-center gap-2 border border-neutral-700 dark:border-neutral-600 p-1.5 text-[10px] uppercase disabled:opacity-30 hover:bg-foreground/5 transition-colors" style={font}>
+                  <button onClick={() => { sfx.playClick(); handleRedo(); }} disabled={historyIndex >= history.length - 1} className="rounded-md flex items-center justify-center gap-2 border border-neutral-200 dark:border-neutral-800 p-1.5 text-[10px] uppercase disabled:opacity-30 hover:bg-foreground/5 transition-colors" style={font}>
                     <Redo className="w-3 h-3" /> Redo
                   </button>
                 </div>
                 <button
                   onClick={() => { sfx.playClick(); handleRevertLayer(); }}
                   disabled={!activeLayer || (!simplifySourceRef.current.has(activeLayerId) && !originalLayerData.has(activeLayerId))}
-                  className="w-full flex items-center justify-center gap-2 border border-neutral-700 dark:border-neutral-600 p-1.5 text-[10px] uppercase disabled:opacity-30 hover:bg-foreground/5 transition-colors"
+                  className="rounded-md w-full flex items-center justify-center gap-2 border border-neutral-200 dark:border-neutral-800 p-1.5 text-[10px] uppercase disabled:opacity-30 hover:bg-foreground/5 transition-colors"
                   style={font}
                   title="Restore this layer's original colors (pre-edit)"
                 >
                   <RotateCcw className="w-3 h-3" /> Revert
                 </button>
-                <button onClick={() => { sfx.playClick(); handleClearLayer(); }} disabled={!activeLayer || activeLayer.isLocked} className="w-full flex items-center justify-center gap-2 border border-neutral-700 dark:border-neutral-600 p-1.5 text-[10px] uppercase disabled:opacity-30 hover:bg-red-500/10 transition-colors" style={font}>
+                <button onClick={() => { sfx.playClick(); handleClearLayer(); }} disabled={!activeLayer || activeLayer.isLocked} className="rounded-md w-full flex items-center justify-center gap-2 border border-neutral-200 dark:border-neutral-800 p-1.5 text-[10px] uppercase disabled:opacity-30 hover:bg-red-500/10 transition-colors" style={font}>
                   <Trash2 className="w-3 h-3" /> Clear
                 </button>
                 <select
                   value={downloadScale}
                   onChange={e => { sfx.playSelect(); setDownloadScale(Number(e.target.value)); }}
-                  className="w-full border border-neutral-700 dark:border-neutral-600 bg-background px-1.5 py-1.5 text-[10px] focus:outline-none text-foreground"
+                  className="rounded-md w-full border border-neutral-200 dark:border-neutral-800 bg-background px-1.5 py-1.5 text-[10px] focus:outline-none text-foreground"
                   style={font}
                 >
                   {SCALE_OPTIONS.map(s => (
@@ -2597,22 +2593,22 @@ export default function PixelForgePage() {
                   </button>
                   {spriteMode && layers.length >= 2 && (
                     <div className="grid grid-cols-2 gap-1">
-                      <button onClick={() => { sfx.playSuccess(); handleExportFramesZip(); }} className="flex items-center justify-center gap-1 border border-neutral-700 dark:border-neutral-600 p-1.5 text-[10px] uppercase hover:bg-foreground/5 transition-colors" style={font}>
+                      <button onClick={() => { sfx.playSuccess(); handleExportFramesZip(); }} className="rounded-md flex items-center justify-center gap-1 border border-neutral-200 dark:border-neutral-800 p-1.5 text-[10px] uppercase hover:bg-foreground/5 transition-colors" style={font}>
                         <Download className="w-3 h-3" /> ZIP
                       </button>
-                      <button onClick={() => { sfx.playSuccess(); handleExportGif(); }} className="flex items-center justify-center gap-1 border border-neutral-700 dark:border-neutral-600 p-1.5 text-[10px] uppercase hover:bg-foreground/5 transition-colors" style={font}>
+                      <button onClick={() => { sfx.playSuccess(); handleExportGif(); }} className="rounded-md flex items-center justify-center gap-1 border border-neutral-200 dark:border-neutral-800 p-1.5 text-[10px] uppercase hover:bg-foreground/5 transition-colors" style={font}>
                         <Download className="w-3 h-3" /> GIF
                       </button>
-                      <button onClick={() => { sfx.playSuccess(); handleExportMp4(); }} title="MP4 (WebCodecs, modern browsers)" className="flex items-center justify-center gap-1 border border-neutral-700 dark:border-neutral-600 p-1.5 text-[10px] uppercase hover:bg-foreground/5 transition-colors" style={font}>
+                      <button onClick={() => { sfx.playSuccess(); handleExportMp4(); }} title="MP4 (WebCodecs, modern browsers)" className="rounded-md flex items-center justify-center gap-1 border border-neutral-200 dark:border-neutral-800 p-1.5 text-[10px] uppercase hover:bg-foreground/5 transition-colors" style={font}>
                         <Download className="w-3 h-3" /> MP4
                       </button>
-                      <button onClick={() => { sfx.playSuccess(); handleExportWebpAtlas(); }} title="WebP atlas (Codex-style spritesheet)" className="flex items-center justify-center gap-1 border border-neutral-700 dark:border-neutral-600 p-1.5 text-[10px] uppercase hover:bg-foreground/5 transition-colors" style={font}>
+                      <button onClick={() => { sfx.playSuccess(); handleExportWebpAtlas(); }} title="WebP atlas (Codex-style spritesheet)" className="rounded-md flex items-center justify-center gap-1 border border-neutral-200 dark:border-neutral-800 p-1.5 text-[10px] uppercase hover:bg-foreground/5 transition-colors" style={font}>
                         <Download className="w-3 h-3" /> WEBP
                       </button>
-                      <button onClick={() => { sfx.playSuccess(); handleExportAsepriteBundle(); }} title="PNG + Aseprite Hash JSON (open with File > Import Sprite Sheet)" className="col-span-2 flex items-center justify-center gap-1 border border-neutral-700 dark:border-neutral-600 p-1.5 text-[10px] uppercase hover:bg-foreground/5 transition-colors" style={font}>
+                      <button onClick={() => { sfx.playSuccess(); handleExportAsepriteBundle(); }} title="PNG + Aseprite Hash JSON (open with File > Import Sprite Sheet)" className="rounded-md col-span-2 flex items-center justify-center gap-1 border border-neutral-200 dark:border-neutral-800 p-1.5 text-[10px] uppercase hover:bg-foreground/5 transition-colors" style={font}>
                         <Download className="w-3 h-3" /> Aseprite (.zip)
                       </button>
-                      <button onClick={() => { sfx.playSuccess(); handleExportCodexPet(); }} title="Codex pet bundle (pet.json + spritesheet.webp). Drop the unzipped folder into ~/.codex/pets/" className="col-span-2 flex items-center justify-center gap-1 border border-neutral-700 dark:border-neutral-600 p-1.5 text-[10px] uppercase hover:bg-foreground/5 transition-colors" style={font}>
+                      <button onClick={() => { sfx.playSuccess(); handleExportCodexPet(); }} title="Codex pet bundle (pet.json + spritesheet.webp). Drop the unzipped folder into ~/.codex/pets/" className="rounded-md col-span-2 flex items-center justify-center gap-1 border border-neutral-200 dark:border-neutral-800 p-1.5 text-[10px] uppercase hover:bg-foreground/5 transition-colors" style={font}>
                         <Download className="w-3 h-3" /> Codex Pet (.zip)
                       </button>
                     </div>
@@ -2624,11 +2620,11 @@ export default function PixelForgePage() {
             {/* Canvas */}
             <div className="flex-1 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-muted/20 overflow-hidden min-h-[400px] lg:h-[calc(100vh-220px)] lg:max-h-[900px] lg:self-start flex flex-col">
               {visibleGroupIds.length > 1 && (
-                <div className="border-b border-neutral-200 dark:border-neutral-700 px-3 py-1.5 flex items-center gap-2 text-[10px]" style={font}>
+                <div className="border-b border-neutral-200 dark:border-neutral-800 px-3 py-1.5 flex items-center gap-2 text-[10px]" style={font}>
                   <button
                     onClick={() => { sfx.playClick(); switchPrevGroup(); }}
                     disabled={visibleGroupIds.indexOf(activeGroupId) <= 0}
-                    className="border border-neutral-700 dark:border-neutral-600 px-1.5 py-0.5 uppercase hover:bg-foreground/5 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="rounded-md border border-neutral-200 dark:border-neutral-800 px-1.5 py-0.5 uppercase hover:bg-foreground/5 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                     title="Previous workspace (←)"
                     style={font}
                   >
@@ -2648,7 +2644,7 @@ export default function PixelForgePage() {
                   <button
                     onClick={() => { sfx.playClick(); switchNextGroup(); }}
                     disabled={visibleGroupIds.indexOf(activeGroupId) >= visibleGroupIds.length - 1}
-                    className="border border-neutral-700 dark:border-neutral-600 px-1.5 py-0.5 uppercase hover:bg-foreground/5 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="rounded-md border border-neutral-200 dark:border-neutral-800 px-1.5 py-0.5 uppercase hover:bg-foreground/5 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                     title="Next workspace (→)"
                     style={font}
                   >
@@ -2677,7 +2673,7 @@ export default function PixelForgePage() {
                 />
               </div>
               {spriteMode && layers.length >= 2 && (
-                <div className="border-t border-neutral-200 dark:border-neutral-700 px-3 py-2 flex flex-wrap items-center gap-3 text-[10px]" style={font}>
+                <div className="border-t border-neutral-200 dark:border-neutral-800 px-3 py-2 flex flex-wrap items-center gap-3 text-[10px]" style={font}>
                   <button
                     onClick={() => { sfx.playClick(); setSpritePlaying(p => !p); }}
                     className="rounded-md border border-neutral-200 dark:border-neutral-800 px-3 py-1 uppercase hover:bg-foreground/5 transition-colors min-w-[72px]"
@@ -2687,14 +2683,14 @@ export default function PixelForgePage() {
                   </button>
                   <button
                     onClick={() => { sfx.playClick(); setSpritePlaying(false); setSpriteFrameIndex(i => (i - 1 + layers.length) % layers.length); }}
-                    className="border border-neutral-700 dark:border-neutral-600 px-2 py-1 uppercase hover:bg-foreground/5 transition-colors"
+                    className="rounded-md border border-neutral-200 dark:border-neutral-800 px-2 py-1 uppercase hover:bg-foreground/5 transition-colors"
                     style={font}
                   >
                     Prev
                   </button>
                   <button
                     onClick={() => { sfx.playClick(); setSpritePlaying(false); setSpriteFrameIndex(i => (i + 1) % layers.length); }}
-                    className="border border-neutral-700 dark:border-neutral-600 px-2 py-1 uppercase hover:bg-foreground/5 transition-colors"
+                    className="rounded-md border border-neutral-200 dark:border-neutral-800 px-2 py-1 uppercase hover:bg-foreground/5 transition-colors"
                     style={font}
                   >
                     Next
@@ -2726,7 +2722,7 @@ export default function PixelForgePage() {
                   <Wand2 className="w-3 h-3" /> AI Generate
                 </p>
                 <textarea
-                  className="w-full bg-background border border-neutral-700 dark:border-neutral-600 p-2 text-[10px] resize-none h-20 focus:outline-none focus:border-foreground text-foreground placeholder:text-muted-foreground/30"
+                  className="rounded-md w-full bg-background border border-neutral-200 dark:border-neutral-800 p-2 text-[10px] resize-none h-20 focus:outline-none focus:border-foreground text-foreground placeholder:text-muted-foreground/30"
                   placeholder="Describe what to generate..."
                   value={prompt}
                   onChange={e => setPrompt(e.target.value)}
@@ -2735,9 +2731,9 @@ export default function PixelForgePage() {
                 {genState.error && <p className="text-[9px] text-red-400" style={font}>{genState.error}</p>}
 
                 {aiRefImage ? (
-                  <div className="flex items-center gap-2 border border-neutral-700 dark:border-neutral-600 p-1.5">
+                  <div className="rounded-md flex items-center gap-2 border border-neutral-200 dark:border-neutral-800 p-1.5">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={aiRefImage} alt="AI reference" className="w-8 h-8 object-contain border border-neutral-700 dark:border-neutral-600" style={{ imageRendering: 'pixelated' }} />
+                    <img src={aiRefImage} alt="AI reference" className="rounded-sm w-8 h-8 object-contain border border-neutral-200 dark:border-neutral-800" style={{ imageRendering: 'pixelated' }} />
                     <span className="flex-1 text-[9px] uppercase text-muted-foreground truncate" style={font}>Reference</span>
                     <button
                       onClick={() => { sfx.playClick(); setAiRefImage(null); }}
@@ -2750,7 +2746,7 @@ export default function PixelForgePage() {
                 ) : (
                   <button
                     onClick={() => { sfx.playClick(); aiRefInputRef.current?.click(); }}
-                    className="w-full flex items-center justify-center gap-1.5 border border-dashed border-neutral-600 dark:border-neutral-400 p-1.5 text-[9px] uppercase text-muted-foreground hover:border-foreground/50 transition-colors"
+                    className="rounded-md w-full flex items-center justify-center gap-1.5 border border-dashed border-neutral-200 dark:border-neutral-800 p-1.5 text-[9px] uppercase text-muted-foreground hover:border-foreground/50 transition-colors"
                     style={font}
                     title="Attach a reference image. The AI edits the canvas using it as a guide — it is not uploaded onto the canvas. (Gemini & OpenAI; Replicate uses it only when the canvas is empty.)"
                   >
@@ -2772,13 +2768,13 @@ export default function PixelForgePage() {
                   Animation (4×4, 16 frames)
                 </label>
                 {spriteMode && (
-                  <div className="mt-1 space-y-1.5 border-l-2 border-neutral-700/40 dark:border-neutral-300/40 pl-2">
+                  <div className="mt-1 space-y-1.5 border-l border-neutral-200 dark:border-neutral-800 pl-2">
                     <div>
                       <p className="text-[8px] uppercase tracking-wider text-muted-foreground/60 mb-1" style={font}>Preset</p>
                       <select
                         value={animationPresetId}
                         onChange={e => { sfx.playSelect(); setAnimationPresetId(e.target.value); }}
-                        className="w-full bg-background border border-neutral-700 dark:border-neutral-600 px-2 py-1 text-[10px] focus:outline-none focus:border-foreground text-foreground cursor-pointer"
+                        className="rounded-md w-full bg-background border border-neutral-200 dark:border-neutral-800 px-2 py-1 text-[10px] focus:outline-none focus:border-foreground text-foreground cursor-pointer"
                         style={font}
                       >
                         <option value="custom">Custom (use my prompt)</option>
@@ -2834,10 +2830,10 @@ export default function PixelForgePage() {
                         type="button"
                         onClick={() => { sfx.playSelect(); setSelectedModelId(m.id); }}
                         title={m.label}
-                        className={`px-1 py-1.5 text-[9px] uppercase tracking-tight border transition-colors truncate ${
+                        className={`rounded-md px-1 py-1.5 text-[9px] uppercase tracking-tight border transition-colors truncate ${
                           active
                             ? 'border-foreground bg-foreground text-background'
-                            : 'border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-900'
+                            : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-900'
                         }`}
                         style={font}
                       >
@@ -2854,13 +2850,13 @@ export default function PixelForgePage() {
                     value={apiKey}
                     onChange={(e) => handleApiKeyChange(e.target.value)}
                     placeholder={selectedModel.keyPlaceholder}
-                    className="flex-1 bg-background border border-neutral-700 dark:border-neutral-600 px-2 py-1.5 text-[10px] focus:outline-none focus:border-foreground text-foreground placeholder:text-muted-foreground/30"
+                    className="rounded-md flex-1 bg-background border border-neutral-200 dark:border-neutral-800 px-2 py-1.5 text-[10px] focus:outline-none focus:border-foreground text-foreground placeholder:text-muted-foreground/30"
                     style={font}
                   />
                   <button
                     type="button"
                     onClick={() => { sfx.playClick(); setShowKey((v) => !v); }}
-                    className="border border-neutral-700 dark:border-neutral-600 px-2 hover:bg-neutral-100 dark:hover:bg-neutral-900 transition-colors"
+                    className="rounded-md border border-neutral-200 dark:border-neutral-800 px-2 hover:bg-neutral-100 dark:hover:bg-neutral-900 transition-colors"
                     title={showKey ? 'Hide' : 'Show'}
                   >
                     {showKey ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
@@ -2883,7 +2879,7 @@ export default function PixelForgePage() {
                     return (
                       <span
                         title={`Estimated: ~$${cost.toFixed(3)} per image at ${canvasWidth}x${canvasHeight} (${selectedModel.label})\n\nPixel Forge calls the provider directly with your key. The key is read from this browser only and never sent to BOOA servers.`}
-                        className="inline-flex items-center justify-center w-3 h-3 border border-muted-foreground/40 text-[8px] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors cursor-help"
+                        className="rounded-full inline-flex items-center justify-center w-3 h-3 border border-muted-foreground/40 text-[8px] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors cursor-help"
                       >
                         ?
                       </span>
@@ -2897,7 +2893,7 @@ export default function PixelForgePage() {
                     <select
                       value={rdStyle}
                       onChange={e => { sfx.playSelect(); setRdStyle(e.target.value); }}
-                      className="w-full bg-background border border-neutral-700 dark:border-neutral-600 px-2 py-1.5 text-[10px] focus:outline-none focus:border-foreground text-foreground cursor-pointer"
+                      className="rounded-md w-full bg-background border border-neutral-200 dark:border-neutral-800 px-2 py-1.5 text-[10px] focus:outline-none focus:border-foreground text-foreground cursor-pointer"
                       style={font}
                     >
                       {RD_STYLES.map(s => (

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 import { Header } from '@/components/layouts/Header';
 import { Footer } from '@/components/layouts/Footer';
 
@@ -35,13 +36,10 @@ function LayerCard({ layer, active, onClick }: { layer: typeof LAYERS[0]; active
   return (
     <button
       onClick={onClick}
-      className="text-left w-full transition-all duration-200"
+      className={`text-left w-full rounded-lg border px-4 py-3 transition-colors duration-200 ${active ? '' : 'border-neutral-200 dark:border-neutral-800 opacity-60 hover:opacity-100'}`}
       style={{
         ...uiFont,
-        border: `2px solid ${active ? layer.color : 'var(--border)'}`,
-        background: active ? `${layer.color}10` : 'transparent',
-        padding: '12px 16px',
-        opacity: active ? 1 : 0.5,
+        ...(active ? { borderColor: layer.color, background: `${layer.color}10` } : {}),
       }}
     >
       <div className="flex items-center justify-between">
@@ -84,7 +82,7 @@ function LayerDetail({ layerId }: { layerId: LayerId }) {
           <p className="text-[10px] text-muted-foreground/50 mb-1">SKILLS</p>
           <div className="flex flex-wrap gap-1">
             {AGENT.skills.map(s => (
-              <span key={s} className="text-[9px] px-1.5 py-0.5 border border-neutral-700" style={{ color: layer.color }}>{s}</span>
+              <span key={s} className="text-[9px] px-1.5 py-0.5 rounded border border-neutral-200 dark:border-neutral-800" style={{ color: layer.color }}>{s}</span>
             ))}
           </div>
         </div>
@@ -92,7 +90,7 @@ function LayerDetail({ layerId }: { layerId: LayerId }) {
           <p className="text-[10px] text-muted-foreground/50 mb-1">DOMAINS</p>
           <div className="flex flex-wrap gap-1">
             {AGENT.domains.map(d => (
-              <span key={d} className="text-[9px] px-1.5 py-0.5 border border-neutral-700" style={{ color: layer.color }}>{d}</span>
+              <span key={d} className="text-[9px] px-1.5 py-0.5 rounded border border-neutral-200 dark:border-neutral-800" style={{ color: layer.color }}>{d}</span>
             ))}
           </div>
         </div>
@@ -113,15 +111,15 @@ function LayerDetail({ layerId }: { layerId: LayerId }) {
         <div>
           <p className="text-[10px] text-muted-foreground/50 mb-1">THREE REGISTRIES</p>
           <div className="space-y-2">
-            <div className="border border-neutral-700 p-2">
+            <div className="rounded-md border border-neutral-200 dark:border-neutral-800 p-2">
               <p className="text-[10px]" style={{ color: layer.color }}>Identity Registry</p>
               <p className="text-[9px] text-muted-foreground">Agent passport. Name, skills, endpoints, services. Verified on-chain.</p>
             </div>
-            <div className="border border-neutral-700 p-2">
+            <div className="rounded-md border border-neutral-200 dark:border-neutral-800 p-2">
               <p className="text-[10px]" style={{ color: layer.color }}>Reputation Registry</p>
               <p className="text-[9px] text-muted-foreground">Immutable feedback record. Trust history belongs to the agent, not any platform.</p>
             </div>
-            <div className="border border-neutral-700 p-2">
+            <div className="rounded-md border border-neutral-200 dark:border-neutral-800 p-2">
               <p className="text-[10px]" style={{ color: layer.color }}>Validation Registry</p>
               <p className="text-[9px] text-muted-foreground">Proof that work was done correctly. Verifiable on-chain.</p>
             </div>
@@ -142,13 +140,13 @@ function LayerDetail({ layerId }: { layerId: LayerId }) {
             { file: 'IDENTITY.md', desc: 'Name, creature type, chain, token ID. The core facts of who the agent is.' },
             { file: 'USER.md', desc: 'Owner\'s instructions. How to communicate, what to do, what to never do. The holder shapes the agent.' },
           ].map(f => (
-            <div key={f.file} className="border border-neutral-700 p-2">
+            <div key={f.file} className="rounded-md border border-neutral-200 dark:border-neutral-800 p-2">
               <p className="text-[10px]" style={{ color: layer.color }}>{f.file}</p>
               <p className="text-[9px] text-muted-foreground">{f.desc}</p>
             </div>
           ))}
         </div>
-        <div className="border border-dashed border-neutral-700 p-2">
+        <div className="rounded-md border border-dashed border-neutral-200 dark:border-neutral-800 p-2">
           <p className="text-[9px] text-muted-foreground/50">The default is a starting point. Every file is editable. Two agents from the same collection can behave completely differently based on how their holders shape them.</p>
         </div>
       </div>
@@ -175,7 +173,7 @@ function LayerDetail({ layerId }: { layerId: LayerId }) {
             </div>
           ))}
         </div>
-        <div className="border border-dashed border-neutral-700 p-2">
+        <div className="rounded-md border border-dashed border-neutral-200 dark:border-neutral-800 p-2">
           <p className="text-[9px]" style={{ color: layer.color }}>BOOA #1496 Ink-Sync is currently live and autonomous on Moltbook.</p>
         </div>
       </div>
@@ -184,7 +182,7 @@ function LayerDetail({ layerId }: { layerId: LayerId }) {
 
   return (
     <div
-      className="rounded-lg border-2 p-4 transition-colors duration-200"
+      className="rounded-lg border p-4 transition-colors duration-200"
       style={{ borderColor: layer.color, ...uiFont }}
     >
       <div className="flex items-center gap-2 mb-4">
@@ -201,7 +199,7 @@ function LayerDetail({ layerId }: { layerId: LayerId }) {
 function Connector({ color }: { color: string }) {
   return (
     <div className="flex justify-center py-1">
-      <div style={{ width: 2, height: 20, background: color, opacity: 0.4 }} />
+      <div style={{ width: 1, height: 20, background: color, opacity: 0.6 }} />
     </div>
   );
 }
@@ -212,20 +210,24 @@ export default function AgentLayersPage() {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Header />
-      <main className="flex-1 p-4 md:p-8 lg:p-12">
-        <div className="max-w-5xl mx-auto">
+      <main className="flex-1">
+        <div className="p-4 md:p-8 lg:p-12">
+        <div className="w-full lg:grid lg:grid-cols-12">
+        <div className="hidden lg:block lg:col-span-1" />
+        <div className="lg:col-span-10">
 
-          {/* Header */}
-          <div className="mb-8" style={uiFont}>
-            <p className="text-[10px] uppercase tracking-widest text-muted-foreground/50">Anatomy of an Agent</p>
-            <h1 className="text-2xl text-foreground mt-1">4 Layers of a BOOA</h1>
-            <p className="text-xs text-muted-foreground mt-2 max-w-lg">
+          <div className="space-y-3 mb-6" style={uiFont}>
+            <Link href="/studio" className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors">
+              <ArrowLeft className="w-3 h-3" /> Studio
+            </Link>
+            <h1 className="text-2xl sm:text-3xl text-foreground">4 Layers of a BOOA</h1>
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-lg">
               Every BOOA is built in layers. From permanent on-chain data to autonomous runtime action. Each layer builds on the one below it.
             </p>
           </div>
 
           {/* Agent header */}
-          <div className="flex items-center gap-4 mb-8 rounded-lg border border-neutral-200 dark:border-neutral-800 p-4" style={uiFont}>
+          <div className="flex items-center gap-4 mb-6 rounded-lg border border-neutral-200 dark:border-neutral-800 p-4" style={uiFont}>
             <img
               src={AGENT.image}
               alt={AGENT.name}
@@ -274,6 +276,9 @@ export default function AgentLayersPage() {
             </div>
           </div>
 
+        </div>
+        <div className="hidden lg:block lg:col-span-1" />
+        </div>
         </div>
       </main>
       <Footer />

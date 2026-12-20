@@ -608,10 +608,10 @@ function FormationPicker({ value, onChange }: { value: Formation; onChange: (f: 
         <button
           key={f.value}
           onClick={() => onChange(f.value)}
-          className={`px-3 py-1.5 border text-[9px] transition-colors ${
+          className={`rounded-md px-3 py-1.5 border text-[9px] transition-colors ${
             value === f.value
               ? 'border-neutral-700 dark:border-neutral-200 bg-neutral-700 dark:bg-neutral-200 text-white dark:text-neutral-900'
-              : 'border-neutral-300 dark:border-neutral-600 text-neutral-500 hover:border-neutral-500 hover:text-foreground'
+              : 'border-neutral-200 dark:border-neutral-800 text-neutral-500 hover:border-neutral-500 hover:text-foreground'
           }`}
           style={font}
         >
@@ -764,12 +764,11 @@ export default function BannerBuilderPage() {
             <div className="hidden lg:block lg:col-span-1" />
             <div className="lg:col-span-10">
 
-              <div className="max-w-2xl space-y-6">
-                <Link href="/studio" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors" style={font}>
-                  <ArrowLeft className="w-4 h-4" /> Back to Studio
+              <div className="max-w-2xl space-y-3">
+                <Link href="/studio" className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors" style={font}>
+                  <ArrowLeft className="w-3 h-3" /> Studio
                 </Link>
-                <div className="space-y-2">
-                  <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest" style={font}>BOOA Studio</p>
+                <div className="space-y-3">
                   <h1 className="text-2xl sm:text-3xl text-foreground" style={font}>Banner Builder</h1>
                   <p className="text-sm text-muted-foreground leading-relaxed" style={font}>
                     Square-grid banner composer for your BOOA agents. Pick an aspect, scale density, drop them on the grid, drag to rearrange.
@@ -802,7 +801,7 @@ export default function BannerBuilderPage() {
                     </div>
                     {connectedAddress && (
                       <button onClick={() => { setAddressInput(connectedAddress); fetchNfts(connectedAddress); }}
-                        className="w-full h-9 border border-neutral-300 dark:border-neutral-600 text-[10px] text-muted-foreground hover:text-foreground hover:border-neutral-500 transition-colors"
+                        className="rounded-md w-full h-9 border border-neutral-200 dark:border-neutral-800 text-[10px] text-muted-foreground hover:text-foreground hover:border-neutral-500 transition-colors"
                         style={font}>
                         USE CONNECTED WALLET ({connectedAddress.slice(0, 6)}...{connectedAddress.slice(-4)})
                       </button>
@@ -824,7 +823,7 @@ export default function BannerBuilderPage() {
 
                     <aside className="lg:w-72 lg:shrink-0 space-y-3 text-xs">
 
-                      <div className="border border-neutral-200 dark:border-neutral-800 p-3 space-y-2">
+                      <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 p-3 space-y-2">
                         <p className="text-[9px] uppercase tracking-widest text-muted-foreground" style={font}>Aspect</p>
                         <div className="grid grid-cols-2 gap-1">
                           {ASPECT_PRESETS.map((p) => {
@@ -833,7 +832,7 @@ export default function BannerBuilderPage() {
                               <button
                                 key={p.id}
                                 onClick={() => setAspect(p.id)}
-                                className={`px-2 py-1.5 border text-[9px] transition-colors ${active ? 'border-neutral-700 dark:border-neutral-200 bg-neutral-700 dark:bg-neutral-200 text-white dark:text-neutral-900' : 'border-neutral-300 dark:border-neutral-600 text-neutral-500 hover:border-neutral-500 hover:text-foreground'}`}
+                                className={`rounded-md px-2 py-1.5 border text-[9px] transition-colors ${active ? 'border-neutral-700 dark:border-neutral-200 bg-neutral-700 dark:bg-neutral-200 text-white dark:text-neutral-900' : 'border-neutral-200 dark:border-neutral-800 text-neutral-500 hover:border-neutral-500 hover:text-foreground'}`}
                                 style={font}
                               >
                                 {p.label}
@@ -843,7 +842,7 @@ export default function BannerBuilderPage() {
                         </div>
                       </div>
 
-                      <div className="border border-neutral-200 dark:border-neutral-800 p-3 space-y-2">
+                      <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 p-3 space-y-2">
                         <div className="flex items-center justify-between">
                           <p className="text-[9px] uppercase tracking-widest text-muted-foreground" style={font}>Density</p>
                           <span className="text-[9px] text-muted-foreground/70 tabular-nums" style={font}>{grid.cols}×{grid.rows}</span>
@@ -859,13 +858,13 @@ export default function BannerBuilderPage() {
                         />
                       </div>
 
-                      <div className="border border-neutral-200 dark:border-neutral-800 p-3 space-y-2">
+                      <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 p-3 space-y-2">
                         <div className="flex items-center justify-between">
                           <p className="text-[9px] uppercase tracking-widest text-muted-foreground" style={font}>Formation</p>
                           {formation === 'collage' && (
                             <button
                               onClick={reshuffleCollage}
-                              className="px-2 py-0.5 border border-neutral-300 dark:border-neutral-600 text-[9px] text-neutral-500 hover:text-foreground hover:border-neutral-500 transition-colors"
+                              className="rounded-md px-2 py-0.5 border border-neutral-200 dark:border-neutral-800 text-[9px] text-neutral-500 hover:text-foreground hover:border-neutral-500 transition-colors"
                               style={font}
                             >
                               RESHUFFLE
@@ -875,14 +874,14 @@ export default function BannerBuilderPage() {
                         <FormationPicker value={formation} onChange={setFormation} />
                       </div>
 
-                      <div className="border border-neutral-200 dark:border-neutral-800 p-3 space-y-2">
+                      <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 p-3 space-y-2">
                         <p className="text-[9px] uppercase tracking-widest text-muted-foreground" style={font}>Background</p>
                         <div className="flex">
                           <button onClick={() => { setBgMode('dark'); setCustomBgColor(null); }}
-                            className={`flex-1 py-1.5 border text-[9px] transition-colors ${bgMode === 'dark' && !customBgColor ? 'border-neutral-700 dark:border-neutral-200 bg-neutral-700 dark:bg-neutral-200 text-white dark:text-neutral-900' : 'border-neutral-300 dark:border-neutral-600 text-neutral-500 hover:border-neutral-500'}`}
+                            className={`rounded-l-md flex-1 py-1.5 border text-[9px] transition-colors ${bgMode === 'dark' && !customBgColor ? 'border-neutral-700 dark:border-neutral-200 bg-neutral-700 dark:bg-neutral-200 text-white dark:text-neutral-900' : 'border-neutral-200 dark:border-neutral-800 text-neutral-500 hover:border-neutral-500'}`}
                             style={font}>Dark</button>
                           <button onClick={() => { setBgMode('light'); setCustomBgColor(null); }}
-                            className={`flex-1 py-1.5 border border-l-0 text-[9px] transition-colors ${bgMode === 'light' && !customBgColor ? 'border-neutral-700 dark:border-neutral-200 bg-neutral-700 dark:bg-neutral-200 text-white dark:text-neutral-900' : 'border-neutral-300 dark:border-neutral-600 text-neutral-500 hover:border-neutral-500'}`}
+                            className={`rounded-r-md flex-1 py-1.5 border border-l-0 text-[9px] transition-colors ${bgMode === 'light' && !customBgColor ? 'border-neutral-700 dark:border-neutral-200 bg-neutral-700 dark:bg-neutral-200 text-white dark:text-neutral-900' : 'border-neutral-200 dark:border-neutral-800 text-neutral-500 hover:border-neutral-500'}`}
                             style={font}>Light</button>
                         </div>
                         {bgPalette.length > 0 && (
@@ -900,12 +899,12 @@ export default function BannerBuilderPage() {
                         )}
                       </div>
 
-                      <div className="border border-neutral-200 dark:border-neutral-800 p-3 space-y-2">
+                      <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 p-3 space-y-2">
                         <div className="flex items-center justify-between">
                           <p className="text-[9px] uppercase tracking-widest text-muted-foreground" style={font}>Shadow</p>
                           <button
                             onClick={() => setShadow(s => ({ ...s, enabled: !s.enabled }))}
-                            className={`px-2 py-0.5 border text-[9px] transition-colors ${shadow.enabled ? 'border-neutral-700 dark:border-neutral-200 bg-neutral-700 dark:bg-neutral-200 text-white dark:text-neutral-900' : 'border-neutral-300 dark:border-neutral-600 text-neutral-500 hover:border-neutral-500'}`}
+                            className={`rounded-md px-2 py-0.5 border text-[9px] transition-colors ${shadow.enabled ? 'border-neutral-700 dark:border-neutral-200 bg-neutral-700 dark:bg-neutral-200 text-white dark:text-neutral-900' : 'border-neutral-200 dark:border-neutral-800 text-neutral-500 hover:border-neutral-500'}`}
                             style={font}>{shadow.enabled ? 'ON' : 'OFF'}</button>
                         </div>
                         {shadow.enabled && (
@@ -917,19 +916,19 @@ export default function BannerBuilderPage() {
                             <div className="flex items-center gap-2">
                               <span className="w-14 text-[9px] uppercase tracking-wider text-muted-foreground shrink-0" style={font}>Color</span>
                               <input type="color" value={shadow.color} onChange={e => setShadow(s => ({ ...s, color: e.target.value }))}
-                                className="h-6 w-10 border border-neutral-300 dark:border-neutral-600 cursor-pointer bg-transparent" />
+                                className="rounded-sm h-6 w-10 border border-neutral-200 dark:border-neutral-800 cursor-pointer bg-transparent" />
                               <span className="text-[9px] text-muted-foreground font-mono">{shadow.color}</span>
                             </div>
                           </div>
                         )}
                       </div>
 
-                      <div className="border border-neutral-200 dark:border-neutral-800 p-3 space-y-2">
+                      <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 p-3 space-y-2">
                         <div className="flex items-center justify-between">
                           <p className="text-[9px] uppercase tracking-widest text-muted-foreground" style={font}>Badge</p>
                           <button
                             onClick={() => setBadge(b => ({ ...b, enabled: !b.enabled }))}
-                            className={`px-2 py-0.5 border text-[9px] transition-colors ${badge.enabled ? 'border-neutral-700 dark:border-neutral-200 bg-neutral-700 dark:bg-neutral-200 text-white dark:text-neutral-900' : 'border-neutral-300 dark:border-neutral-600 text-neutral-500 hover:border-neutral-500'}`}
+                            className={`rounded-md px-2 py-0.5 border text-[9px] transition-colors ${badge.enabled ? 'border-neutral-700 dark:border-neutral-200 bg-neutral-700 dark:bg-neutral-200 text-white dark:text-neutral-900' : 'border-neutral-200 dark:border-neutral-800 text-neutral-500 hover:border-neutral-500'}`}
                             style={font}>{badge.enabled ? 'ON' : 'OFF'}</button>
                         </div>
                         {badge.enabled && (
@@ -937,13 +936,13 @@ export default function BannerBuilderPage() {
                             <div className="flex items-center gap-2">
                               <span className="w-14 text-[9px] uppercase tracking-wider text-muted-foreground shrink-0" style={font}>BG</span>
                               <input type="color" value={badge.bgColor} onChange={e => setBadge(b => ({ ...b, bgColor: e.target.value }))}
-                                className="h-6 w-10 border border-neutral-300 dark:border-neutral-600 cursor-pointer bg-transparent" />
+                                className="rounded-sm h-6 w-10 border border-neutral-200 dark:border-neutral-800 cursor-pointer bg-transparent" />
                               <span className="text-[9px] text-muted-foreground font-mono">{badge.bgColor}</span>
                             </div>
                             <div className="flex items-center gap-2">
                               <span className="w-14 text-[9px] uppercase tracking-wider text-muted-foreground shrink-0" style={font}>Text</span>
                               <input type="color" value={badge.textColor} onChange={e => setBadge(b => ({ ...b, textColor: e.target.value }))}
-                                className="h-6 w-10 border border-neutral-300 dark:border-neutral-600 cursor-pointer bg-transparent" />
+                                className="rounded-sm h-6 w-10 border border-neutral-200 dark:border-neutral-800 cursor-pointer bg-transparent" />
                               <span className="text-[9px] text-muted-foreground font-mono">{badge.textColor}</span>
                             </div>
                           </div>
@@ -1025,7 +1024,7 @@ export default function BannerBuilderPage() {
                       <button
                         onClick={addAll}
                         disabled={selectedNfts.length === ownedNfts.length}
-                        className="flex items-center gap-1.5 px-3 py-1.5 border border-neutral-300 dark:border-neutral-600 text-[9px] text-neutral-500 hover:text-foreground hover:border-neutral-500 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="rounded-md flex items-center gap-1.5 px-3 py-1.5 border border-neutral-200 dark:border-neutral-800 text-[9px] text-neutral-500 hover:text-foreground hover:border-neutral-500 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                         style={font}
                       >
                         <Layers className="w-3 h-3" /> ADD ALL
@@ -1057,10 +1056,10 @@ export default function BannerBuilderPage() {
                   <div className="flex items-center gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-800">
                     <input type="text" value={addressInput} onChange={(e) => setAddressInput(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && fetchNfts(addressInput)} placeholder="Load different wallet..."
-                      className="flex-1 p-2 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 text-[10px] text-foreground outline-none font-mono"
+                      className="rounded-md flex-1 p-2 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-[10px] text-foreground outline-none font-mono"
                       style={font} />
                     <button onClick={() => fetchNfts(addressInput)} disabled={!addressInput || loading}
-                      className="px-4 py-2 border border-neutral-300 dark:border-neutral-600 text-[10px] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30"
+                      className="rounded-md px-4 py-2 border border-neutral-200 dark:border-neutral-800 text-[10px] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30"
                       style={font}>
                       {loading ? 'LOADING...' : 'GO'}
                     </button>

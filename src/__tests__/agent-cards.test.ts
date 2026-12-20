@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cardGradient, inkOn, numberColour, pickBackground, pictureColours, wash, sortCollections, cardLinks, cardParams, cardPath, collectionFromQuery, collectionPath, collectionsUrl, hitsToCards, tokensToPage, tokensUrl, ownName, pageOfCards, pickAccent, pickAccents, safeImage, toCard } from '@/lib/agent-cards';
+import { cardGradient, toUnbound, tokenUrl, inkOn, numberColour, pickBackground, pictureColours, wash, sortCollections, cardLinks, cardParams, cardPath, collectionFromQuery, collectionPath, collectionsUrl, hitsToCards, tokensToPage, tokensUrl, ownName, pageOfCards, pickAccent, pickAccents, safeImage, toCard } from '@/lib/agent-cards';
 
 const NORMIE = {
   chain: 'mainnet', boundAddress: '0x9eb6e2025b64f340691e424b7fe7022ffde12438', tokenId: '5957', agentId: '57290',
@@ -251,5 +251,18 @@ describe('agent cards', () => {
     const px = (list: [number, number, number, number][]) => list.flatMap(([r, g, b, n]) => Array.from({ length: n }, () => [r, g, b, 255])).flat();
     const { bright } = pictureColours([...px([[64, 53, 120, 64]]), ...px([[64, 53, 120, 1693], [255, 150, 191, 692], [108, 240, 211, 373], [128, 128, 128, 268]])], 64);
     expect(bright).toBe('#ff99bb');
+  });
+
+  it('reads an NFT that exists but has no agent, and nothing for one that is missing or already an agent', () => {
+    const ref = { chain: 'mainnet' as const, contract: '0x9eb6e2025b64f340691e424b7fe7022ffde12438', tokenId: '4' };
+    expect(tokenUrl(ref)).toBe('https://adapterscan.com/api/collection/0x9eb6e2025b64f340691e424b7fe7022ffde12438/tokens?chain=mainnet&q=4&limit=10');
+    const row = { tokenId: '4', name: 'Normie #4', image: '/pic/x.webp', holder: '0xD50D9FEA00000000000000000000000000000000', identity: null };
+    expect(toUnbound({ items: [{ ...row, tokenId: '40' }, row] }, ref)).toEqual({ tokenName: 'Normie #4', image: 'https://adapterscan.com/pic/x.webp', holder: '0xd50d9fea00000000000000000000000000000000' });
+    // no name or picture known: the number stands in, and a picture that may not be shown is dropped
+    expect(toUnbound({ items: [{ tokenId: '4', name: null, image: 'javascript:1', holder: null, identity: null }] }, ref)).toEqual({ tokenName: '#4', image: null, holder: null });
+    expect(toUnbound({ items: [{ ...row, identity: { agentId: '7' } }] }, ref)).toBeNull();
+    expect(toUnbound({ items: [{ ...row, tokenId: '40' }] }, ref)).toBeNull();
+    expect(toUnbound({ error: 'no identities are bound' }, ref)).toBeNull();
+    expect(toUnbound(null, ref)).toBeNull();
   });
 });

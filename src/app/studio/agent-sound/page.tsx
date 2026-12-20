@@ -276,7 +276,7 @@ function WaveformCanvas({ analyser, isPlaying }: { analyser: AnalyserNode | null
     ctx.moveTo(0, canvas.height / 2); ctx.lineTo(canvas.width, canvas.height / 2); ctx.stroke();
   }, [isPlaying]);
 
-  return <canvas ref={canvasRef} width={400} height={64} className="w-full rounded-sm" style={{ imageRendering: 'auto' }} />;
+  return <canvas ref={canvasRef} width={400} height={64} className="w-full rounded-md" style={{ imageRendering: 'auto' }} />;
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -302,7 +302,7 @@ function PixelGridCanvas({ grid, currentRow }: { grid: number[][] | null; curren
       ctx.fillRect(0, currentRow * s, canvas.width, s); ctx.globalAlpha = 1;
     }
   }, [grid, currentRow]);
-  return <canvas ref={canvasRef} width={320} height={320} className="w-full rounded-sm" style={{ imageRendering: 'pixelated' }} />;
+  return <canvas ref={canvasRef} width={320} height={320} className="w-full rounded-md" style={{ imageRendering: 'pixelated' }} />;
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -377,13 +377,12 @@ export default function AgentSoundPage() {
             <div className="lg:col-span-10">
 
               {/* Back + Title */}
-              <div className="max-w-2xl space-y-6">
-                <Link href="/studio" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors" style={font}>
-                  <ArrowLeft className="w-4 h-4" />
-                  Back to Studio
+              <div className="max-w-2xl space-y-3">
+                <Link href="/studio" className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors" style={font}>
+                  <ArrowLeft className="w-3 h-3" />
+                  Studio
                 </Link>
-                <div className="space-y-2">
-                  <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest" style={font}>BOOA Studio</p>
+                <div className="space-y-3">
                   <h1 className="text-2xl sm:text-3xl text-foreground" style={font}>Agent Sound</h1>
                   <p className="text-sm text-muted-foreground leading-relaxed" style={font}>
                     Each pixel becomes a note. 64 rows, 16 tones, one agent — hear your identity.
@@ -426,7 +425,7 @@ export default function AgentSoundPage() {
                         <div className="space-y-2">
                           <div className="flex items-center gap-2.5">
                             {agentImage && (
-                              <img src={agentImage} alt={agentName} className="w-8 h-8 rounded-sm border border-neutral-200 dark:border-neutral-700" style={{ imageRendering: 'pixelated' }} />
+                              <img src={agentImage} alt={agentName} className="w-8 h-8 rounded-md border border-neutral-200 dark:border-neutral-800" style={{ imageRendering: 'pixelated' }} />
                             )}
                             <div className="flex-1 min-w-0">
                               <p className="text-[11px] text-foreground truncate" style={font}>{agentName}</p>
@@ -444,16 +443,16 @@ export default function AgentSoundPage() {
                       {/* Transport */}
                       <div className="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800 flex items-center gap-2">
                         <button onClick={handlePrev} disabled={Number(tokenId) <= 0 || loading}
-                          className="w-9 h-9 flex items-center justify-center rounded-sm border border-neutral-300 dark:border-neutral-600 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30">
+                          className="w-9 h-9 flex items-center justify-center rounded-md border border-neutral-200 dark:border-neutral-800 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30">
                           <SkipBack className="w-3.5 h-3.5" />
                         </button>
                         <button onClick={handlePlay}
-                          className="flex-1 h-9 flex items-center justify-center gap-2 rounded-sm text-[10px] transition-all"
+                          className="flex-1 h-9 flex items-center justify-center gap-2 rounded-md text-[10px] transition-all"
                           style={{ ...font, border: `2px solid ${PINK}`, color: isPlaying ? '#fff' : PINK, backgroundColor: isPlaying ? PINK : 'transparent' }}>
                           {isPlaying ? <><Pause className="w-3 h-3" /> STOP</> : <><Play className="w-3 h-3" /> PLAY</>}
                         </button>
                         <button onClick={handleNext} disabled={loading}
-                          className="w-9 h-9 flex items-center justify-center rounded-sm border border-neutral-300 dark:border-neutral-600 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30">
+                          className="w-9 h-9 flex items-center justify-center rounded-md border border-neutral-200 dark:border-neutral-800 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30">
                           <SkipForward className="w-3.5 h-3.5" />
                         </button>
                       </div>
@@ -483,11 +482,11 @@ export default function AgentSoundPage() {
                           <input type="number" min="0" value={tokenId}
                             onChange={(e) => setTokenId(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && fetchAgent()}
-                            className="w-full p-1 text-center bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 text-[10px] text-foreground outline-none"
+                            className="rounded-md w-full p-1 text-center bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-[10px] text-foreground outline-none"
                             style={font} />
                         </div>
                         <button onClick={() => fetchAgent()} disabled={loading}
-                          className="mt-3 px-3 h-7 border border-neutral-300 dark:border-neutral-600 text-[9px] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30"
+                          className="rounded-md mt-3 px-3 h-7 border border-neutral-200 dark:border-neutral-800 text-[9px] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30"
                           style={font}>GO</button>
                       </div>
                     </div>

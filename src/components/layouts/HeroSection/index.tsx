@@ -221,7 +221,7 @@ export function HeroSection() {
           {PLATFORMS.map(({ Figure, ...p }) => (
             <section key={p.name} className="flex flex-col rounded-lg border border-neutral-200 dark:border-neutral-800 p-6">
               <div className="flex items-center justify-between gap-4 pb-4 border-b border-neutral-200 dark:border-neutral-800">
-                <span className={`text-lg font-semibold ${p.sparkle ? 'star-sparkle' : 'text-foreground'}`} style={font}>{p.name}</span>
+                <span className={`text-lg font-semibold text-foreground ${p.sparkle ? 'star-new' : ''}`} style={font}>{p.name}</span>
                 <span className={`${micro} text-muted-foreground`} style={font}>A platform inside BOOA</span>
               </div>
               <div className="mt-5 flex flex-wrap items-end justify-between gap-4">

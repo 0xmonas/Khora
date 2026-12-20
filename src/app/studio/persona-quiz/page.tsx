@@ -338,7 +338,7 @@ export default function PersonaQuizPage() {
                         <p className="text-sm truncate" style={i === 0 ? goldBloom : bodyText}>
                           {agent.emoji && `${agent.emoji} `}{agent.name}
                         </p>
-                        <span className="text-[10px] px-2 py-0.5 border border-neutral-700 dark:border-neutral-200 shrink-0" style={i === 0 ? goldBloom : dimText}>
+                        <span className="text-[10px] px-2 py-0.5 rounded border border-neutral-200 dark:border-neutral-800 shrink-0" style={i === 0 ? goldBloom : dimText}>
                           {i === 0 ? '#1 MATCH' : `#${i + 1}`}
                         </span>
                       </div>

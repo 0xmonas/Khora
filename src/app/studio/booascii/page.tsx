@@ -311,12 +311,11 @@ export default function BooasciiPage() {
             <div className="hidden lg:block lg:col-span-1" />
             <div className="lg:col-span-10">
 
-              <div className="max-w-2xl space-y-6 mb-8">
-                <Link href="/studio" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-                  <ArrowLeft className="w-4 h-4" /> Back to Studio
+              <div className="max-w-2xl space-y-3 mb-6">
+                <Link href="/studio" className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors">
+                  <ArrowLeft className="w-3 h-3" /> Studio
                 </Link>
-                <div className="space-y-2">
-                  <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest">BOOA Studio</p>
+                <div className="space-y-3">
                   <h1 className="text-2xl sm:text-3xl text-foreground">BOOASCII</h1>
                   <p className="text-sm text-muted-foreground leading-relaxed max-w-lg">
                     Print any BOOA as ASCII. Pick a ramp, scale the resolution, color it like the original or strip it bare. Then ship the text wherever.

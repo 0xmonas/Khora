@@ -331,16 +331,15 @@ export function SpriteworksClient() {
         <div className="hidden lg:block lg:col-span-1" />
         <div className="lg:col-span-10">
 
-          <div className="mb-8 max-w-2xl space-y-6">
+          <div className="mb-6 max-w-2xl space-y-3">
             <Link
               href="/studio"
-              className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
               style={font}
             >
-              <ArrowLeft className="w-4 h-4" /> Back to Studio
+              <ArrowLeft className="w-3 h-3" /> Studio
             </Link>
-            <div className="space-y-2">
-              <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest">BOOA Studio</p>
+            <div className="space-y-3">
               <h1 className="text-2xl sm:text-3xl text-foreground">Spriteworks</h1>
               <p className="text-sm text-muted-foreground leading-relaxed max-w-lg">
                 Animate your BOOA — or any uploaded character — into a game-ready sprite sheet. Pick a motion (idle, walk, run, jump) and every frame stays locked to the character&apos;s face, gear, and palette.
@@ -348,8 +347,8 @@ export function SpriteworksClient() {
             </div>
           </div>
 
-          <div className="grid gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <aside className="space-y-5 text-xs">
+          <div className="grid gap-4 lg:grid-cols-[312px_minmax(0,1fr)]">
+        <aside className="space-y-5 self-start rounded-lg border border-neutral-200 dark:border-neutral-800 p-4 text-xs">
           <div className="space-y-1.5">
             <p className={sectionLabel}>Provider</p>
             <div className="grid grid-cols-2 gap-1">
@@ -361,10 +360,10 @@ export function SpriteworksClient() {
                     type="button"
                     onClick={() => { sfx.playSelect(); setProvider(p.id); }}
                     title={p.description}
-                    className={`px-1.5 py-1.5 text-[10px] uppercase border transition-colors ${
+                    className={`px-1.5 py-1.5 text-[10px] uppercase rounded-md border transition-colors ${
                       active
                         ? 'border-foreground bg-foreground text-background'
-                        : 'border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-900'
+                        : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-900'
                     }`}
                   >
                     {p.id === 'gemini' ? 'Gemini' : 'OpenAI'}
@@ -399,7 +398,7 @@ export function SpriteworksClient() {
               </a>
               <span
                 title={`Estimated cost: ${PROVIDERS.find((p) => p.id === provider)?.costHint || ''}\n\nBOOA Spriteworks calls the provider directly with your key. The key is read from this browser only and never sent to BOOA servers.`}
-                className="inline-flex items-center justify-center w-3 h-3 border border-muted-foreground/40 text-[8px] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors cursor-help"
+                className="inline-flex items-center justify-center w-3 h-3 rounded-full border border-muted-foreground/40 text-[8px] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors cursor-help"
               >
                 ?
               </span>
@@ -418,10 +417,10 @@ export function SpriteworksClient() {
                   setUploadedCharName(null);
                   setAvatarError(null);
                 }}
-                className={`px-1.5 py-1.5 text-[10px] uppercase border transition-colors ${
+                className={`px-1.5 py-1.5 text-[10px] uppercase rounded-md border transition-colors ${
                   characterSource === 'token'
                     ? 'border-foreground bg-foreground text-background'
-                    : 'border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-900'
+                    : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-900'
                 }`}
               >
                 BOOA
@@ -435,10 +434,10 @@ export function SpriteworksClient() {
                   setTokenId('');
                   setAvatarError(null);
                 }}
-                className={`flex items-center justify-center gap-1 px-1.5 py-1.5 text-[10px] uppercase border transition-colors ${
+                className={`flex items-center justify-center gap-1 px-1.5 py-1.5 text-[10px] uppercase rounded-md border transition-colors ${
                   characterSource === 'upload'
                     ? 'border-foreground bg-foreground text-background'
-                    : 'border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-900'
+                    : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-900'
                 }`}
               >
                 <Upload className="h-3 w-3" /> Upload
@@ -493,7 +492,7 @@ export function SpriteworksClient() {
                 <img
                   src={avatarDataUrl}
                   alt={characterSource === 'upload' ? 'uploaded character' : `BOOA #${tokenId}`}
-                  className="h-16 w-16 border border-neutral-300 dark:border-neutral-700 object-contain"
+                  className="h-16 w-16 rounded-md border border-neutral-200 dark:border-neutral-800 object-contain"
                   style={{ imageRendering: 'pixelated' }}
                 />
               </div>
@@ -506,10 +505,10 @@ export function SpriteworksClient() {
               <button
                 type="button"
                 onClick={() => { sfx.playSelect(); setReferenceMode('default'); }}
-                className={`px-1.5 py-1.5 text-[10px] uppercase border transition-colors ${
+                className={`px-1.5 py-1.5 text-[10px] uppercase rounded-md border transition-colors ${
                   referenceMode === 'default'
                     ? 'border-foreground bg-foreground text-background'
-                    : 'border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-900'
+                    : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-900'
                 }`}
               >
                 Default
@@ -517,10 +516,10 @@ export function SpriteworksClient() {
               <button
                 type="button"
                 onClick={() => { sfx.playClick(); referenceFileInputRef.current?.click(); }}
-                className={`flex items-center justify-center gap-1 px-1.5 py-1.5 text-[10px] uppercase border transition-colors ${
+                className={`flex items-center justify-center gap-1 px-1.5 py-1.5 text-[10px] uppercase rounded-md border transition-colors ${
                   referenceMode === 'custom'
                     ? 'border-foreground bg-foreground text-background'
-                    : 'border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-900'
+                    : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-900'
                 }`}
               >
                 <Upload className="h-3 w-3" /> Upload
@@ -528,10 +527,10 @@ export function SpriteworksClient() {
               <button
                 type="button"
                 onClick={() => { sfx.playSelect(); setReferenceMode('none'); }}
-                className={`flex items-center justify-center gap-1 px-1.5 py-1.5 text-[10px] uppercase border transition-colors ${
+                className={`flex items-center justify-center gap-1 px-1.5 py-1.5 text-[10px] uppercase rounded-md border transition-colors ${
                   referenceMode === 'none'
                     ? 'border-foreground bg-foreground text-background'
-                    : 'border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-900'
+                    : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-900'
                 }`}
                 title="No layout reference — AI follows your prompt only."
               >
@@ -550,7 +549,7 @@ export function SpriteworksClient() {
               />
             </div>
             {referenceMode === 'none' ? (
-              <div className="flex h-20 w-full items-center justify-center border border-dashed border-neutral-300 dark:border-neutral-700 px-2 text-center text-[9px] uppercase tracking-widest text-muted-foreground">
+              <div className="flex h-20 w-full items-center justify-center rounded-md border border-dashed border-neutral-200 dark:border-neutral-800 px-2 text-center text-[9px] uppercase tracking-widest text-muted-foreground">
                 No reference — AI follows the prompt only
               </div>
             ) : (
@@ -558,7 +557,7 @@ export function SpriteworksClient() {
                 <img
                   src={referenceDataUrl}
                   alt="reference"
-                  className="h-20 w-auto border border-neutral-300 dark:border-neutral-700 object-contain"
+                  className="h-20 w-auto rounded-md border border-neutral-200 dark:border-neutral-800 object-contain"
                   style={{ imageRendering: 'pixelated' }}
                 />
               )
@@ -662,10 +661,10 @@ export function SpriteworksClient() {
                   key={s}
                   type="button"
                   onClick={() => { sfx.playSelect(); setCellSize(s); }}
-                  className={`px-1 py-1 text-[10px] border transition-colors ${
+                  className={`px-1 py-1 text-[10px] rounded-md border transition-colors ${
                     s === cellSize
                       ? 'border-foreground bg-foreground text-background'
-                      : 'border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-900'
+                      : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-900'
                   }`}
                 >
                   {s}
@@ -687,7 +686,7 @@ export function SpriteworksClient() {
               Bust → full body
               <span
                 title="If your character image is a bust portrait (head + shoulders only), one extra AI call extends it into a full body before the atlas pass. Recommended for BOOA tokens. Turn this off if you uploaded a full-body image already.\n\nCost: +1 generation per character (≈ +$0.03–0.05 with Gemini)."
-                className="ml-auto inline-flex items-center justify-center w-3 h-3 border border-muted-foreground/40 text-[8px] hover:border-foreground hover:text-foreground transition-colors cursor-help"
+                className="ml-auto inline-flex items-center justify-center w-3 h-3 rounded-full border border-muted-foreground/40 text-[8px] hover:border-foreground hover:text-foreground transition-colors cursor-help"
               >
                 ?
               </span>
@@ -704,13 +703,13 @@ export function SpriteworksClient() {
             )}
           </button>
           {error && (
-            <div className="border border-red-300 bg-red-50 dark:border-red-900 dark:bg-red-950/30 p-2 text-[10px] text-red-700 dark:text-red-300">
+            <div className="rounded-md border border-red-300 bg-red-50 dark:border-red-900 dark:bg-red-950/30 p-2 text-[10px] text-red-700 dark:text-red-300">
               {error}
             </div>
           )}
 
           {result && (
-            <div className="space-y-1.5 border-t border-neutral-300 dark:border-neutral-700 pt-4">
+            <div className="space-y-1.5 border-t border-neutral-200 dark:border-neutral-800 pt-4">
               <p className={sectionLabel}>Download</p>
               <button
                 type="button"
@@ -737,9 +736,9 @@ export function SpriteworksClient() {
           )}
         </aside>
 
-        <main className="space-y-6 text-xs">
+        <main className="space-y-6 rounded-lg border border-neutral-200 dark:border-neutral-800 p-4 text-xs">
           {progress.length > 0 && !result && (
-            <div className="space-y-1 border-l border-neutral-300 dark:border-neutral-700 pl-3 text-[11px] text-neutral-600 dark:text-neutral-300">
+            <div className="space-y-1 border-l border-neutral-200 dark:border-neutral-800 pl-3 text-[11px] text-neutral-600 dark:text-neutral-300">
               {progress.map((p, i) => (
                 <p key={i} className="font-mono">
                   {p.stage === 'extend-start' && <>extend / {p.provider} …</>}
@@ -831,7 +830,7 @@ function RowGifPreview({
   }, [blob]);
 
   return (
-    <div className="border border-neutral-300 dark:border-neutral-700 p-2">
+    <div className="rounded-md border border-neutral-200 dark:border-neutral-800 p-2">
       {url && (
         <img
           src={url}
@@ -846,7 +845,7 @@ function RowGifPreview({
           type="button"
           onClick={onDownload}
           title="Download"
-          className="border border-neutral-300 dark:border-neutral-700 px-1.5 py-0.5 hover:bg-neutral-100 dark:hover:bg-neutral-900"
+          className="rounded border border-neutral-200 dark:border-neutral-800 px-1.5 py-0.5 hover:bg-neutral-100 dark:hover:bg-neutral-900"
         >
           <Download className="h-2.5 w-2.5" />
         </button>

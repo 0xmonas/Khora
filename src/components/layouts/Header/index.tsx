@@ -113,9 +113,9 @@ const NAV_LINKS: NavLink[] = [
   { href: '/', label: 'Home' },
   { href: '/booa', label: 'Collection' },
   { href: '/studio', label: 'Studio' },
-  // The ones with an effect sit together at the end
-  { href: '/agent-cards', label: 'Agent Cards', sparkle: true },
+  // The ones with an effect sit together at the end, the two yellow ones side by side
   { href: '/migrate', label: 'Migrate', shimmer: true },
+  { href: '/agent-cards', label: 'Agent Cards', sparkle: true },
   { href: '/agentbind', label: 'AgentBind', sparkle: true },
 ];
 
@@ -191,7 +191,7 @@ export function Header() {
                       link.shimmer
                         ? 'rainbow-shimmer font-semibold hover:opacity-80'
                         : link.sparkle
-                          ? 'star-sparkle font-semibold hover:opacity-80'
+                          ? 'star-new text-muted-foreground hover:text-foreground'
                         : link.highlight
                           ? 'text-green-600 dark:text-green-500 hover:text-foreground'
                           : 'text-muted-foreground hover:text-foreground'
@@ -279,7 +279,7 @@ export function Header() {
                 link.shimmer
                   ? 'rainbow-shimmer font-semibold hover:opacity-80'
                   : link.sparkle
-                    ? 'star-sparkle font-semibold hover:opacity-80 self-start'
+                    ? 'star-new text-muted-foreground hover:text-foreground self-start'
                   : link.highlight
                     ? 'text-green-600 dark:text-green-500 hover:text-foreground'
                     : 'text-muted-foreground hover:text-foreground'

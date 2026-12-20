@@ -43,9 +43,9 @@ const DAY_ZERO_ENTRY: DayEntry = {
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
 const fieldClass =
-  'w-full bg-transparent border border-neutral-300 dark:border-neutral-700 px-2 py-1.5 text-xs text-foreground outline-none focus:border-foreground transition-colors';
+  'w-full rounded-md bg-transparent border border-neutral-200 dark:border-neutral-800 px-2 py-1.5 text-xs text-foreground outline-none focus:border-foreground transition-colors';
 const buttonPrimary =
-  'border border-foreground bg-foreground px-3 py-1.5 text-[11px] text-background hover:opacity-80 disabled:opacity-30 disabled:cursor-not-allowed transition-opacity';
+  'rounded-md border border-foreground bg-foreground px-3 py-1.5 text-[11px] text-background hover:opacity-80 disabled:opacity-30 disabled:cursor-not-allowed transition-opacity';
 const sectionLabel =
   'text-[10px] uppercase tracking-widest text-muted-foreground/60';
 
@@ -131,7 +131,7 @@ function DescriptionWithTokens({ text }: { text: string }) {
 
 function TokenInlineTag({ tokenId }: { tokenId: number }) {
   return (
-    <span className="inline-flex items-center gap-1 align-middle border border-foreground/40 bg-foreground/5 px-1.5 py-0.5 text-[10px] mx-0.5">
+    <span className="inline-flex items-center gap-1 align-middle rounded border border-foreground/40 bg-foreground/5 px-1.5 py-0.5 text-[10px] mx-0.5">
       <TokenAvatar tokenId={tokenId} size={14} />
       #{tokenId}
     </span>
@@ -369,17 +369,14 @@ export function WritersRoomClient() {
       <div className="w-full lg:grid lg:grid-cols-12">
         <div className="hidden lg:block lg:col-span-1" />
         <div className="lg:col-span-10">
-          <div className="mb-8 max-w-2xl space-y-6">
+          <div className="mb-6 max-w-2xl space-y-3">
             <Link
               href="/studio"
-              className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
             >
-              <ArrowLeft className="w-4 h-4" /> Back to Studio
+              <ArrowLeft className="w-3 h-3" /> Studio
             </Link>
-            <div className="space-y-2">
-              <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest">
-                BOOA Studio
-              </p>
+            <div className="space-y-3">
               <h1 className="text-2xl sm:text-3xl text-foreground">Writers Room</h1>
               <p className="text-sm text-muted-foreground leading-relaxed max-w-lg">
                 30 days. One comic. Holders write the story. The day&apos;s
@@ -401,7 +398,7 @@ export function WritersRoomClient() {
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
             <main className="min-w-0 space-y-6">
             {/* Status strip */}
-            <div className="grid grid-cols-3 gap-4 border-y border-neutral-300 dark:border-neutral-700 py-3">
+            <div className="grid grid-cols-3 gap-4 rounded-lg border border-neutral-200 dark:border-neutral-800 px-4 py-3">
               <div>
                 <p className={sectionLabel}>Current</p>
                 <p className="text-sm">
@@ -438,10 +435,10 @@ export function WritersRoomClient() {
                         key={d.dayNumber}
                         type="button"
                         onClick={() => setSelectedDay(d.dayNumber)}
-                        className={`min-w-[44px] px-2 py-1.5 text-[10px] uppercase border transition-colors ${
+                        className={`min-w-[44px] rounded-md px-2 py-1.5 text-[10px] uppercase border transition-colors ${
                           active
                             ? 'border-foreground bg-foreground text-background'
-                            : 'border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-900'
+                            : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-900'
                         }`}
                       >
                         D{d.dayNumber}
@@ -475,7 +472,7 @@ export function WritersRoomClient() {
                   <p className="text-[11px] text-red-600">{voteError}</p>
                 )}
                 {submissions.length === 0 ? (
-                  <div className="border border-dashed border-neutral-300 dark:border-neutral-700 p-8 text-center text-sm text-muted-foreground">
+                  <div className="rounded-lg border border-dashed border-neutral-200 dark:border-neutral-800 p-8 text-center text-sm text-muted-foreground">
                     {proposalsDay.mode === 'open'
                       ? 'No pages yet. Be the first to write the next one.'
                       : 'No proposals were submitted for this day.'}
@@ -491,16 +488,16 @@ export function WritersRoomClient() {
                       return (
                         <li
                           key={s.id}
-                          className={`rounded-md border transition-colors p-4 space-y-2 ${
+                          className={`rounded-lg border transition-colors p-4 space-y-2 ${
                             isWinner
-                              ? 'border-foreground border-2'
+                              ? 'border-foreground ring-1 ring-foreground'
                               : 'border-neutral-200 dark:border-neutral-800 hover:border-foreground/60'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 flex-wrap">
                             <p className="text-[10px] uppercase tracking-widest text-muted-foreground/60">
                               {isWinner && (
-                                <span className="mr-2 px-1.5 py-0.5 bg-foreground text-background">
+                                <span className="mr-2 rounded px-1.5 py-0.5 bg-foreground text-background">
                                   winner
                                 </span>
                               )}
@@ -537,10 +534,10 @@ export function WritersRoomClient() {
                                         ? 'Holder only'
                                         : ''
                               }
-                              className={`inline-flex items-center gap-1.5 border px-2 py-1 text-[11px] transition-colors ${
+                              className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] transition-colors ${
                                 s.liked
                                   ? 'border-foreground bg-foreground text-background'
-                                  : 'border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-900'
+                                  : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-900'
                               } disabled:opacity-40 disabled:cursor-not-allowed`}
                             >
                               <Heart
@@ -558,7 +555,7 @@ export function WritersRoomClient() {
                               {s.tokenIds.map((id) => (
                                 <div
                                   key={id}
-                                  className="flex flex-col items-center gap-1 border border-neutral-300 dark:border-neutral-700 p-1.5 w-16"
+                                  className="flex flex-col items-center gap-1 rounded-md border border-neutral-200 dark:border-neutral-800 p-1.5 w-16"
                                 >
                                   <TokenAvatar tokenId={id} size={48} />
                                   <span className="text-[10px] tabular-nums">
@@ -672,7 +669,7 @@ function DayView({
 }) {
   const label = day.dayNumber === 0 ? 'Day 0 · Origin' : `Day ${day.dayNumber}`;
   return (
-    <article className="border border-neutral-300 dark:border-neutral-700 p-5 space-y-3">
+    <article className="rounded-lg border border-neutral-200 dark:border-neutral-800 p-5 space-y-3">
       <div className="flex items-center justify-between">
         <p className="text-[10px] uppercase tracking-widest text-muted-foreground/70">
           {label}
@@ -708,7 +705,7 @@ function DayView({
         <img
           src={day.imageUrl}
           alt={`Day ${day.dayNumber}`}
-          className="w-full max-w-md mx-auto border border-neutral-300 dark:border-neutral-700"
+          className="w-full max-w-md mx-auto rounded-md border border-neutral-200 dark:border-neutral-800"
           style={{ imageRendering: 'pixelated' }}
         />
       )}
@@ -721,7 +718,7 @@ function DayView({
           {winnerSubmission.tokenIds.map((id) => (
             <div
               key={id}
-              className="flex flex-col items-center gap-1 border border-neutral-300 dark:border-neutral-700 p-1.5 w-16"
+              className="flex flex-col items-center gap-1 rounded-md border border-neutral-200 dark:border-neutral-800 p-1.5 w-16"
             >
               <TokenAvatar tokenId={id} size={48} />
               <span className="text-[10px] tabular-nums">#{id}</span>
@@ -977,7 +974,7 @@ function ProposeDialog({
                   </span>
                 </div>
                 <div className="flex items-stretch">
-                  <span className="inline-flex items-center px-2 border border-r-0 border-neutral-300 dark:border-neutral-700 text-muted-foreground text-xs">
+                  <span className="inline-flex items-center px-2 rounded-l-md border border-r-0 border-neutral-200 dark:border-neutral-800 text-muted-foreground text-xs">
                     @
                   </span>
                   <input
@@ -991,7 +988,7 @@ function ProposeDialog({
                     }}
                     placeholder="yourhandle"
                     maxLength={X_HANDLE_MAX}
-                    className={`${fieldClass} flex-1`}
+                    className={`${fieldClass} flex-1 rounded-l-none`}
                     autoCapitalize="off"
                     autoComplete="off"
                     spellCheck={false}
@@ -1045,7 +1042,7 @@ function ProposeDialog({
                       {tags.map((id) => (
                         <div
                           key={id}
-                          className="flex flex-col items-center gap-1 border border-neutral-300 dark:border-neutral-700 p-1.5 w-20"
+                          className="flex flex-col items-center gap-1 rounded-md border border-neutral-200 dark:border-neutral-800 p-1.5 w-20"
                         >
                           <TokenAvatar tokenId={id} size={64} />
                           <span className="text-[10px] tabular-nums">
@@ -1158,7 +1155,7 @@ function VoteHandleDialog({
             one each time — we remember it on this device.
           </p>
           <div className="flex items-stretch">
-            <span className="inline-flex items-center px-2 border border-r-0 border-neutral-300 dark:border-neutral-700 text-muted-foreground text-xs">
+            <span className="inline-flex items-center px-2 rounded-l-md border border-r-0 border-neutral-200 dark:border-neutral-800 text-muted-foreground text-xs">
               @
             </span>
             <input
@@ -1176,7 +1173,7 @@ function VoteHandleDialog({
               }}
               placeholder="yourhandle"
               maxLength={X_HANDLE_MAX}
-              className={`${fieldClass} flex-1`}
+              className={`${fieldClass} flex-1 rounded-l-none`}
               autoCapitalize="off"
               autoComplete="off"
               spellCheck={false}
@@ -1237,10 +1234,10 @@ function VotersList({ submissionId, count }: { submissionId: string; count: numb
           <span
             key={v.address}
             title={v.reused ? 'This handle voted from more than one wallet' : v.address}
-            className={`px-1.5 py-0.5 border ${
+            className={`rounded px-1.5 py-0.5 border ${
               v.reused
                 ? 'border-red-500/60 text-red-600'
-                : 'border-neutral-300 dark:border-neutral-700'
+                : 'border-neutral-200 dark:border-neutral-800'
             }`}
           >
             {v.handle ? `@${v.handle}` : shortAddr(v.address)}

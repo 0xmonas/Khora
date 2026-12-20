@@ -114,21 +114,15 @@ export default function Img2BooaPage() {
             <div className="lg:col-span-10">
               <div className="max-w-2xl space-y-8">
 
-                {/* Back */}
-                <Link
-                  href="/studio"
-                  className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-                  style={font}
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  Back to Studio
-                </Link>
-
-                {/* Title */}
                 <div className="space-y-3">
-                  <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest" style={font}>
-                    BOOA Studio
-                  </p>
+                  <Link
+                    href="/studio"
+                    className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
+                    style={font}
+                  >
+                    <ArrowLeft className="w-3 h-3" />
+                    Studio
+                  </Link>
                   <h1 className="text-2xl sm:text-3xl text-foreground" style={font}>
                     Img2Booa
                   </h1>
@@ -144,7 +138,7 @@ export default function Img2BooaPage() {
                     onDragLeave={() => setDragOver(false)}
                     onDrop={handleDrop}
                     onClick={() => inputRef.current?.click()}
-                    className={`w-full aspect-square max-w-sm rounded-lg border-2 border-dashed cursor-pointer flex flex-col items-center justify-center gap-3 transition-colors ${
+                    className={`w-full aspect-square max-w-sm rounded-lg border border-dashed cursor-pointer flex flex-col items-center justify-center gap-3 transition-colors ${
                       dragOver
                         ? 'border-neutral-900 dark:border-white bg-neutral-50 dark:bg-white/[0.02]'
                         : 'border-neutral-400 dark:border-neutral-600 hover:border-neutral-700 dark:hover:border-neutral-300'

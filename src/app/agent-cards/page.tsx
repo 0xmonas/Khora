@@ -56,7 +56,7 @@ export default async function AgentCardsPage() {
           <div className="hidden lg:block lg:col-span-1" />
           <div className="lg:col-span-10 space-y-8">
             <div className="space-y-3">
-              <h1 className="star-sparkle w-fit text-2xl sm:text-3xl" style={font}>Agent Cards</h1>
+              <h1 className="star-new w-fit text-2xl sm:text-3xl text-foreground" style={font}>Agent Cards</h1>
               <p className="text-sm text-muted-foreground leading-relaxed max-w-lg" style={font}>
                 A card for any NFT that is a registered agent, in any collection. Find one, then save its card.
               </p>

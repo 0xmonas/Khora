@@ -598,7 +598,7 @@ export function PixelEditor({
         )}
       </div>
       </div>
-      <div className="sticky bottom-4 float-right mr-4 border border-neutral-700 dark:border-neutral-600 px-3 py-1.5 text-[10px] text-muted-foreground bg-background/80 backdrop-blur-sm pointer-events-none" style={{ fontFamily: 'var(--font-departure-mono)' }}>
+      <div className="sticky bottom-4 float-right mr-4 rounded-md border border-neutral-200 dark:border-neutral-800 px-3 py-1.5 text-[10px] text-muted-foreground bg-background/80 backdrop-blur-sm pointer-events-none" style={{ fontFamily: 'var(--font-departure-mono)' }}>
         {mousePos ? `X:${mousePos.x.toString().padStart(2, '0')} Y:${mousePos.y.toString().padStart(2, '0')}` : 'IDLE'} · {canvasWidth}x{canvasHeight} · {Math.round(zoom * 100)}%
       </div>
     </div>

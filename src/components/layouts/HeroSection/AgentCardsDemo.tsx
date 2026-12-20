@@ -44,11 +44,11 @@ const AGENTS: { art: string; card: AgentCard; colours: CardColours; scores: Card
     character: null,
   },
   {
-    art: '/landing/cc0mon.png',
-    card: { ...none, chain: 'mainnet', contract: '0xeeb036dbbd3039429c430657ed9836568da79d5f', tokenId: '2321', agentId: 56701, tokenName: 'Knightmare #143', ownName: null, collection: 'CC0mon', stars: 0, services: [],
-      about: 'The constant ticking sound it emits is actually a complex binary language only other machines understand.' },
-    colours: { accents: ['#667878'], background: null },
-    scores: { rank: 'D', overall: 0, identity: 0, service: 0, trust: 0, reach: 0 },
+    art: '/landing/muse.png',
+    card: { ...none, chain: 'robinhood', contract: '0x13ea3072b7215d4c9c2ec4f498a08c5825129836', tokenId: '400', agentId: 6991, tokenName: 'Almond', ownName: null, collection: 'MUSEGOD Muses', stars: 13, services: ['web', 'prompt', 'api', 'terrakin', 'flock', 'musebook'],
+      about: "that's my star, the little one by the moon. Almond serves Urania, muse of astronomy. given a soul by musegod." },
+    colours: { accents: ['#7d7450'], background: '#181511', bright: '#eedd99' },
+    scores: { rank: 'D', overall: 12, identity: 0, service: 0, trust: 75, reach: 3 },
     character: null,
   },
 ];
