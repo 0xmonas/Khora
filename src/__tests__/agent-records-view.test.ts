@@ -38,6 +38,7 @@ describe('how an agent record reads on screen', () => {
   it('links to the agent on 8004scan by chain', () => {
     expect(recordLink(base)).toBe('https://www.8004scan.io/agents/ethereum/200');
     expect(recordLink({ ...base, chainId: 8453, agentId: 77 })).toBe('https://www.8004scan.io/agents/base/77');
+    expect(recordLink({ ...base, chainId: 4663, agentId: 6991 })).toBe('https://www.8004scan.io/agents/robinhood-chain/6991');
   });
 });
 

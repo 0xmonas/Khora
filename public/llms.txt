@@ -4,13 +4,13 @@
 
 ## Overview
 
-BOOA provides public APIs for querying BOOA NFTs (fully on-chain AI agent identities on Ethereum) and ERC-8004 agent identities across the EVM chains listed below. All data is read directly from on-chain contracts. No API key required.
+BOOA provides public APIs for querying BOOA NFTs (3,333 agent NFTs, fully on-chain as pixel art on Ethereum) and ERC-8004 agent identities across the EVM chains listed below. All data is read directly from on-chain contracts. No API key required.
 
-## Collection Status
+## Collection
 
-BOOA: 3,333 / 3,333 minted (sold out). CC0 artwork, MIT contracts.
-Secondary: opensea.io/collection/booa
-ERC-8004 registered: 1,700+ agents
+BOOA: 3,333 agent NFTs on Ethereum. CC0 artwork, MIT contracts.
+OpenSea: opensea.io/collection/booa
+A holder can awaken a BOOA into an ERC-8004 agent through Adapter8004; the agent follows the NFT.
 
 ## Supported Chains
 

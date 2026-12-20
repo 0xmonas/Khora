@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cardGradient, toUnbound, tokenUrl, inkOn, numberColour, pickBackground, pictureColours, wash, sortCollections, cardLinks, cardParams, cardPath, collectionFromQuery, collectionPath, collectionsUrl, hitsToCards, tokensToPage, tokensUrl, ownName, pageOfCards, pickAccent, pickAccents, safeImage, toCard } from '@/lib/agent-cards';
+import { allCollectionRows, cardGradient, toUnbound, tokenUrl, inkOn, numberColour, pickBackground, pictureColours, wash, sortCollections, cardLinks, cardParams, cardPath, collectionFromQuery, collectionPath, collectionsUrl, hitsToCards, tokensToPage, tokensUrl, ownName, pageOfCards, pickAccent, pickAccents, safeImage, toCard } from '@/lib/agent-cards';
 
 const NORMIE = {
   chain: 'mainnet', boundAddress: '0x9eb6e2025b64f340691e424b7fe7022ffde12438', tokenId: '5957', agentId: '57290',
@@ -104,7 +104,31 @@ describe('agent cards', () => {
     expect(tokensUrl(c, 'stars', 48)).toBe('https://adapterscan.com/api/collection/0xfb76734ba3ff2f336894a263fe80fb43e4a6101b/tokens?chain=mainnet&bound=yes&limit=48&offset=48&sort=stars');
     expect(tokensUrl(c, 'token', 0)).not.toContain('sort=');
     // the list arrives with the collection bound to most recently first
-    expect(collectionsUrl()).toBe('https://adapterscan.com/api/collections?limit=200&sort=newest');
+    expect(collectionsUrl()).toBe('https://adapterscan.com/api/collections?limit=200&sort=newest&offset=0');
+  });
+
+  it('reads every collection, page after page, since the explorer sends 200 at most', async () => {
+    const rows = Array.from({ length: 209 }, (_, i) => ({ chain: 'base', address: `0x${String(i).padStart(40, '0')}` }));
+    const asked: string[] = [];
+    const get = async (url: string) => {
+      asked.push(url);
+      const offset = Number(new URL(url).searchParams.get('offset'));
+      return { total: 209, items: rows.slice(offset, offset + 200) };
+    };
+    expect(await allCollectionRows(get)).toEqual(rows);
+    expect(asked).toEqual([collectionsUrl(0), collectionsUrl(200)]);
+    // A page that does not come stops the reading with what arrived
+    expect(await allCollectionRows(async (url) => (url.endsWith('offset=0') ? { total: 209, items: rows.slice(0, 200) } : null))).toHaveLength(200);
+    expect(await allCollectionRows(async () => null)).toEqual([]);
+  });
+
+  it('keeps a collection once when the list moves between two pages', async () => {
+    // A binding between the two reads pushes row 199 onto the second page as well
+    const page = (offset: number) => (offset === 0
+      ? Array.from({ length: 200 }, (_, i) => ({ chain: 'base', address: `0x${String(i).padStart(40, '0')}` }))
+      : [{ chain: 'base', address: `0x${String(199).padStart(40, '0')}` }, { chain: 'mainnet', address: `0x${'a'.repeat(40)}` }]);
+    const rows = await allCollectionRows(async (url) => ({ total: 201, items: page(Number(new URL(url).searchParams.get('offset'))) }));
+    expect(rows).toHaveLength(201);
   });
 
   it('links a card to where each fact can be checked', () => {
@@ -117,9 +141,9 @@ describe('agent cards', () => {
       holder: 'https://etherscan.io/address/0xbc820aa15ac023898048d2088ab5269f295ce384',
       wallet: 'https://etherscan.io/address/0x78db3b4d750cb0bbc7f730f907ea6faeb45ce8e7',
     });
-    // No marketplace link where we do not know one; no link for what the card does not have
+    // OpenSea lists Robinhood Chain too; no link for what the card does not have
     const other = cardLinks({ ...card, chain: 'robinhood', holder: null, wallet: null, ubid: null });
-    expect(other.opensea).toBeNull();
+    expect(other.opensea).toBe('https://opensea.io/item/robinhood/0x9eb6e2025b64f340691e424b7fe7022ffde12438/5957');
     expect(other.holder).toBeNull();
     expect(other.wallet).toBeNull();
     expect(other.profile).toBeNull();

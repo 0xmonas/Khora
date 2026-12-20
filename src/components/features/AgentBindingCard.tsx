@@ -1,8 +1,6 @@
 'use client';
 
-import { CHAIN_CONFIG } from '@/types/agent';
-import { getRegistryAddress, IDENTITY_REGISTRY_MAINNET } from '@/lib/contracts/identity-registry';
-import { explorerBase } from '@/utils/constants/explorers';
+import { explorerBase, scanAgentUrl } from '@/utils/constants/explorers';
 
 interface AgentBindingCardProps {
   agentId: bigint | number;
@@ -19,10 +17,8 @@ function shortAddress(addr: string): string {
 }
 
 export function bindingLinks(chainId: number, agentId: bigint | number, bindingContract: string): { agent: string; contract: string } {
-  const chainKey = Object.entries(CHAIN_CONFIG).find(([, c]) => c.chainId === chainId)?.[0] ?? 'ethereum';
-  const host = getRegistryAddress(chainId) === IDENTITY_REGISTRY_MAINNET ? 'www' : 'testnet';
   return {
-    agent: `https://${host}.8004scan.io/agents/${chainKey}/${agentId.toString()}`,
+    agent: scanAgentUrl(chainId, agentId),
     contract: `${explorerBase(chainId)}/address/${bindingContract}`,
   };
 }

@@ -16,6 +16,10 @@ describe('links on the agent binding card', () => {
     expect(bindingLinks(4663, 3, ADAPTER).contract).toBe(`https://robinhoodchain.blockscout.com/address/${ADAPTER}`);
   });
 
+  it('name Robinhood Chain the way 8004scan does', () => {
+    expect(bindingLinks(4663, 6991, ADAPTER).agent).toBe('https://www.8004scan.io/agents/robinhood-chain/6991');
+  });
+
   it('use the testnet explorer for the test fixture chain', () => {
     expect(bindingLinks(11011, 9, ADAPTER)).toEqual({
       agent: 'https://testnet.8004scan.io/agents/shape-sepolia/9',

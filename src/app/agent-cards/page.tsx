@@ -3,7 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { Header } from '@/components/layouts/Header';
 import { Footer } from '@/components/layouts/Footer';
 import { AgentSearch } from '@/components/features/agent-cards/AgentSearch';
-import { collectionsUrl, firstBoundUrl } from '@/lib/agent-cards';
+import { allCollectionRows, firstBoundUrl } from '@/lib/agent-cards';
 
 export const metadata: Metadata = { title: 'Agent Cards', description: 'A card for any NFT that is a registered agent. Search every collection.' };
 
@@ -29,9 +29,10 @@ const firstBoundAt = (c: { chain: string; address: string; identities: number },
 async function firstBindings(): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
   try {
-    const res = await fetch(collectionsUrl(), { signal: AbortSignal.timeout(8000), next: { revalidate: 900 } });
-    if (!res.ok) return out;
-    const items: unknown = (await res.json())?.items;
+    const items: unknown = await allCollectionRows(async (url) => {
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000), next: { revalidate: 900 } });
+      return res.ok ? res.json() : null;
+    });
     const queue = (Array.isArray(items) ? items : []).filter((c) => /^[a-z]+$/.test(c?.chain) && /^0x[0-9a-f]{40}$/.test(c?.address) && Number.isSafeInteger(c?.identities) && c.identities > 0);
     const deadline = Date.now() + 20_000;
     // The explorer allows 300 requests a minute. Dates read before come back without asking it again.

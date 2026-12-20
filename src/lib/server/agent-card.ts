@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import { parseAbi } from 'viem';
 import { chainClient } from '@/lib/server/chain-clients';
 import type { CardCharacter, CardScores } from '@/components/features/agent-cards/AgentCardFace';
-import { CARD_CHAINS, SAMPLE, agentsUrl, collectionsUrl, itemsToCards, pictureColours, toCollections, toUnbound, tokenUrl, type AgentCard, type CardChain, type CardColours, type CardRef, type UnboundToken } from '@/lib/agent-cards';
+import { CARD_CHAINS, SAMPLE, agentsUrl, allCollectionRows, itemsToCards, pictureColours, toCollections, toUnbound, tokenUrl, type AgentCard, type CardChain, type CardColours, type CardRef, type UnboundToken } from '@/lib/agent-cards';
 import { booaPersona, dataJson, liveImage, registrationPersona, type Persona } from '@/lib/agent-persona';
 import { getRegistryAddress } from '@/lib/contracts/identity-registry';
 import { BOOA_ETH_ADDRESS } from '@/lib/contracts/booa-eth';
@@ -78,9 +78,11 @@ const TWO_DAYS = 172_800;
 
 /** Whether the explorer lists this collection: pictures are read for those and for no other contract. */
 async function listed(chain: CardChain, contract: string): Promise<boolean> {
-  const res = await fetch(collectionsUrl(), { signal: AbortSignal.timeout(6000), next: { revalidate: 900 } });
-  if (!res.ok) return false;
-  return toCollections(await res.json()).some((c) => c.chain === chain && c.contract === contract);
+  const items = await allCollectionRows(async (url) => {
+    const res = await fetch(url, { signal: AbortSignal.timeout(6000), next: { revalidate: 900 } });
+    return res.ok ? res.json() : null;
+  });
+  return toCollections({ items }).some((c) => c.chain === chain && c.contract === contract);
 }
 
 /**

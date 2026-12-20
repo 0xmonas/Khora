@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import type { AgentRecord, AgentRecords as Records } from '@/lib/server/agent-records';
 import { CHAIN_CONFIG } from '@/types/agent';
+import { scanAgentUrl } from '@/utils/constants/explorers';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
-function chainOf(chainId: number): { key: string; name: string } {
-  const hit = Object.entries(CHAIN_CONFIG).find(([, c]) => c.chainId === chainId);
-  return hit ? { key: hit[0], name: hit[1].name } : { key: String(chainId), name: `chain ${chainId}` };
+function chainOf(chainId: number): { name: string } {
+  const hit = Object.values(CHAIN_CONFIG).find((c) => c.chainId === chainId);
+  return { name: hit ? hit.name : `chain ${chainId}` };
 }
 
 export function recordLine(r: AgentRecord, viewer: string | null): { title: string; detail: string } {
@@ -26,7 +27,7 @@ export function recordLine(r: AgentRecord, viewer: string | null): { title: stri
 }
 
 export function recordLink(r: AgentRecord): string {
-  return `https://www.8004scan.io/agents/${chainOf(r.chainId).key}/${r.agentId}`;
+  return scanAgentUrl(r.chainId, r.agentId);
 }
 
 export function shownRecords(data: Records, only?: 'wallet-owned'): { rows: AgentRecord[]; unread: string; show: boolean } {

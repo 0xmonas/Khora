@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Search, X } from 'lucide-react';
 import {
-  CARD_CHAINS, agentsUrl, cardPath, collectionFromQuery, collectionKey, collectionsUrl, hitsToCards, sortCollections, pageOfCards, searchUrl, toCollections, tokensToPage, tokensUrl,
+  CARD_CHAINS, agentsUrl, cardPath, collectionFromQuery, collectionKey, allCollectionRows, hitsToCards, sortCollections, pageOfCards, searchUrl, toCollections, tokensToPage, tokensUrl,
   type AgentCard, type CardChain, type CardCollection, type CollectionSort, type TokenSort,
 } from '@/lib/agent-cards';
 import { useLiveArt } from '@/hooks/useLiveArt';
@@ -40,7 +40,8 @@ export function AgentSearch({ firstBound }: { firstBound: Record<string, number>
     // A card's way back names its collection in the address
     const opened = collectionFromQuery(window.location.search.slice(1));
     if (opened) setCollection(opened);
-    fetch(collectionsUrl(), { signal: ctl.signal }).then((r) => (r.ok ? r.json() : null)).then((j) => setCollections(toCollections(j))).catch(() => {});
+    allCollectionRows((url) => fetch(url, { signal: ctl.signal }).then((r) => (r.ok ? r.json() : null)))
+      .then((items) => setCollections(toCollections({ items }))).catch(() => {});
     return () => ctl.abort();
   }, []);
 

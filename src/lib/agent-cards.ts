@@ -113,8 +113,23 @@ export function toCollections(json: unknown): CardCollection[] {
 
 export const searchUrl = (q: string) => `${API}/search?q=${encodeURIComponent(q)}`;
 export type CollectionSort = 'agents' | 'recent' | 'newest' | 'oldest';
-/** Every collection in one page, the one an NFT was bound in most recently first. */
-export const collectionsUrl = () => `${API}/collections?limit=200&sort=newest`;
+/** One page of collections, the one an NFT was bound in most recently first. The explorer sends 200 at most. */
+export const collectionsUrl = (offset = 0) => `${API}/collections?limit=200&sort=newest&offset=${offset}`;
+/** Every collection's row, page after page, in the order they arrive, at most ten pages. A page that does
+ *  not come ends the reading with what arrived before it. A binding between two reads moves the list, so a
+ *  collection that comes again on the next page is kept once. */
+export async function allCollectionRows(get: (url: string) => Promise<unknown>): Promise<unknown[]> {
+  const rows = new Map<string, unknown>();
+  let read = 0;
+  for (let page = 0; page < 10; page++) {
+    const json = (await get(collectionsUrl(read))) as { items?: unknown; total?: unknown } | null;
+    const items: { chain?: unknown; address?: unknown }[] = Array.isArray(json?.items) ? json.items : [];
+    for (const c of items) rows.set(`${c?.chain}:${c?.address}`, rows.get(`${c?.chain}:${c?.address}`) ?? c);
+    read += items.length;
+    if (!items.length || !(read < Number(json?.total))) break;
+  }
+  return [...rows.values()];
+}
 /** The first identity ever bound to a collection's NFT: the last row of its list, which runs newest first. */
 export const firstBoundUrl = (c: { chain: string; address: string; identities: number }) =>
   `${API}/identities?chain=${c.chain}&bound=${c.address}&limit=1&offset=${Math.max(0, c.identities - 1)}`;
@@ -287,7 +302,7 @@ export function cardGradient(accents: string[]): [string, string] {
 const SITES: Record<CardChain, { explorer: string; token: (contract: string, id: string) => string; opensea: string | null }> = {
   mainnet: { explorer: 'https://etherscan.io', token: (c, id) => `/nft/${c}/${id}`, opensea: 'ethereum' },
   base: { explorer: 'https://basescan.org', token: (c, id) => `/nft/${c}/${id}`, opensea: 'base' },
-  robinhood: { explorer: 'https://robinhoodchain.blockscout.com', token: (c, id) => `/token/${c}/instance/${id}`, opensea: null },
+  robinhood: { explorer: 'https://robinhoodchain.blockscout.com', token: (c, id) => `/token/${c}/instance/${id}`, opensea: 'robinhood' },
 };
 
 /** Where each fact on a card can be checked. Built from validated parts only. */
