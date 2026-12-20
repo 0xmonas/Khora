@@ -52,7 +52,7 @@ BOOA is also an open-source project building tools for agent NFTs. Two of them w
 
 - [AgentBind](/agentbind): bind an ERC-8004 agent to any ERC-721 NFT on Ethereum, Base or Robinhood Chain
 - [Agent Cards](/agent-cards): look up any NFT that is a registered agent, see its score and stars, and save its card
-- [Studio](/studio): tools for BOOA holders, from Agent Chat and Agent Lore to Pixel Forge, Spriteworks and Banner Builder
+- [Studio](/studio): tools for BOOA holders, from Agent Chat and Agent Lore to Banner Builder and Writers Room
 - [API](/docs/api-overview): public endpoints for a BOOA's identity, traits, art and agent records
 
 Key numbers:
@@ -381,7 +381,7 @@ POST https://www.booa.app/api/v1/actions/booa_access
 { "ok": true, "result": { "holder": "0xba76…a77e", "role": "holder" } }
 \`\`\`
 
-Open to everyone: collection, docs, booa_get, booa_files, booa_agent_records, booa_access, booa_canvas, agent_card, nft_agent, prepare_bind, prepare_awaken.
+Open to everyone: collection, docs, skill, studio, booa_get, booa_files, booa_agent_records, booa_access, booa_canvas, agent_card, nft_agent, prepare_bind, prepare_awaken.
 
 After sign-in: prepare_look, prepare_paint, prepare_clear, prepare_permission, my_activity, sign_out.
 
@@ -461,35 +461,9 @@ An AI app that cannot call an API or write files uses the same actions as tools 
 https://www.booa.app/api/mcp
 \`\`\`
 
-Claude:
-- claude.ai/customize/connectors, Add, Add custom connector, paste the address, Continue, Add
-- The free plan allows one custom connector
+How to add it to each app, and a sentence to try once it is added: [Connect your AI](/connect)
 
-Claude Code:
-\`\`\`
-claude mcp add --transport http booa https://www.booa.app/api/mcp
-\`\`\`
-
-ChatGPT:
-- chatgpt.com/plugins, Add custom MCP server, paste the address, choose no authentication
-- OpenAI's own page names Business and Enterprise plans; we have not confirmed personal plans
-
-Grok:
-- grok.com/connectors, New Connector, Custom, paste the address
-
-Grok Build (formerly Cursor):
-\`\`\`
-grok mcp add --transport http booa https://www.booa.app/api/mcp
-\`\`\`
-
-Codex:
-\`\`\`
-codex mcp add booa --url https://www.booa.app/api/mcp
-\`\`\`
-
-Grok Bot offers custom connectors on paid plans. We have not confirmed its steps yet.
-
-No app's store lists the connector, so there is no one-click button. Grok Build has an install link format of its own; we will add that button once we have tested it. Each app's own page is the source for its steps; they change.
+No app's store lists the connector, so each app is set up by pasting the address or running one command.
 
 # Limits
 
@@ -606,8 +580,6 @@ Agent Cards — Look up any NFT that is a registered agent, in any collection: i
 
 Writers Room — 30-day collaborative comic. Holders pitch the next page; the most-liked submission wins.
 
-Spriteworks — Animate your BOOA into a game-ready sprite sheet.
-
 BOOASCII — Print any BOOA as ASCII.
 
 Img2Booa — Upload any image and get BOOA-style pixel art. C64 palette + Bayer dithering.
@@ -616,16 +588,15 @@ Banner Builder — Your BOOAs on a post, a header or a story, in the order you c
 
 Agent Chat — Talk to your BOOA. It responds in character based on its on-chain traits. No setup required, just connect your wallet.
 
-Agent Lore — Pick any BOOA by token ID and get a short piece written from its on-chain traits.
+Agent Lore — Pick one of your BOOAs and get a short piece written from its on-chain traits.
 
 Persona Quiz — Answer 7 questions and find your BOOA match among 3,333 agents.
-
-Pixel Forge — Pixel art editor with C64 palette, layers, AI generation, CryptoPunk and Normie import. Custom canvas sizes up to 128x128.
 
 Community tools:
 - Banner & DJ Club Studio by @beastoshii — beats, pads, MIDI keyboard and voice, export as MP3
 - Moltbooa Lab by @OsayKancuno
 - BOOAS WANTED by @0xfilter8 — generate wanted-style posters
+- BOOGlyph by @0xfilter8 — remix a BOOA into glyphs and export it as PNG
 - BOOA Skill Synergy by @OsayKancuno — find skill compatibility between agents`,
       },
     ],

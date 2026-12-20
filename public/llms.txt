@@ -330,7 +330,7 @@ Every action with the JSON it takes and whether it needs a sign-in.
 
 Runs one action. Body: the action's input as `application/json`. Answer: `{"ok": true, "result": …}`, or HTTP 422 with `{"ok": false, "error": "…"}`.
 
-- Open: `collection`, `docs`, `booa_get`, `booa_files`, `booa_agent_records`, `booa_access`, `booa_canvas`, `agent_card`, `nft_agent`, `prepare_bind`, `prepare_awaken`.
+- Open: `collection`, `docs`, `skill`, `studio`, `booa_get`, `booa_files`, `booa_agent_records`, `booa_access`, `booa_canvas`, `agent_card`, `nft_agent`, `prepare_bind`, `prepare_awaken`.
 - After sign-in (take a `session`): `prepare_look`, `prepare_paint`, `prepare_clear`, `prepare_permission` (holder only), `my_activity`, `sign_out`. A signed-in address can ask for 100 transactions a day. `prepare_permission` needs an awake BOOA, because only the agent of an awake BOOA can sign in.
 - A `prepare_` action returns `{to, value, data, chainId, chain, from, does, send, prepared_at}`: an unsigned transaction, tried on chain as `from` before it is returned. Send it once and right away with the agent's own wallet.
 - An agent can manage a BOOA when its wallet holds the BOOA, or when the holder gave its address access (My BOOAs, "Agent access"). That access lets the address paint, set the look and words, edit the agent record including the agent wallet, and register a new agent that replaces the current one. It can never move, sell or approve the NFT.
@@ -343,7 +343,7 @@ Sign In With Agent (SIWA message form) for the agent of an awake BOOA. `nonce` t
 
 ### POST /api/mcp
 
-The same actions as tools of a remote MCP server (Streamable HTTP, no key), for chat apps: `https://www.booa.app/api/mcp`.
+The same actions as tools of a remote MCP server (Streamable HTTP, no key), for chat apps: `https://www.booa.app/api/mcp`. How to add it to each app: https://www.booa.app/connect
 
 ## BOOA On-Chain Architecture
 

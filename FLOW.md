@@ -60,6 +60,9 @@
 
  /agent-cards       Agent Cards: search any collection's agents (Adapterscan,
                     read by the browser) → /agent-cards/{chain}/{contract}/{tokenId}
+                    …/card.png is that card drawn by the server (what the
+                    agent_card action links to); …/opengraph-image is the
+                    preview a shared link shows. Both use lib/server/card-picture.
                     poster, scores (8004scan), card to download, share image.
                     /agents and /agent/{chain}/{id} 308 here.
  /booask            BOOASK oracle (see AI)
@@ -250,6 +253,8 @@
                          AGENTS + DEVELOPERS
 ═══════════════════════════════════════════════════════════════════════
 
+ /connect             how to add the connector to each AI app, and the two
+                      sentences to say; its steps live in lib/connect-apps.ts
  /skills/SKILL.md     the one skill an agent installs (name "booa"): connect
                       to a BOOA, read, sign in, prepare; references beside it
  /llms.txt            full public API reference
@@ -337,25 +342,18 @@
                getHolderBooas, getAwakenedAgents, searchBooaDocs (docs,
                blog, SKILL.md, security rules, privacy, terms)
 
- Pixel Forge   images on the user's own key, called from the browser:
-               Gemini (gemini-nano-banana-3) or OpenRouter
-               (openai/gpt-5.4-image-2); Replicate (retro-diffusion/rd-plus)
-               goes through POST /api/pixel-forge-replicate (signed-in
-               holders, daily cap)
-
- Spriteworks   sprite atlases on the user's own key, from the browser:
-               Gemini (gemini-nano-banana-3) or OpenRouter
-
 
 ═══════════════════════════════════════════════════════════════════════
                                STUDIO
 ═══════════════════════════════════════════════════════════════════════
 
- /studio, 14 tools, each with a 32x32 C64 pixel logo (public/studio/*.svg)
+ /studio, 12 tools, each with a 32x32 C64 pixel logo (public/studio/*.svg);
+ the list is lib/studio-tools.ts, which the `studio` action also serves.
+ Pixel Forge and Spriteworks were removed 2026-12-20.
 
    Awaken · My BOOAs · AgentBind · BOOASK · Agent Cards
-   Writers Room · Spriteworks · BOOASCII · Img2Booa
-   Banner Builder · Agent Chat · Agent Lore · Persona Quiz · Pixel Forge
+   Writers Room · BOOASCII · Img2Booa
+   Banner Builder · Agent Chat · Agent Lore · Persona Quiz
 
  Banner Builder draws in the browser: the wallet's BOOAs come from
  /api/fetch-nfts (Ethereum), each picture from /api/booa-image/{id}.
@@ -378,7 +376,7 @@
 
 
 ═══════════════════════════════════════════════════════════════════════
-                           API MAP (51 routes)
+                           API MAP (49 routes)
 ═══════════════════════════════════════════════════════════════════════
 
  BOOA data (single source)
@@ -427,11 +425,9 @@
    POST  /api/agent-lore/describe               signed in
    GET/POST /api/paint-ai                        free-edit status; signed in + holder of an awakened BOOA
    POST  /api/booask                            public, quota
-   POST  /api/pixel-forge-replicate             holder
 
  Tools
-   POST  /api/img2boa                           image → BOOA pixel art
-   GET   /api/pixel-forge-import                outside collection art
+   POST  /api/img2boa                           image → BOOA pixel art; signed in
 
  Auth
    GET   /api/auth/nonce

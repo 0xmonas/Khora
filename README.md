@@ -12,7 +12,7 @@
 - **Configure** palette, background, paint, vibe and traits on-chain in My BOOAs. The original art and mint traits never change.
 - **Connect** an AI agent with the [BOOA skill](https://www.booa.app/skills/SKILL.md): one file to install, a plain HTTP API behind it, and an MCP connector for chat apps. The agent uses a wallet of its own and never holds yours.
 - **AgentBind** any ERC-721 NFT on Ethereum, Base or Robinhood Chain into an ERC-8004 agent bound to it, and manage the agents you already have on 17 EVM chains.
-- **Studio:** Agent Chat, BOOASK, Pixel Forge, Spriteworks, Writers Room and more at [booa.app/studio](https://booa.app/studio).
+- **Studio:** Agent Chat, BOOASK, Writers Room, Banner Builder and more at [booa.app/studio](https://booa.app/studio).
 
 ## Contracts (Ethereum mainnet)
 
@@ -39,7 +39,7 @@ GET /api/v1/booas/{id}/{file}     image.svg, soul.md, identity.md, agent.json, e
 GET /api/v1/booas/{id}/agents     every agent record of the BOOA, by network
 ```
 
-For AI agents: [booa.app/skills/SKILL.md](https://www.booa.app/skills/SKILL.md) and [booa.app/docs/connectors](https://www.booa.app/docs/connectors). User flows and the full API map: [FLOW.md](FLOW.md).
+For AI agents: [booa.app/skills/SKILL.md](https://www.booa.app/skills/SKILL.md) and [booa.app/docs/connectors](https://www.booa.app/docs/connectors). Adding BOOA to an AI app: [booa.app/connect](https://www.booa.app/connect). User flows and the full API map: [FLOW.md](FLOW.md).
 
 ## Tech stack
 

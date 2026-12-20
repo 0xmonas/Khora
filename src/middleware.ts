@@ -34,7 +34,6 @@ const PUBLIC_READ_PATHS = [
   '/api/agent-card',
   '/api/agent-registry',
   '/api/stats',
-  '/api/pixel-forge-import',
   '/api/agent-files',
   '/api/booa-token',
   '/api/booask',

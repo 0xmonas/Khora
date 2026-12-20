@@ -7,6 +7,9 @@ import { BooaDemo } from './BooaDemo';
 import { AwakenScene, EditScene, StudioScene } from './HolderScenes';
 import { BridgeDemo } from './BridgeDemo';
 import { AgentCardsDemo } from './AgentCardsDemo';
+import { ConnectDemo } from '@/components/features/connect/ConnectDemo';
+import { AppLogo } from '@/components/features/connect/AppLogo';
+import { CONNECT_APPS } from '@/lib/connect-apps';
 import { POSTS } from '@/app/blog/posts';
 import { bindingChainIds } from '@/lib/contracts/booa-adapter';
 import { getRegistryAddress, IDENTITY_REGISTRY_MAINNET } from '@/lib/contracts/identity-registry';
@@ -24,7 +27,7 @@ const cells = 'gap-px bg-neutral-200 dark:bg-neutral-800 border border-neutral-2
 const HOLDERS = [
   { title: 'Awaken', text: 'Bind an onchain agent to your BOOA.', href: '/studio/awaken', Scene: AwakenScene },
   { title: 'My BOOAs', text: 'Change its look, paint, voice and traits.', href: '/studio/my-booas', Scene: EditScene },
-  { title: 'Studio', text: 'Chat, lore, sprites, banners and sound.', href: '/studio', Scene: StudioScene },
+  { title: 'Studio', text: 'Chat, lore, banners and sound.', href: '/studio', Scene: StudioScene },
 ];
 
 // Reading and building: these belong to the whole site, not to one tool.
@@ -34,6 +37,8 @@ const DOCS = [
   { name: 'ERC-8004 Identity', href: '/docs/what-is-erc-8004' },
   { name: 'Studio Tools', href: '/docs/overview' },
 ];
+// One mark per app family, in the order the connect page lists them
+const APP_LOGOS = CONNECT_APPS.map((app) => app.logo).filter((logo, i, all) => all.findIndex((l) => l.src === logo.src) === i);
 const LATEST = [...POSTS].sort((x, y) => y.date.localeCompare(x.date)).slice(0, 2);
 const API_SAMPLE = `{
   "id": 398,
@@ -242,8 +247,22 @@ export function HeroSection() {
       {/* ── Read and build: for the whole site ─────────────── */}
       <Columns className="mt-20 md:mt-28">
         <h2 className="text-xl sm:text-2xl text-foreground" style={font}>Read and build</h2>
-        <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <Link href="/docs/api-overview" className={`${tile} lg:row-span-2 flex flex-col`}>
+        <div className="mt-8 grid grid-cols-1 lg:grid-cols-6 gap-4">
+          <Link href="/connect" className={`${tile} lg:col-span-3 flex flex-col`}>
+            <h3 className="flex items-center justify-between text-lg text-foreground" style={font}><span className="star-new">MCP</span> <ArrowUpRight className={arrow} /></h3>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+              <p className="text-sm text-muted-foreground" style={font}>Use your BOOA from the AI you already use.</p>
+              <ul className="flex gap-1.5">
+                {APP_LOGOS.map((logo) => <li key={logo.src}><AppLogo logo={logo} className="w-6 h-6 rounded-md" /></li>)}
+              </ul>
+            </div>
+            {/* The figure at its drawn size, on a panel of its own ground that fills the tile as the API's panel does */}
+            <div className="mt-6 flex-1 flex items-center justify-center rounded-[10px] bg-[#f1f1f0] dark:bg-[#262626]" aria-hidden>
+              <div className="w-full max-w-[520px]"><ConnectDemo play="hover" fill={false} /></div>
+            </div>
+          </Link>
+
+          <Link href="/docs/api-overview" className={`${tile} lg:col-span-3 flex flex-col`}>
             <h3 className="flex items-center justify-between text-lg text-foreground" style={font}>API <ArrowUpRight className={arrow} /></h3>
             <p className="mt-2 text-sm text-muted-foreground" style={font}>Every BOOA as JSON.</p>
             <div className="mt-6 flex-1 rounded-md bg-neutral-100 dark:bg-neutral-900 overflow-hidden text-xs" style={font}>
@@ -254,7 +273,7 @@ export function HeroSection() {
             </div>
           </Link>
 
-          <div className={tile}>
+          <div className={`${tile} lg:col-span-2`}>
             <h3 style={font}>
               <Link href="/docs" className="flex items-center justify-between text-lg text-foreground">Docs <ArrowUpRight className={arrow} /></Link>
             </h3>
@@ -267,7 +286,7 @@ export function HeroSection() {
             </ul>
           </div>
 
-          <div className={tile}>
+          <div className={`${tile} lg:col-span-2`}>
             <h3 style={font}>
               <Link href="/blog" className="flex items-center justify-between text-lg text-foreground">Blog <ArrowUpRight className={arrow} /></Link>
             </h3>
@@ -283,15 +302,11 @@ export function HeroSection() {
             </ul>
           </div>
 
-          <a href="https://github.com/0xmonas/Khora" target="_blank" rel="noreferrer" className={tile}>
+          <a href="https://github.com/0xmonas/Khora" target="_blank" rel="noreferrer" className={`${tile} lg:col-span-2`}>
             <h3 className="flex items-center justify-between text-lg text-foreground" style={font}>GitHub <ArrowUpRight className={arrow} /></h3>
             <p className="mt-2 text-sm text-muted-foreground" style={font}>The whole site, open source under MIT.</p>
           </a>
 
-          <Link href="/docs/connectors" className={tile}>
-            <h3 className="flex items-center justify-between text-lg text-foreground" style={font}><span className="star-new">MCP</span> <ArrowUpRight className={arrow} /></h3>
-            <p className="mt-2 text-sm text-muted-foreground" style={font}>Use your BOOA from the AI you already use.</p>
-          </Link>
         </div>
       </Columns>
 

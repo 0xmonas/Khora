@@ -42,6 +42,41 @@ POST /api/v1/actions/docs      {"page": "what-is-booa"}    one page as text
   "…" ] } }
 ```
 
+### skill
+
+```
+POST /api/v1/actions/skill     {}                      the skill and its guides
+POST /api/v1/actions/skill     {"file": "wallets"}     one file as text
+```
+```json
+{ "ok": true, "result": { "files": [
+  { "file": "booa", "url": "https://www.booa.app/skills/SKILL.md", "description": "Work with BOOA, 3,333 agent NFTs on Ethereum. …" },
+  { "file": "security", "url": "https://www.booa.app/skills/references/security.md", "description": "Safety rules for any AI agent that works with a BOOA, a crypto wallet, or the open web. …" },
+  "…" ] } }
+```
+
+The same files this skill is made of, for an agent that reached BOOA through the connector and cannot open a link. `wallets` holds the wallet tools BOOA has a guide for and the list of agent tools ethereum.org keeps.
+
+### studio
+
+```
+POST /api/v1/actions/studio    {}
+```
+```json
+{ "ok": true, "result": {
+  "note": "These are pages a person opens in a browser. You cannot operate them from here: …",
+  "tools": [
+    { "name": "Awaken", "what": "Awaken your BOOA into a live onchain ERC-8004 agent. …", "url": "https://www.booa.app/studio/awaken",
+      "shelf": "BOOA", "needs": "a BOOA", "who": "A wallet that holds a BOOA on Ethereum. It sends one transaction.", "actions": ["prepare_awaken"] },
+    { "name": "Agent Cards", "what": "A card for any NFT that is a registered agent, in any collection. …", "url": "https://www.booa.app/agent-cards",
+      "shelf": "Open", "needs": "nothing", "who": "Anyone, with no wallet.", "actions": ["agent_card"] },
+    { "name": "BOOAS WANTED", "what": "…", "url": "https://booas-wanted.vercel.app",
+      "shelf": "Community", "needs": "unknown", "who": "Built and run by a community member, not by BOOA. …", "built_by": "@0xfilter8" },
+    "…" ] } }
+```
+
+`shelf` is `BOOA` (the collection's own tools), `Open` (for any NFT, in any collection) or `Community` (built by someone else). `needs` is the least a person needs for the tool's main thing: `nothing`, `a wallet`, `a BOOA`, or `unknown` for a community tool. `who` says it in a sentence.
+
 ### booa_get
 
 ```
@@ -116,8 +151,11 @@ POST /api/v1/actions/agent_card      {"chain": "mainnet", "contract": "0xbc48fD4
 { "ok": true, "result": { "registered": true, "agent_id": 50905, "token_name": "BOOA 398", "agent_name": "Petal-Snap",
   "about": "A former long-range ballistic operative …",
   "scores": { "rank": "D", "overall": 12, "identity": 2, "service": 0, "trust": 62, "reach": 1 },
-  "page": "https://www.booa.app/agent-cards/mainnet/0xbc48fd45aaaf6549293056606397d351a100b222/398" } }
+  "page": "https://www.booa.app/agent-cards/mainnet/0xbc48fd45aaaf6549293056606397d351a100b222/398",
+  "picture": "https://www.booa.app/agent-cards/mainnet/0xbc48fd45aaaf6549293056606397d351a100b222/398/card.png" } }
 ```
+
+`picture` is the card itself as a PNG, the same card its page shows. Give your operator that link when they ask for the card, and show the picture if your app can.
 
 Any collection, on `mainnet`, `base` or `robinhood`. An NFT that is not a registered agent answers `{"registered": false}`.
 

@@ -3,18 +3,18 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ConnectPrompt } from '@/components/features/generator/components/ConnectPrompt';
-import { useHolderAuth } from '@/hooks/useAuth';
+import { useAuth, useHolderAuth } from '@/hooks/useAuth';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
 
-function SignInPrompt() {
+function SignInPrompt({ className = 'min-h-[60vh]' }: { className?: string }) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [ConnectButton, setConnectButton] = useState<any>(null);
   useEffect(() => {
     import('@rainbow-me/rainbowkit').then((mod) => setConnectButton(() => mod.ConnectButton));
   }, []);
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] gap-6 text-center px-6">
+    <div className={`flex flex-col items-center justify-center gap-6 text-center px-6 ${className}`}>
       <p className="text-sm text-muted-foreground max-w-md" style={font}>
         Sign in with your wallet to verify you&apos;re the address we&apos;re seeing.
       </p>
@@ -32,6 +32,16 @@ function CenteredMessage({ label, children }: { label: string; children?: React.
       {children}
     </div>
   );
+}
+
+/** For a tool anyone may use once signed in, whatever they hold: asks for a wallet, then for the sign-in.
+ *  `className` sizes the two prompts, for a gate that sits inside a page instead of filling it. */
+export function SignedInGate({ children, className }: { children: React.ReactNode; className?: string }) {
+  const { isConnected, isAuthenticated, walletStatus } = useAuth();
+  if (walletStatus === 'connecting' || walletStatus === 'reconnecting') return <CenteredMessage label="Checking wallet..." />;
+  if (!isConnected) return <ConnectPrompt className={className} />;
+  if (!isAuthenticated) return <SignInPrompt className={className} />;
+  return <>{children}</>;
 }
 
 export function HolderGate({

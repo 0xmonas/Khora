@@ -61,7 +61,7 @@ describe('searchBooaDocs', () => {
 
   it('snippet includes a hit area', async () => {
     const { executors } = buildTools(makeRequest());
-    const r = (await executors.searchBooaDocs({ query: 'pixel forge' })) as {
+    const r = (await executors.searchBooaDocs({ query: 'banner builder' })) as {
       results: { snippet: string }[];
     };
     if (r.results.length > 0) {

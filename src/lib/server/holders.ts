@@ -1,5 +1,4 @@
 // Server-side holder check via on-chain balanceOf with Redis cache.
-// Mirrors the pattern in /api/pixel-forge-replicate but exported for reuse.
 
 import { createPublicClient, http } from 'viem';
 import { shape, mainnet } from 'viem/chains';

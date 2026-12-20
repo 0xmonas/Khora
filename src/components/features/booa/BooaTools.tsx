@@ -7,7 +7,7 @@ const FACE =
   'ring-1 ring-black/10 dark:ring-white/10 transition-transform duration-200 group-hover:-translate-y-0.5 group-active:translate-y-0 ' +
   'group-focus-visible:ring-2 group-focus-visible:ring-neutral-900 dark:group-focus-visible:ring-neutral-100';
 const NAME = 'mt-1.5 block text-[10px] leading-tight text-muted-foreground group-hover:text-foreground transition-colors';
-const FOLDER = ['writers-room', 'spriteworks', 'pixel-forge', 'booascii'];
+const FOLDER = ['writers-room', 'agent-chat', 'banner-builder', 'booascii'];
 
 /** One place a BOOA can be taken to. `icon` is a picture's address: a Studio logo, or the BOOA itself. */
 export type BooaTool = { title: string; icon?: string; href: string };

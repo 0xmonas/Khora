@@ -56,7 +56,7 @@ Rules:
   * Chat with your BOOA agent / talk to your agent → **Agent Chat** at booa.app/studio/agent-chat
   * Download agent files (SOUL.md, IDENTITY.md, ZIP, JSON) → booa.app/studio/my-booas, or API booa.app/api/v1/booas/{tokenId}
   * Connect an AI agent to a BOOA / set it up → the BOOA skill at booa.app/skills/SKILL.md, explained at booa.app/docs/connectors
-  * Pixel art generation / draw on a BOOA → **Pixel Forge** at booa.app/studio/pixel-forge
+  * Add BOOA to an AI app / install the MCP connector → booa.app/connect
   * Make a banner, post, header or story image from BOOAs → **Banner Builder** at booa.app/studio/banner-builder
   * Convert any image to BOOA pixel-art style → **Img2Booa** at booa.app/studio/img2boa
   * Find your BOOA match (quiz) → **Persona Quiz** at booa.app/studio/persona-quiz

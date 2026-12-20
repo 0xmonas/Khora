@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, Upload, Download, X } from 'lucide-react';
 import { Header } from '@/components/layouts/Header';
 import { Footer } from '@/components/layouts/Footer';
+import { SignedInGate } from '@/components/features/studio/HolderGate';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
 
@@ -127,11 +128,12 @@ export default function Img2BooaPage() {
                     Img2Booa
                   </h1>
                   <p className="text-sm text-muted-foreground leading-relaxed" style={font}>
-                    Turn any image into BOOA-style pixel art. C64 palette, 64x64 grid, Bayer dithering.
+                    Turn any image into BOOA-style pixel art. C64 palette, 64x64 grid, Bayer dithering. Sign in with a wallet to use it; you do not need a BOOA.
                   </p>
                 </div>
 
-                {/* Upload / Result */}
+                {/* Upload / Result. The route takes a signed-in wallet, so the page asks for one first */}
+                <SignedInGate className="py-16">
                 {!original ? (
                   <div
                     onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
@@ -235,6 +237,7 @@ export default function Img2BooaPage() {
                 {error && !original && (
                   <p className="text-xs text-red-500" style={font}>{error}</p>
                 )}
+                </SignedInGate>
 
                 {/* Info */}
                 <div className="space-y-3 pt-4 border-t border-border">

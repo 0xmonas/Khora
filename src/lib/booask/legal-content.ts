@@ -63,19 +63,11 @@ Third-Party Services
 
 Google Gemini AI
 
-Used by Agent Chat, Agent Lore and BOOASK. Your messages and questions to these tools are sent to Google's API for processing. When you enter your own Gemini key in Pixel Forge or Spriteworks, your browser sends your prompts and images to Google directly. See Google's Gemini API Terms .
-
-Replicate
-
-Used by Pixel Forge with your own Replicate key. Your prompt and image are sent through our server to Replicate for generation. See Replicate's Privacy Policy .
+Used by Agent Chat, Agent Lore and BOOASK. Your messages and questions to these tools are sent to Google's API for processing. See Google's Gemini API Terms .
 
 Upstash Redis
 
 Used for rate limiting, quota tracking, metadata caching and Writers Room data. Counters and caches expire automatically. See Upstash Privacy Policy .
-
-OpenRouter
-
-When you enter your own OpenRouter key in Pixel Forge or Spriteworks, your browser sends your prompts and images to OpenRouter directly. See OpenRouter's Privacy Policy .
 
 Alchemy
 
@@ -107,7 +99,7 @@ iron-session cookie for SIWE authentication. Required for wallet sign-in. Cannot
 
 Local Storage
 
-Chat history, wallet connection state, user preferences and any AI API keys you save in Pixel Forge or Spriteworks are stored locally in your browser. We do not have access to this data. You can clear it at any time.
+Chat history, wallet connection state, user preferences and any AI API key you save are stored locally in your browser. We do not have access to this data. You can clear it at any time.
 
 Self-Hosted Agents
 
@@ -217,7 +209,7 @@ CC0 applies to the generated pixel art and visual assets only. It does not trans
 
 AI Features
 
-Each BOOA's identity (name, personality, traits, backstory) and pixel art were generated with AI models when it was minted and are stored on-chain. Several booa.app tools still use AI: Agent Chat, Agent Lore and BOOASK use Google Gemini; Pixel Forge and Spriteworks use the AI provider whose API key you enter (Google Gemini, OpenRouter or Replicate). You acknowledge that:
+Each BOOA's identity (name, personality, traits, backstory) and pixel art were generated with AI models when it was minted and are stored on-chain. Several booa.app tools still use AI: Agent Chat, Agent Lore and BOOASK use Google Gemini. You acknowledge that:
 
 - AI output may be unpredictable, inaccurate or imperfect
 

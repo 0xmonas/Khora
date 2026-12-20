@@ -2,13 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { C64 } from '@/lib/booa-palettes';
+import { TOOLS } from '@/lib/studio-tools';
 
-const page = readFileSync(join(process.cwd(), 'src/app/studio/page.tsx'), 'utf8');
-const internal = [...page.matchAll(/href: '(\/[^']*)',\s*media: '([^']+)'/g)].map((m) => m[2]);
+const internal = TOOLS.filter((tool) => tool.href.startsWith('/')).map((tool) => tool.media);
 
 describe('studio app logos', () => {
   it('every BOOA app has a pixel-art SVG logo on disk', () => {
-    expect(internal.length).toBeGreaterThanOrEqual(14);
+    expect(internal.length).toBeGreaterThanOrEqual(12);
     for (const media of internal) {
       expect(media.endsWith('.svg')).toBe(true);
       expect(existsSync(join(process.cwd(), 'public/studio', media))).toBe(true);

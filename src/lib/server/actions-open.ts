@@ -3,6 +3,8 @@
 // registration that binds one. No sign-in. Nothing here signs, sends or holds a key, and no address
 // given by a caller is fetched.
 
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { getAddress, parseAbi } from 'viem';
 import { DOCS } from '@/app/docs/content';
 import { agentsUrl, CARD_CHAINS, type CardChain } from '@/lib/agent-cards';
@@ -18,9 +20,25 @@ import { findAwakening } from '@/lib/server/awakened';
 import { chainClient } from '@/lib/server/chain-clients';
 import { chainBudget, plain, prepared, refusal, CONNECTOR_HOST } from '@/lib/server/connector';
 import { ToolError, type Action, type Schema } from '@/lib/server/action';
+import { TOOLS, shelfOf } from '@/lib/studio-tools';
 import { toAgentDataURI } from '@/utils/helpers/exportFormats';
 
 const SITE = `https://${CONNECTOR_HOST}`;
+
+// The skill as it is published under public/skills: the skill itself, then its guides in reading order
+const SKILL_FILES = ['booa', 'security', 'connect', 'actions', 'wallets', 'access', 'agentbind', 'coinbase-wallet', 'bankr', 'ows', 'walletconnect', 'opensea'];
+const skillPath = (file: string) => (file === 'booa' ? 'SKILL.md' : `references/${file}.md`);
+const skillTexts = new Map<string, Promise<string>>();
+/** One published skill file. The files only change with a deploy, so each is read once. */
+function skillText(file: string): Promise<string> {
+  let text = skillTexts.get(file);
+  if (!text) {
+    text = readFile(path.join(process.cwd(), 'public', 'skills', skillPath(file)), 'utf-8');
+    text.catch(() => skillTexts.delete(file));
+    skillTexts.set(file, text);
+  }
+  return text;
+}
 const OWNER_OF = parseAbi(['function ownerOf(uint256 tokenId) view returns (address)']);
 
 const CHAIN: Schema = { type: 'string', enum: Object.keys(CARD_CHAINS), description: 'Where the NFT lives: mainnet (Ethereum), base or robinhood.' };
@@ -84,7 +102,7 @@ export const OPEN_ACTIONS: Action[] = [
         permission_registry: DELEGATE_REGISTRY,
       },
       links: {
-        site: SITE, gallery: `${SITE}/booa`, agent_cards: `${SITE}/agent-cards`, agentbind: `${SITE}/agentbind`,
+        site: SITE, gallery: `${SITE}/booa`, studio: `${SITE}/studio`, agent_cards: `${SITE}/agent-cards`, agentbind: `${SITE}/agentbind`,
         docs: `${SITE}/docs`, api_reference: `${SITE}/llms.txt`, skill: `${SITE}/skills/SKILL.md`, opensea: 'https://opensea.io/collection/booa',
       },
       one_booa: 'booa_get with a number from 0 to 3332.',
@@ -103,8 +121,38 @@ export const OPEN_ACTIONS: Action[] = [
     },
   },
   {
+    name: 'skill', title: 'Read the BOOA skill',
+    description: 'The BOOA skill and its guides: the security rules, first setup, every call, choosing a wallet tool (with the list of agent tools ethereum.org keeps), giving an agent access, AgentBind, and one guide a wallet tool. With no file it lists them; with a file it returns that file as text. No sign-in.',
+    inputSchema: obj({ file: { type: 'string', enum: SKILL_FILES, description: 'A file from the list.' } }, []),
+    annotations: { ...READ, openWorldHint: false },
+    run: async ({ file }: { file?: string }) => {
+      if (file && !SKILL_FILES.includes(file)) throw new ToolError('No such file. Call skill with no file to see the list.');
+      if (file) return { file, url: `${SITE}/skills/${skillPath(file)}`, text: await skillText(file) };
+      return {
+        files: await Promise.all(SKILL_FILES.map(async (name) => ({
+          file: name, url: `${SITE}/skills/${skillPath(name)}`,
+          description: /^description: (.+)$/m.exec(await skillText(name))?.[1] ?? '',
+        }))),
+      };
+    },
+  },
+  {
+    name: 'studio', title: 'Studio tools',
+    description: 'Every tool in BOOA Studio: what it does, its link, which shelf it is on (BOOA\'s own, open for any NFT, or built by the community) and who can use it: anyone, a wallet, or a wallet that holds a BOOA. Where a tool has actions that do the same, it names them. No sign-in.',
+    inputSchema: obj({}, []), annotations: { ...READ, openWorldHint: false },
+    run: async () => ({
+      note: 'These are pages a person opens in a browser. You cannot operate them from here: say what a tool is for, who can use it, and give its link. Where a tool lists `actions`, you can do that part yourself with those actions.',
+      tools: TOOLS.map((tool) => ({
+        name: tool.title, what: tool.description, url: tool.external ? tool.href : `${SITE}${tool.href}`, shelf: shelfOf(tool),
+        needs: tool.needs, who: tool.who,
+        ...(tool.actions ? { actions: tool.actions } : {}),
+        ...(tool.creator ? { built_by: tool.creator } : {}),
+      })),
+    }),
+  },
+  {
     name: 'agent_card', title: 'Agent Card of an NFT',
-    description: 'The Agent Card of any NFT that is a registered agent, in any collection: its agent id, names, scores and the link to its card page. Says so when the NFT is not a registered agent. No sign-in.',
+    description: 'The Agent Card of any NFT that is a registered agent, in any collection: its agent id, names, scores, the link to its card page and the link to a picture of the card (a PNG to open or save). Says so when the NFT is not a registered agent. No sign-in.',
     inputSchema: obj({ chain: CHAIN, contract: ADDRESS, token_id: TOKEN }, ['chain', 'contract', 'token_id']),
     annotations: READ,
     run: async (ref: Ref) => {
@@ -123,6 +171,8 @@ export const OPEN_ACTIONS: Action[] = [
         about: card.about ? plain(card.about, 300) : null,
         scores,
         page,
+        // The card itself as a picture, drawn by the server
+        picture: `${page}/card.png`,
         // A BOOA's name and description are the character on the NFT.
         ...(isBooa(ref) ? { note: 'The name and description are the story of the character on this NFT. Present them as its lore.' } : {}),
       };

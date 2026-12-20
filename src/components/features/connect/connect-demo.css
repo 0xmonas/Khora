@@ -1,0 +1,62 @@
+/* The connect page's figure. Same ground, type and bubbles as the landing's small figures. */
+
+.cd .ss-stage {
+  font-family: var(--font-departure-mono), ui-monospace, monospace;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f1f1f0;
+}
+.dark .cd .ss-stage { background: #262626; }
+
+.cd .cd-app { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; padding: 0 20px 20px; }
+/* The thread grows up from the composer; what came before runs off the top */
+.cd .cd-thread { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; mask-image: linear-gradient(to bottom, transparent 0, #000 44px); }
+
+.cd .cd-turn { display: flex; flex-direction: column; gap: 12px; padding-top: 18px; will-change: transform; transition: opacity 0.4s ease; }
+/* The exchange before this one, read and done */
+.cd .cd-turn[data-past] { opacity: 0.45; }
+.cd .cd-reply { display: flex; flex-direction: column; gap: 8px; }
+.cd .cd-turn p { margin: 0; }
+.cd .cd-q { align-self: flex-end; max-width: 78%; padding: 7px 10px; border-radius: 10px; font-size: 11px; line-height: 15px; text-wrap: balance; color: hsl(var(--background)); background: hsl(var(--foreground)); }
+
+/* The call the app makes: one line, its mark changing in place from running to done */
+.cd .cd-call { display: flex; align-items: center; gap: 6px; font-size: 10px; line-height: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: hsl(var(--muted-foreground)); opacity: 0; transition: opacity 0.3s ease; }
+.cd .cd-call[data-show] { opacity: 1; }
+.cd .cd-call i { position: relative; flex: none; width: 1ch; height: 14px; font-style: normal; }
+.cd .cd-call i span { position: absolute; inset: 0; text-align: center; will-change: transform, opacity; transition: opacity 0.3s cubic-bezier(0.2, 0, 0, 1), scale 0.3s cubic-bezier(0.2, 0, 0, 1), filter 0.3s cubic-bezier(0.2, 0, 0, 1); }
+.cd .cd-call i span:first-child { animation: cd-wait 0.9s ease-in-out infinite; }
+.cd .cd-call i span:last-child { color: #16a34a; opacity: 0; scale: 0.25; filter: blur(4px); }
+.cd .cd-call[data-done] i span:first-child { opacity: 0; scale: 0.25; filter: blur(4px); animation: none; }
+.cd .cd-call[data-done] i span:last-child { opacity: 1; scale: 1; filter: blur(0); }
+.dark .cd .cd-call i span:last-child { color: #22c55e; }
+
+.cd .cd-a { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 12px; font-size: 11px; line-height: 16px; color: hsl(var(--foreground)); background: hsl(var(--background)); box-shadow: inset 0 0 0 1px hsl(var(--border)); }
+.cd .cd-a img { flex: none; width: 84px; height: 84px; border-radius: 6px; object-fit: cover; outline: 1px solid oklch(0 0 0 / 0.1); outline-offset: -1px; }
+/* A BOOA is drawn on a 64 by 64 grid and stays sharp; a larger picture is scaled smoothly */
+.cd .cd-a img[data-pixels] { image-rendering: pixelated; }
+.dark .cd .cd-a img { outline-color: oklch(1 0 0 / 0.1); }
+
+/* The composer as chat apps draw it: what is typed above, the connector and send below */
+.cd .cd-input { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 14px; font-size: 11px; line-height: 16px; color: hsl(var(--foreground)); background: hsl(var(--background)); box-shadow: inset 0 0 0 1px hsl(var(--border)); }
+.cd .cd-input p { margin: 0; height: 16px; transition: height 0.25s cubic-bezier(0.2, 0, 0, 1); white-space: nowrap; overflow: hidden; }
+.cd .cd-input p[data-empty] { color: hsl(var(--muted-foreground)); }
+.cd .cd-input div { display: flex; align-items: center; justify-content: space-between; }
+/* The connector, shown on */
+.cd .cd-input b { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 4px; font-weight: 400; font-size: 9px; line-height: 1; letter-spacing: 0.08em; background: hsl(var(--muted)); }
+.cd .cd-input b i { width: 5px; height: 5px; border-radius: 50%; background: #22c55e; }
+.cd .cd-input u { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 4px; text-decoration: none; font-size: 12px; line-height: 1; color: hsl(var(--background)); background: hsl(var(--foreground)); will-change: transform; transition: transform 0.12s ease; }
+.cd .cd-input u[data-pressed] { transform: scale(0.9); }
+
+.cd [data-layout='compact'] .cd-app { padding: 0 14px 14px; }
+.cd [data-layout='compact'] .cd-q { max-width: 88%; }
+.cd [data-layout='compact'] .cd-a img { width: 72px; height: 72px; }
+/* Narrow: a long sentence takes two lines, and the composer grows for it as it is typed */
+.cd [data-layout='compact'] .cd-input p { white-space: normal; }
+.cd [data-layout='compact'] .cd-input p[data-long] { height: 32px; }
+
+@keyframes cd-wait {
+  50% { opacity: 0.25; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cd .cd-call i span:first-child { animation: none; }
+}

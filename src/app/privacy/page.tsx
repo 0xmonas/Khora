@@ -101,25 +101,13 @@ export default function PrivacyPolicyPage() {
               <div>
                 <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Google Gemini AI</h3>
                 <p>
-                  Used by Agent Chat, Agent Lore and BOOASK. Your messages and questions to these tools are sent to Google&apos;s API for processing. When you enter your own Gemini key in Pixel Forge or Spriteworks, your browser sends your prompts and images to Google directly. See <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer" className="text-foreground underline hover:text-muted-foreground">Google&apos;s Gemini API Terms</a>.
-                </p>
-              </div>
-              <div>
-                <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Replicate</h3>
-                <p>
-                  Used by Pixel Forge with your own Replicate key. Your prompt and image are sent through our server to Replicate for generation. See <a href="https://replicate.com/privacy" target="_blank" rel="noopener noreferrer" className="text-foreground underline hover:text-muted-foreground">Replicate&apos;s Privacy Policy</a>.
+                  Used by Agent Chat, Agent Lore and BOOASK. Your messages and questions to these tools are sent to Google&apos;s API for processing. See <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer" className="text-foreground underline hover:text-muted-foreground">Google&apos;s Gemini API Terms</a>.
                 </p>
               </div>
               <div>
                 <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Upstash Redis</h3>
                 <p>
                   Used for rate limiting, quota tracking, metadata caching and Writers Room data. Counters and caches expire automatically. See <a href="https://upstash.com/privacy" target="_blank" rel="noopener noreferrer" className="text-foreground underline hover:text-muted-foreground">Upstash Privacy Policy</a>.
-                </p>
-              </div>
-              <div>
-                <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">OpenRouter</h3>
-                <p>
-                  When you enter your own OpenRouter key in Pixel Forge or Spriteworks, your browser sends your prompts and images to OpenRouter directly. See <a href="https://openrouter.ai/privacy" target="_blank" rel="noopener noreferrer" className="text-foreground underline hover:text-muted-foreground">OpenRouter&apos;s Privacy Policy</a>.
                 </p>
               </div>
               <div>
@@ -168,7 +156,7 @@ export default function PrivacyPolicyPage() {
               <div>
                 <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">Local Storage</h3>
                 <p>
-                  Chat history, wallet connection state, user preferences and any AI API keys you save in Pixel Forge or Spriteworks are stored locally in your browser. We do not have access to this data. You can clear it at any time.
+                  Chat history, wallet connection state, user preferences and any AI API key you save are stored locally in your browser. We do not have access to this data. You can clear it at any time.
                 </p>
               </div>
             </Section>

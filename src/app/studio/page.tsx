@@ -10,182 +10,9 @@ import { Footer } from '@/components/layouts/Footer';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose,
 } from '@/components/ui/dialog';
+import { TOOLS, shelfOf, type ToolCard } from '@/lib/studio-tools';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
-
-interface ToolCard {
-  id: string;
-  title: string;
-  description: string;
-  href: string;
-  /** File path relative to /public/studio/ — supports .png, .jpg, .webp, .mp4 */
-  media: string;
-  tag?: string;
-  /** External tool fields */
-  external?: boolean;
-  creator?: string;
-  creatorUrl?: string;
-  github?: string;
-}
-
-const TOOLS: ToolCard[] = [
-  {
-    id: 'awaken',
-    title: 'Awaken',
-    description: 'Awaken your BOOA into a live onchain ERC-8004 agent. Control follows the BOOA, provable onchain. Ethereum.',
-    href: '/studio/awaken',
-    media: 'awaken.svg',
-    tag: 'NEW',
-  },
-  {
-    id: 'my-booas',
-    title: 'My BOOAs',
-    description: 'Your BOOAs and their agent identities in one place. Change the look, paint and words, give an agent access, check the verified badge, export the character files, and jump to chat or the agent card.',
-    href: '/studio/my-booas',
-    media: 'my-booas.svg',
-    tag: 'NEW',
-  },
-  {
-    id: 'bridge',
-    title: 'AgentBind',
-    description: 'Turn any NFT into an ERC-8004 registered agent. Pick an NFT, set its identity, bind it onchain, and link its runtime wallet.',
-    href: '/agentbind',
-    media: 'agentbind.svg',
-    tag: 'LIVE',
-  },
-  {
-    id: 'booask',
-    title: 'BOOASK',
-    description: 'Ask anything about a BOOA, an agent, or how any of this works. Read-only oracle, no wallet required.',
-    href: '/booask',
-    media: 'booask.svg',
-    tag: 'NEW',
-  },
-  {
-    id: 'agent-cards',
-    title: 'Agent Cards',
-    description: 'A card for any NFT that is a registered agent, in any collection. Search, open, and save it.',
-    href: '/agent-cards',
-    media: 'agent-cards.svg',
-    tag: 'LIVE',
-  },
-  {
-    id: 'writers-room',
-    title: 'Writers Room',
-    description: '30-day collaborative comic. Holders pitch the next page; the most-liked submission wins. The visual editor is op-managed.',
-    href: '/studio/writers-room',
-    media: 'writers-room.svg',
-    tag: 'NEW',
-  },
-  {
-    id: 'spriteworks',
-    title: 'Spriteworks',
-    description: 'Animate your BOOA into a game-ready sprite sheet. Pick a motion — idle, walk, run, jump — every frame stays locked to your character.',
-    href: '/studio/spriteworks',
-    media: 'spriteworks.svg',
-    tag: 'NEW',
-  },
-  {
-    id: 'booascii',
-    title: 'BOOASCII',
-    description: 'Print any BOOA as ASCII. Pick a ramp, scale the resolution, color it like the original or strip it bare.',
-    href: '/studio/booascii',
-    media: 'booascii.svg',
-    tag: 'NEW',
-  },
-  {
-    id: 'img2boa',
-    title: 'Img2Booa',
-    description: 'Turn any image into BOOA-style pixel art. Same C64 palette + Bayer dithering pipeline as the minter.',
-    href: '/studio/img2boa',
-    media: 'img2booa.svg',
-    tag: 'LIVE',
-  },
-  {
-    id: 'banner-builder',
-    title: 'Banner Builder',
-    description: 'Your BOOAs on a post, a header or a story. Drag to reorder, save as PNG.',
-    href: '/studio/banner-builder',
-    media: 'banner-builder.svg',
-    tag: 'NEW',
-  },
-  {
-    id: 'agent-chat',
-    title: 'Agent Chat',
-    description: 'Talk to your BOOA agents. Each agent responds in character based on its personality and expertise.',
-    href: '/studio/agent-chat',
-    media: 'agent-chat.svg',
-    tag: 'NEW',
-  },
-  {
-    id: 'agent-lore',
-    title: 'Agent Lore',
-    description: 'Pick any BOOA by token ID. Gemini reads its on-chain traits and writes a short evocative paragraph for it.',
-    href: '/studio/agent-lore',
-    media: 'agent-lore.svg',
-    tag: 'NEW',
-  },
-  {
-    id: 'persona-quiz',
-    title: 'Persona Quiz',
-    description: 'Answer 7 questions and find your BOOA match among 3,333 agents.',
-    href: '/studio/persona-quiz',
-    media: 'persona-quiz.svg',
-    tag: 'NEW',
-  },
-  {
-    id: 'pixel-forge',
-    title: 'Pixel Forge',
-    description: 'Import your BOOA, draw over it, generate new assets with AI. Same palette, your creativity.',
-    href: '/studio/pixel-forge',
-    media: 'pixel-forge.svg',
-    tag: 'NEW',
-  },
-  {
-    id: 'banner-dj-club-studio',
-    title: 'Banner & DJ Club Studio',
-    description: 'Load wallet, build beats, play pads, MIDI keyboard, record voice, export MP3.',
-    href: 'https://booa-studio-bn5b.vercel.app',
-    media: 'dj-studio.png',
-    external: true,
-    creator: '@beastoshii',
-    creatorUrl: 'https://x.com/beastoshii',
-    github: 'https://github.com/dishant976/booa-studio',
-  },
-  {
-    id: 'moltbooa-lab',
-    title: 'Moltbooa Lab',
-    description: "Simulate a day on Moltbook. Generate your agent's future. Pixel Comic, Talk to your BOOA, Agent Config Export.",
-    href: 'https://moltbooa-lab.vercel.app',
-    media: 'moltbooalab.jpeg',
-    external: true,
-    creator: '@OsayKancuno',
-    creatorUrl: 'https://x.com/osaykancuno',
-    github: 'https://github.com/osaykancuno/moltbooa-lab',
-  },
-  {
-    id: 'booa-skill-synergy',
-    title: 'BOOA Skill Synergy',
-    description: 'Find the perfect match between agent NFTs. Discover complementary skills and collaboration opportunities across the BOOA collection and ERC-8004 registry.',
-    href: 'https://booa-skill-synergy.vercel.app',
-    media: 'skills.s.jpg',
-    external: true,
-    creator: '@OsayKancuno',
-    creatorUrl: 'https://x.com/OsayKancuno',
-    github: 'https://github.com/osaykancuno/booa-skill-synergy',
-  },
-  {
-    id: 'booas-wanted',
-    title: 'BOOAS WANTED',
-    description: 'Turn any BOOA into a pixel-style "WANTED" poster. Load by token ID, edit text, export as PNG. CC0.',
-    href: 'https://booas-wanted.vercel.app',
-    media: 'booas-wanted.jpeg',
-    external: true,
-    creator: '@0xfilter8',
-    creatorUrl: 'https://x.com/0xfilter8',
-    github: 'https://github.com/FILTER8/booas-wanted',
-  },
-];
 
 function isVideo(filename: string) {
   return filename.endsWith('.mp4');
@@ -244,8 +71,6 @@ const SHELVES: { group: Exclude<Group, 'All'>; note: string }[] = [
   { group: 'Open', note: 'For any NFT, in any collection' },
   { group: 'Community', note: 'Built by the community' },
 ];
-const OPEN = new Set(['bridge', 'agent-cards']);
-const groupOf = (tool: ToolCard): Group => (tool.external ? 'Community' : OPEN.has(tool.id) ? 'Open' : 'BOOA');
 
 type Point = (tool: ToolCard) => void;
 const APP = 'group block w-full text-center outline-none';
@@ -371,7 +196,7 @@ export default function StudioPage() {
   const router = useRouter();
   const [group, setGroup] = useState<Group>('All');
   const [pointed, setPointed] = useState<ToolCard | null>(null);
-  const shown = group === 'All' ? TOOLS : TOOLS.filter((tool) => groupOf(tool) === group);
+  const shown = group === 'All' ? TOOLS : TOOLS.filter((tool) => shelfOf(tool) === group);
   const shelves = SHELVES.filter((shelf) => group === 'All' || shelf.group === group);
 
   // An app opens out of its own icon: the next page is revealed from where the icon was (see theme-open in globals.css).
@@ -428,7 +253,7 @@ export default function StudioPage() {
                         <span className="text-muted-foreground">{shelf.note}</span>
                       </h2>
                       <div className="grid content-start grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-x-3 gap-y-7">
-                        {shown.filter((tool) => groupOf(tool) === shelf.group).map((tool) => (tool.external
+                        {shown.filter((tool) => shelfOf(tool) === shelf.group).map((tool) => (tool.external
                           ? <ExternalApp key={tool.id} tool={tool} point={setPointed} />
                           : <InternalApp key={tool.id} tool={tool} point={setPointed} launch={launch} />))}
                       </div>

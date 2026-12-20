@@ -1,6 +1,6 @@
 ---
 name: booa
-version: 2.0.0
+version: 2.1.0
 description: Work with BOOA, 3,333 agent NFTs on Ethereum. Connect to a BOOA and set up its character, read any BOOA and the docs, look up Agent Cards, bind an agent to any NFT (AgentBind), and prepare awaken, look and paint for an agent that has its own wallet. It reads and prepares; it never signs or sends.
 homepage: https://www.booa.app
 last_checked: 2026-12-20
@@ -42,6 +42,10 @@ To install, put this folder where your runtime keeps skills, under the name `boo
 An agent acts on chain with **its own wallet**. It can manage a BOOA in two cases only: the BOOA is in that wallet, or the holder gave that wallet's address access to it (`references/access.md`). Giving access is done by the holder, in My BOOAs, never by the agent.
 
 Buying or selling a BOOA is not part of this skill. That is OpenSea's own tool (`references/opensea.md`).
+
+## Studio
+
+BOOA Studio (`https://www.booa.app/studio`) is a set of tools a person opens in a browser: chat with a BOOA, a comic written together, a banner maker and more. You cannot operate them. The action `studio` lists every one with its link and who can use it: anyone, a wallet, or a wallet that holds a BOOA. When your operator asks what they can do with a BOOA, or without one, answer from that list and give the link. Where a tool names actions, you can do that part yourself.
 
 ## Connect to a BOOA
 
@@ -87,12 +91,14 @@ The answer is `{"ok": true, "result": …}` or `{"ok": false, "error": "…"}`. 
 |---|---|---|
 | `collection` | no | What BOOA is, its contracts, its links |
 | `docs` | no | The documentation: the list of pages, or one page as text |
+| `skill` | no | This skill and its guides: the list of files, or one file as text |
+| `studio` | no | Every Studio tool: what it does, its link, and who can use it |
 | `booa_get` | no | One BOOA: holder, awake or not, agent id, character |
 | `booa_files` | no | Its character as `soul.md` and `identity.md` |
 | `booa_agent_records` | no | Every agent record it has, and which is current |
 | `booa_access` | no | Whether an address holds it, has access, or neither |
 | `booa_canvas` | no | What is needed to paint it |
-| `agent_card` | no | The Agent Card of any NFT that is a registered agent |
+| `agent_card` | no | The Agent Card of any NFT that is a registered agent, with a link to its picture (PNG) |
 | `nft_agent` | no | Whether an NFT has a bound agent (AgentBind) |
 | `prepare_bind` | no | The registration that binds an agent to an NFT (AgentBind) |
 | `prepare_awaken` | no | The transaction that awakens a BOOA |

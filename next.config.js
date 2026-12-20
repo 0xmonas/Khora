@@ -1,5 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Files a route reads from public/ at run time, where file tracing does not follow the path by itself.
+  // Without its line here a route finds the file on a laptop and not on the server.
+  outputFileTracingIncludes: {
+    '/api/mcp': ['./public/skills/**/*.md'],
+    '/api/v1/actions/[name]': ['./public/skills/**/*.md'],
+    '/api/booask': ['./public/skills/SKILL.md', './public/skills/references/security.md'],
+    '/agent-cards/[chain]/[contract]/[tokenId]/opengraph-image': ['./public/fonts/DepartureMono-Regular.woff', './public/fonts/BarlowCondensed-ExtraBold.ttf', './public/fonts/BarlowCondensed-ExtraBoldItalic.ttf'],
+    '/agent-cards/[chain]/[contract]/[tokenId]/card.png': ['./public/fonts/DepartureMono-Regular.woff', './public/fonts/BarlowCondensed-ExtraBold.ttf', './public/fonts/BarlowCondensed-ExtraBoldItalic.ttf'],
+  },
   images: {
     // No remote images, and only these local folders: anything else the optimizer
     // can be pointed at (an /api route that proxies outside art, say) is billed work.
@@ -33,6 +42,8 @@ const nextConfig = {
       { source: '/studio/my-agents', destination: '/studio/my-booas', permanent: true },
       { source: '/studio/agent-sound', destination: '/studio', permanent: false },
       { source: '/studio/agent-layers', destination: '/studio', permanent: false },
+      { source: '/studio/pixel-forge', destination: '/studio', permanent: false },
+      { source: '/studio/spriteworks', destination: '/studio', permanent: false },
       // The defense spec became the skill's security rules.
       { source: '/agent-defense.md', destination: '/skills/references/security.md', permanent: false },
       // Docs pages for runtimes we no longer document: send old links to what replaced them.
