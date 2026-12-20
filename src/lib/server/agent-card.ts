@@ -79,8 +79,14 @@ const onchain = unstable_cache(async (chain: CardChain, contract: string, tokenI
 const MULTICALL = '0xcA11bde05977b3631167028862bE2a173976CA11';
 const PER_CALL = 16;
 const ART_TTL = 300;
-/** Pictures read from a chain in a day, over the whole site; past this the list shows the explorer's copies until tomorrow. */
-const DAILY_ART_READS = 60_000;
+/** The heaviest picture a list carries. A heavier one stays the explorer's copy in the list and shows whole on its card. */
+const LIST_IMAGE_MAX = 32_000;
+/** Calls to a chain for list pictures in a day, by the whole site and by one caller; past either the list shows the explorer's copies until tomorrow. */
+const DAILY_ART_CALLS = 3_000;
+const IP_DAILY_ART_CALLS = 300;
+/** List pictures sent in a day, kept or fresh, in characters; past this the route sends none until tomorrow. */
+const DAILY_ART_SENT = 2_000_000_000;
+const TWO_DAYS = 172_800;
 
 /** Whether the explorer lists this collection: pictures are read for those and for no other contract. */
 async function listed(chain: CardChain, contract: string): Promise<boolean> {
@@ -92,42 +98,53 @@ async function listed(chain: CardChain, contract: string): Promise<boolean> {
 /**
  * The current pictures of some tokens of one collection, for the list: token number → picture, only
  * for tokens whose contract carries the picture itself. A collection that keeps its pictures elsewhere
- * is remembered for a day and not asked again. Anything that fails leaves a token out, and the list
- * keeps the explorer's copy for it.
+ * is remembered for a day and not asked again. A token that answers with no picture, or with none at
+ * all, is remembered as having none; a chain that does not answer leaves its tokens to be asked again.
+ * Whatever is left out keeps the explorer's copy in the list. Nothing is read, kept or fresh, without
+ * the day's counters.
  */
-export async function liveArtBatch(chain: CardChain, contract: string, ids: string[]): Promise<Record<string, string>> {
+export async function liveArtBatch(chain: CardChain, contract: string, ids: string[], ip: string): Promise<Record<string, string>> {
   const client = chainClient(chain);
   if (!client || !(await listed(chain, contract).catch(() => false))) return {};
   const redis = getRedis();
   const base = `agent-card:art:${chain}:${contract}`;
-  const [elsewhere, kept] = await Promise.all([
-    redis.get<number>(`${base}:elsewhere`).catch(() => null),
-    redis.mget<(string | null)[]>(...ids.map((id) => `${base}:${id}`)).catch(() => ids.map(() => null)),
-  ]);
+  const day = new Date().toISOString().slice(0, 10);
+  const sentKey = `agent-card:art:sent:${day}`;
+  const state = await redis.mget<(number | null)[]>(`${base}:elsewhere`, sentKey).catch(() => null);
+  if (!state || Number(state[1]) > DAILY_ART_SENT) return {};
+  const kept = await redis.mget<(string | null)[]>(...ids.map((id) => `${base}:${id}`)).catch(() => null);
+  if (!kept) return {};
   const images: Record<string, string> = {};
   const missing: string[] = [];
   ids.forEach((id, i) => { if (kept[i] === null) missing.push(id); else if (kept[i]) images[id] = kept[i] as string; });
-  if (elsewhere || missing.length === 0) return images;
-
-  const day = `agent-card:art:read:${new Date().toISOString().slice(0, 10)}`;
-  const read = await redis.incrby(day, missing.length).catch(() => Infinity);
-  if (read === missing.length) await redis.expire(day, 172_800).catch(() => null);
-  if (read > DAILY_ART_READS) return images;
+  const send = async () => {
+    const size = Object.values(images).reduce((n, image) => n + image.length, 0);
+    if (size) await redis.pipeline().incrby(sentKey, size).expire(sentKey, TWO_DAYS).exec().catch(() => null);
+    return images;
+  };
+  if (state[0] || missing.length === 0) return send();
 
   const chunks = Array.from({ length: Math.ceil(missing.length / PER_CALL) }, (_, i) => missing.slice(i * PER_CALL, (i + 1) * PER_CALL));
-  const answers = (await Promise.all(chunks.map((chunk) =>
+  const calls = `agent-card:art:calls:${day}`;
+  const mine = `${calls}:${ip}`;
+  const [site, caller] = await redis.pipeline().incrby(calls, chunks.length).incrby(mine, chunks.length).expire(calls, TWO_DAYS).expire(mine, TWO_DAYS)
+    .exec<[number, number, number, number]>().catch(() => [Infinity, Infinity]);
+  if (site > DAILY_ART_CALLS || caller > IP_DAILY_ART_CALLS) return send();
+
+  const outs = await Promise.all(chunks.map((chunk) =>
     client.multicall({
       multicallAddress: MULTICALL,
       allowFailure: true,
       contracts: chunk.map((id) => ({ address: contract as `0x${string}`, abi: TOKEN_URI, functionName: 'tokenURI' as const, args: [BigInt(id)] as const })),
     }).catch(() => null),
-  ))).flatMap((out, i) => chunks[i].map((id, j) => ({ id, uri: out?.[j]?.status === 'success' ? (out[j].result as string) : null })));
+  ));
+  const answers = outs.flatMap((out, i) => (out ? chunks[i].map((id, j) => ({ id, uri: out[j]?.status === 'success' ? (out[j].result as string) : null })) : []));
 
   const answered = answers.filter((a) => a.uri !== null);
-  const found = answered.map((a) => ({ id: a.id, image: liveImage(a.uri) ?? '' }));
+  const found = answers.map((a) => ({ id: a.id, image: (a.uri !== null && liveImage(a.uri, LIST_IMAGE_MAX)) || '' }));
   if (answered.length >= 3 && found.every((f) => !f.image) && answered.every((a) => !String(a.uri).startsWith('data:'))) {
     await redis.set(`${base}:elsewhere`, 1, { ex: 86_400 }).catch(() => null);
-    return images;
+    return send();
   }
   if (found.length) {
     const save = redis.pipeline();
@@ -135,7 +152,7 @@ export async function liveArtBatch(chain: CardChain, contract: string, ids: stri
     await save.exec().catch(() => null);
   }
   for (const f of found) if (f.image) images[f.id] = f.image;
-  return images;
+  return send();
 }
 
 export interface LoadedCard {

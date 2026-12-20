@@ -33,11 +33,11 @@ export function dataJson(uri: unknown): unknown | null {
   }
 }
 
-/** The picture inside a token's own metadata, when the token carries it onchain. Null when it points elsewhere. */
-export function liveImage(tokenUri: unknown): string | null {
+/** The picture inside a token's own metadata, when the token carries it onchain. Null when it points elsewhere, or is heavier than `max`. */
+export function liveImage(tokenUri: unknown, max = MAX_IMAGE): string | null {
   const meta = dataJson(tokenUri) as { image?: unknown } | null;
   const image = meta && typeof meta === 'object' ? meta.image : null;
-  return typeof image === 'string' && image.length <= MAX_IMAGE && IMAGE.test(image) ? image : null;
+  return typeof image === 'string' && image.length <= max && IMAGE.test(image) ? image : null;
 }
 
 /** `security_privacy/threat_detection` → `Threat Detection`. Empty for anything that is not a taxonomy path. */
@@ -79,9 +79,19 @@ export function booaPersona(attributes: { trait_type: string; value: string }[])
 /** The most tokens one picture request may name: a page of the list. */
 export const ART_BATCH = 48;
 
-/** The token numbers of a picture request, each once; null unless the whole list is plain numbers and fits a page. */
+const ART_ID = /^(0|[1-9]\d{0,77})$/;
+
+/**
+ * The token numbers of a picture request. Null unless each is a plain number, they rise, and they fit a
+ * page: one page of tokens has one spelling, so it is read and kept once however it is asked for.
+ */
 export function artIds(raw: unknown): string[] | null {
-  if (typeof raw !== 'string' || raw === '') return null;
-  const ids = [...new Set(raw.split(','))];
-  return ids.length <= ART_BATCH && ids.every((id) => /^\d{1,78}$/.test(id)) ? ids : null;
+  if (typeof raw !== 'string' || raw === '' || raw.length > ART_BATCH * 79) return null;
+  const ids = raw.split(',');
+  if (ids.length > ART_BATCH || !ids.every((id) => ART_ID.test(id))) return null;
+  return ids.every((id, i) => i === 0 || BigInt(ids[i - 1]) < BigInt(id)) ? ids : null;
 }
+
+/** A page of token numbers, written the way `artIds` reads them. */
+export const artQuery = (ids: string[]): string =>
+  [...new Set(ids.map((id) => BigInt(id)))].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(',');

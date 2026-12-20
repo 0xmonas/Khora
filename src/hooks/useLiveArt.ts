@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AgentCard } from '@/lib/agent-cards';
-import { ART_BATCH } from '@/lib/agent-persona';
+import { ART_BATCH, artQuery } from '@/lib/agent-persona';
 import { BOOA_ETH_ADDRESS } from '@/lib/contracts/booa-eth';
 
 const keyOf = (c: Pick<AgentCard, 'chain' | 'contract' | 'tokenId'>) => `${c.chain}:${c.contract}:${c.tokenId}`;
@@ -36,7 +36,7 @@ export function useLiveArt(cards: AgentCard[]): Record<string, string> {
       for (let i = 0; i < group.length; i += ART_BATCH) {
         const page = group.slice(i, i + ART_BATCH);
         const { chain, contract } = page[0];
-        fetch(`/api/agent-card/art?chain=${chain}&contract=${contract}&ids=${page.map((c) => c.tokenId).join(',')}`, { signal: ctl.signal })
+        fetch(`/api/agent-card/art?chain=${chain}&contract=${contract}&ids=${artQuery(page.map((c) => c.tokenId))}`, { signal: ctl.signal })
           .then((res) => (res.ok ? res.json() : null))
           .then((body) => {
             if (!body || typeof body.images !== 'object') return;

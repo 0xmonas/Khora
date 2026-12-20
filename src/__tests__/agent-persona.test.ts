@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ART_BATCH, artIds, booaPersona, dataJson, liveImage, oasfLabel, registrationPersona } from '@/lib/agent-persona';
+import { ART_BATCH, artIds, artQuery, booaPersona, dataJson, liveImage, oasfLabel, registrationPersona } from '@/lib/agent-persona';
 
 const b64 = (v: unknown) => `data:application/json;base64,${Buffer.from(JSON.stringify(v)).toString('base64')}`;
 const svg = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>').toString('base64')}`;
@@ -36,6 +36,12 @@ describe('liveImage', () => {
     ['a picture too large to carry', b64({ image: `data:image/svg+xml;base64,${'A'.repeat(300_000)}` })],
   ])('answers null for %s', (_, uri) => {
     expect(liveImage(uri)).toBeNull();
+  });
+
+  it('holds a picture to a smaller size when a list asks for that', () => {
+    const uri = b64({ image: `data:image/svg+xml;base64,${'A'.repeat(40_000)}` });
+    expect(liveImage(uri)).not.toBeNull();
+    expect(liveImage(uri, 32_000)).toBeNull();
   });
 });
 
@@ -122,9 +128,9 @@ describe('booaPersona', () => {
 });
 
 describe('artIds', () => {
-  it('reads a list of token numbers, once each', () => {
+  it('reads a list of token numbers written the one way: plain, each once, smallest first', () => {
     expect(artIds('1,2,30')).toEqual(['1', '2', '30']);
-    expect(artIds('7,7,8')).toEqual(['7', '8']);
+    expect(artIds('0,9,10')).toEqual(['0', '9', '10']);
   });
 
   it.each([
@@ -133,8 +139,19 @@ describe('artIds', () => {
     ['a word', '1,two,3'],
     ['a negative number', '1,-2'],
     ['a number with a space', '1, 2'],
+    ['a number with zeros in front', '7,008'],
+    ['the same number twice', '7,7,8'],
+    ['numbers out of order', '2,1'],
+    ['numbers in the order of text', '10,9'],
     ['more than one page', Array.from({ length: ART_BATCH + 1 }, (_, i) => i).join(',')],
   ])('refuses %s', (_, raw) => {
     expect(artIds(raw)).toBeNull();
+  });
+});
+
+describe('artQuery', () => {
+  it('writes a page of token numbers the one way the route reads them', () => {
+    expect(artQuery(['10', '9', '9', '0'])).toBe('0,9,10');
+    expect(artIds(artQuery(['300', '25', '1000000000000000000000', '25']))).toEqual(['25', '300', '1000000000000000000000']);
   });
 });
