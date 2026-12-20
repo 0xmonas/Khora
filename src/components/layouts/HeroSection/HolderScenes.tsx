@@ -241,7 +241,7 @@ export function EditScene() {
 // Eight of Studio's own tools, with the pictures the Studio page uses.
 const TOOLS: [string, string][] = [
   ['Agent Chat', 'agent-chat'], ['Agent Lore', 'agent-lore'], ['Spriteworks', 'spriteworks'], ['Banner Builder', 'banner-builder'],
-  ['Agent Sound', 'agent-sound'], ['Pixel Forge', 'pixel-forge'], ['BOOASCII', 'booascii'], ['Writers Room', 'writers-room'],
+  ['Persona Quiz', 'persona-quiz'], ['Pixel Forge', 'pixel-forge'], ['BOOASCII', 'booascii'], ['Writers Room', 'writers-room'],
 ];
 const STUDIO_REST = { x: 338, y: 100 };
 

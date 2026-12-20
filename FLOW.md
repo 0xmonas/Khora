@@ -342,12 +342,14 @@
                                STUDIO
 ═══════════════════════════════════════════════════════════════════════
 
- /studio, 17 tools, each with a 32x32 C64 pixel logo (public/studio/*.svg)
+ /studio, 15 tools, each with a 32x32 C64 pixel logo (public/studio/*.svg)
 
    Awaken · My BOOAs · AgentBind · Agent Console · BOOASK · Agent Cards
    Writers Room · Spriteworks · BOOASCII · Img2Booa
-   Agent Sound · Banner Builder · Agent Chat · Agent Lore · Persona Quiz
-   Agent Layers · Pixel Forge
+   Banner Builder · Agent Chat · Agent Lore · Persona Quiz · Pixel Forge
+
+ Banner Builder draws in the browser: the wallet's BOOAs come from
+ /api/fetch-nfts (Ethereum), each picture from /api/booa-image/{id}.
 
  Community tools open through a modal with the creator credit and a
  "not maintained by BOOA" note: Banner & DJ Club Studio, Moltbooa Lab,
@@ -367,7 +369,7 @@
 
 
 ═══════════════════════════════════════════════════════════════════════
-                           API MAP (45 routes)
+                           API MAP (44 routes)
 ═══════════════════════════════════════════════════════════════════════
 
  BOOA data (single source)
@@ -395,7 +397,6 @@
                                                 lag behind holder edits; booa.app
                                                 no longer calls it
    GET   /api/stats                             collection stats
-   GET   /api/banner-nfts                       Banner Builder
 
  Migration
    GET   /api/migration/status

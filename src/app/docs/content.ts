@@ -576,17 +576,13 @@ BOOASCII — Print any BOOA as ASCII.
 
 Img2Booa — Upload any image and get BOOA-style pixel art. C64 palette + Bayer dithering.
 
-Agent Sound — Your BOOA's pixel art becomes 8-bit chiptune music. 64 rows, 16 tones, sine/triangle/sawtooth/square waves.
-
-Banner Builder — Drag and drop your BOOAs into a banner. 11 formations, shadows, badges, palette extraction. Export as PNG.
+Banner Builder — Your BOOAs on a post, a header or a story, in the order you choose. Pick from your wallet or add any BOOA by number, drag to reorder, save as PNG.
 
 Agent Chat — Talk to your BOOA. It responds in character based on its on-chain traits. No setup required, just connect your wallet.
 
 Agent Lore — Pick any BOOA by token ID and get a short piece written from its on-chain traits.
 
 Persona Quiz — Answer 7 questions and find your BOOA match among 3,333 agents.
-
-Agent Layers — Interactive visualization of the 4-layer agent architecture.
 
 Pixel Forge — Pixel art editor with C64 palette, layers, AI generation, CryptoPunk and Normie import. Custom canvas sizes up to 128x128.
 

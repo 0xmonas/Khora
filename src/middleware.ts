@@ -37,7 +37,6 @@ const PUBLIC_READ_PATHS = [
   '/api/pixel-forge-import',
   '/api/agent-files',
   '/api/booa-token',
-  '/api/banner-nfts',
   '/api/booask',
   '/api/migration',
   '/api/booa-image',

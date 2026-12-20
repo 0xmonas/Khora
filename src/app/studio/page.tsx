@@ -110,17 +110,9 @@ const TOOLS: ToolCard[] = [
     tag: 'LIVE',
   },
   {
-    id: 'agent-sound',
-    title: 'Agent Sound',
-    description: 'Each pixel becomes a note. 64 rows, 16 tones — hear your agent as 8-bit chiptune.',
-    href: '/studio/agent-sound',
-    media: 'agent-sound.svg',
-    tag: 'NEW',
-  },
-  {
     id: 'banner-builder',
     title: 'Banner Builder',
-    description: 'Build a Twitter/X banner from your BOOA agents. Drag to reorder, export as PNG.',
+    description: 'Your BOOAs on a post, a header or a story. Drag to reorder, save as PNG.',
     href: '/studio/banner-builder',
     media: 'banner-builder.svg',
     tag: 'NEW',
@@ -147,14 +139,6 @@ const TOOLS: ToolCard[] = [
     description: 'Answer 7 questions and find your BOOA match among 3,333 agents.',
     href: '/studio/persona-quiz',
     media: 'persona-quiz.svg',
-    tag: 'NEW',
-  },
-  {
-    id: 'agent-layers',
-    title: 'Agent Layers',
-    description: 'Explore the 4 layers of a BOOA agent — from on-chain data to autonomous runtime.',
-    href: '/studio/agent-layers',
-    media: 'agent-layer.svg',
     tag: 'NEW',
   },
   {

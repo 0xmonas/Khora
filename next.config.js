@@ -31,6 +31,8 @@ const nextConfig = {
       { source: '/blog/activate-your-agent', destination: '/blog', permanent: true },
       { source: '/blog/booa-api', destination: '/blog', permanent: true },
       { source: '/studio/my-agents', destination: '/studio/my-booas', permanent: true },
+      { source: '/studio/agent-sound', destination: '/studio', permanent: false },
+      { source: '/studio/agent-layers', destination: '/studio', permanent: false },
       // Ident Cards became Agent Cards; a BOOA's old card address goes to its new one.
       // Bridge was renamed AgentBind. Agents still hand out /bridge?link=… links; the query rides along.
       { source: '/bridge', destination: '/agentbind', permanent: true },

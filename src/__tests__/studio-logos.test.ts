@@ -8,7 +8,7 @@ const internal = [...page.matchAll(/href: '(\/[^']*)',\s*media: '([^']+)'/g)].ma
 
 describe('studio app logos', () => {
   it('every BOOA app has a pixel-art SVG logo on disk', () => {
-    expect(internal.length).toBeGreaterThanOrEqual(17);
+    expect(internal.length).toBeGreaterThanOrEqual(15);
     for (const media of internal) {
       expect(media.endsWith('.svg')).toBe(true);
       expect(existsSync(join(process.cwd(), 'public/studio', media))).toBe(true);
