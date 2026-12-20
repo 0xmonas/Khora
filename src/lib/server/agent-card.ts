@@ -1,10 +1,14 @@
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import sharp from 'sharp';
+import { createPublicClient, http, parseAbi, type PublicClient } from 'viem';
 import type { CardCharacter, CardScores } from '@/components/features/agent-cards/AgentCardFace';
-import { CARD_CHAINS, SAMPLE, agentsUrl, itemsToCards, pictureColours, toUnbound, tokenUrl, type AgentCard, type CardColours, type CardRef, type UnboundToken } from '@/lib/agent-cards';
+import { CARD_CHAINS, SAMPLE, agentsUrl, collectionsUrl, itemsToCards, pictureColours, toCollections, toUnbound, tokenUrl, type AgentCard, type CardChain, type CardColours, type CardRef, type UnboundToken } from '@/lib/agent-cards';
+import { booaPersona, dataJson, liveImage, registrationPersona, type Persona } from '@/lib/agent-persona';
+import { getRegistryAddress } from '@/lib/contracts/identity-registry';
 import { BOOA_ETH_ADDRESS } from '@/lib/contracts/booa-eth';
 import { getBooaCurrent, isTokenId, readArt } from '@/lib/server/booa';
+import { getRedis } from '@/lib/server/redis';
 import { fetch8004ScanScore } from '@/utils/agent-score';
 
 // What a card page and its share image are made from. Outside text and pictures arrive validated by
@@ -19,19 +23,130 @@ export const isBooa = (ref: CardRef) => ref.chain === 'mainnet' && ref.contract 
  *  in a production build. A holder's change in My BOOAs reaches the card within those five minutes. */
 const booaTraits = unstable_cache(async (id: number) => (await getBooaCurrent(id)).attributes, ['agent-card-booa-traits'], { revalidate: 300 });
 
-/** A BOOA carries a character; other collections do not. */
-async function booaCharacter(ref: CardRef): Promise<{ name: string; about: string; character: CardCharacter } | null> {
+/** A BOOA carries a character on its own contract: the card's short form of it, and the whole of it. */
+async function booaCharacter(ref: CardRef): Promise<{ name: string; about: string; character: CardCharacter; persona: Persona | null } | null> {
   if (!isBooa(ref)) return null;
   try {
     const attributes = await booaTraits(Number(ref.tokenId));
     const all = (type: string) => attributes.filter((a) => a.trait_type === type).map((a) => a.value);
-    return { name: all('Name')[0] ?? '', about: all('Description')[0] ?? '', character: { creature: all('Creature')[0] ?? '', vibe: all('Vibe')[0] ?? '', tags: [...all('Personality'), ...all('Skill'), ...all('Domain')].slice(0, 9) } };
+    return {
+      name: all('Name')[0] ?? '',
+      about: all('Description')[0] ?? '',
+      character: { creature: all('Creature')[0] ?? '', vibe: all('Vibe')[0] ?? '', tags: [...all('Personality'), ...all('Skill'), ...all('Domain')] },
+      persona: booaPersona(attributes),
+    };
   } catch {
     return null;
   }
 }
 
-export interface LoadedCard { card: AgentCard; art: string | null; scores: CardScores | null; character: CardCharacter | null }
+// One client a chain, kept for the life of the server instance. Without a key nothing is read and the
+// card falls back to what the explorer has.
+const NETWORKS: Record<CardChain, string> = { mainnet: 'eth-mainnet', base: 'base-mainnet', robinhood: 'robinhood-mainnet' };
+const TOKEN_URI = parseAbi(['function tokenURI(uint256 tokenId) view returns (string)']);
+const clients = new Map<CardChain, PublicClient>();
+function chainClient(chain: CardChain): PublicClient | null {
+  const key = process.env.ALCHEMY_API_KEY;
+  if (!key) return null;
+  let client = clients.get(chain);
+  if (!client) {
+    client = createPublicClient({ transport: http(`https://${NETWORKS[chain]}.g.alchemy.com/v2/${key}`, { timeout: 4000, retryCount: 0 }) });
+    clients.set(chain, client);
+  }
+  return client;
+}
+
+/**
+ * What the chain itself holds for a card, kept five minutes: the picture the NFT's own contract gives
+ * now, and what the agent wrote into its ERC-8004 registration. Only what is written onchain counts:
+ * a tokenURI or a registration that points to another site is not followed, and the card keeps the
+ * explorer's copy. A read that fails ends the same way.
+ */
+const onchain = unstable_cache(async (chain: CardChain, contract: string, tokenId: string, agentId: number): Promise<{ art: string | null; persona: Persona | null }> => {
+  const client = chainClient(chain);
+  if (!client) return { art: null, persona: null };
+  const [token, registration] = await Promise.allSettled([
+    client.readContract({ address: contract as `0x${string}`, abi: TOKEN_URI, functionName: 'tokenURI', args: [BigInt(tokenId)] }),
+    client.readContract({ address: getRegistryAddress(CARD_CHAINS[chain].id), abi: TOKEN_URI, functionName: 'tokenURI', args: [BigInt(agentId)] }),
+  ]);
+  return {
+    art: token.status === 'fulfilled' ? liveImage(token.value) : null,
+    persona: registration.status === 'fulfilled' ? registrationPersona(dataJson(registration.value)) : null,
+  };
+}, ['agent-card-onchain-1'], { revalidate: 300 });
+
+// The pictures of a page of the list, read from the collection's own contract in a few calls.
+const MULTICALL = '0xcA11bde05977b3631167028862bE2a173976CA11';
+const PER_CALL = 16;
+const ART_TTL = 300;
+/** Pictures read from a chain in a day, over the whole site; past this the list shows the explorer's copies until tomorrow. */
+const DAILY_ART_READS = 60_000;
+
+/** Whether the explorer lists this collection: pictures are read for those and for no other contract. */
+async function listed(chain: CardChain, contract: string): Promise<boolean> {
+  const res = await fetch(collectionsUrl(), { signal: AbortSignal.timeout(6000), next: { revalidate: 900 } });
+  if (!res.ok) return false;
+  return toCollections(await res.json()).some((c) => c.chain === chain && c.contract === contract);
+}
+
+/**
+ * The current pictures of some tokens of one collection, for the list: token number → picture, only
+ * for tokens whose contract carries the picture itself. A collection that keeps its pictures elsewhere
+ * is remembered for a day and not asked again. Anything that fails leaves a token out, and the list
+ * keeps the explorer's copy for it.
+ */
+export async function liveArtBatch(chain: CardChain, contract: string, ids: string[]): Promise<Record<string, string>> {
+  const client = chainClient(chain);
+  if (!client || !(await listed(chain, contract).catch(() => false))) return {};
+  const redis = getRedis();
+  const base = `agent-card:art:${chain}:${contract}`;
+  const [elsewhere, kept] = await Promise.all([
+    redis.get<number>(`${base}:elsewhere`).catch(() => null),
+    redis.mget<(string | null)[]>(...ids.map((id) => `${base}:${id}`)).catch(() => ids.map(() => null)),
+  ]);
+  const images: Record<string, string> = {};
+  const missing: string[] = [];
+  ids.forEach((id, i) => { if (kept[i] === null) missing.push(id); else if (kept[i]) images[id] = kept[i] as string; });
+  if (elsewhere || missing.length === 0) return images;
+
+  const day = `agent-card:art:read:${new Date().toISOString().slice(0, 10)}`;
+  const read = await redis.incrby(day, missing.length).catch(() => Infinity);
+  if (read === missing.length) await redis.expire(day, 172_800).catch(() => null);
+  if (read > DAILY_ART_READS) return images;
+
+  const chunks = Array.from({ length: Math.ceil(missing.length / PER_CALL) }, (_, i) => missing.slice(i * PER_CALL, (i + 1) * PER_CALL));
+  const answers = (await Promise.all(chunks.map((chunk) =>
+    client.multicall({
+      multicallAddress: MULTICALL,
+      allowFailure: true,
+      contracts: chunk.map((id) => ({ address: contract as `0x${string}`, abi: TOKEN_URI, functionName: 'tokenURI' as const, args: [BigInt(id)] as const })),
+    }).catch(() => null),
+  ))).flatMap((out, i) => chunks[i].map((id, j) => ({ id, uri: out?.[j]?.status === 'success' ? (out[j].result as string) : null })));
+
+  const answered = answers.filter((a) => a.uri !== null);
+  const found = answered.map((a) => ({ id: a.id, image: liveImage(a.uri) ?? '' }));
+  if (answered.length >= 3 && found.every((f) => !f.image) && answered.every((a) => !String(a.uri).startsWith('data:'))) {
+    await redis.set(`${base}:elsewhere`, 1, { ex: 86_400 }).catch(() => null);
+    return images;
+  }
+  if (found.length) {
+    const save = redis.pipeline();
+    for (const f of found) save.set(`${base}:${f.id}`, f.image, { ex: ART_TTL });
+    await save.exec().catch(() => null);
+  }
+  for (const f of found) if (f.image) images[f.id] = f.image;
+  return images;
+}
+
+export interface LoadedCard {
+  card: AgentCard;
+  art: string | null;
+  /** True when the picture was read from the NFT's contract, false when it is the explorer's copy. */
+  liveArt: boolean;
+  scores: CardScores | null;
+  character: CardCharacter | null;
+  persona: Persona | null;
+}
 
 /** The card for a token: null when it is not a registered agent, 'down' when the explorer cannot say.
  *  One read per request, shared by the page, its metadata and its share image. */
@@ -45,12 +160,19 @@ export const loadAgentCard = cache(async (ref: CardRef): Promise<LoadedCard | nu
     return 'down';
   }
   if (!found) return null;
-  const [booa, live] = await Promise.all([booaCharacter(ref), fetch8004ScanScore(CARD_CHAINS[ref.chain].id, found.agentId)]);
+  const own = isBooa(ref);
+  const [booa, live, chain] = await Promise.all([
+    booaCharacter(ref),
+    fetch8004ScanScore(CARD_CHAINS[ref.chain].id, found.agentId),
+    own ? null : onchain(ref.chain, ref.contract, ref.tokenId, found.agentId).catch(() => null),
+  ]);
   return {
     card: booa ? { ...found, ownName: booa.name || found.ownName, about: booa.about || found.about } : found,
-    art: booa ? `/api/booa-image/${ref.tokenId}` : found.image,
+    art: own ? `/api/booa-image/${ref.tokenId}` : chain?.art ?? found.image,
+    liveArt: own || !!chain?.art,
     scores: live && { rank: live.rank, overall: live.overall, identity: live.identity, service: live.service, trust: live.trust, reach: live.reach },
     character: booa?.character ?? null,
+    persona: booa?.persona ?? chain?.persona ?? null,
   };
 });
 

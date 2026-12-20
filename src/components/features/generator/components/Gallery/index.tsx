@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownUp, ArrowLeft, Check, Link2, Search } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
-import { mainnet } from 'wagmi/chains';
 import { GalleryThumbnail } from './GalleryThumbnail';
 import { TokenDetail } from '@/components/features/booa/TokenDetail';
 import { useGalleryTokens, selectGallery, galleryIdFromPath, type GalleryToken, type GalleryShow, type GallerySort } from '@/hooks/useGalleryTokens';
@@ -104,7 +103,7 @@ export function Gallery() {
       {/* Content */}
       {selectedToken ? (
         <div className="h-[calc(100%-40px)] min-w-0 overflow-hidden">
-          <CustomScrollArea className="h-full"><div className="p-4"><TokenDetail token={selectedToken} chainId={mainnet.id} /></div></CustomScrollArea>
+          <CustomScrollArea className="h-full"><div className="p-4"><TokenDetail token={selectedToken} /></div></CustomScrollArea>
         </div>
       ) : (
         <div className="h-[calc(100%-40px)] flex flex-col">

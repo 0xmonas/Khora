@@ -9,7 +9,7 @@ import { Footer } from '@/components/layouts/Footer';
 import { BannerCanvas } from '@/components/features/banner/BannerCanvas';
 import { inkOn } from '@/lib/agent-cards';
 import { LINE_MAX, MAX_BY_ID, MAX_FROM_WALLET, SIZES, bannerCaption, reorder, type SizeId } from '@/lib/banner';
-import { GROUNDS, loadArt, loadImage, type BannerSpec, type GroundId } from '@/lib/banner-draw';
+import { GROUNDS, canvasFont, loadArt, loadImage, type BannerSpec, type GroundId } from '@/lib/banner-draw';
 import { getBooaEthAddress } from '@/lib/contracts/booa-eth';
 import { sfx } from '@/lib/sounds';
 
@@ -71,17 +71,6 @@ function shuffled<T>(list: T[]): T[] {
     [next[i], next[j]] = [next[j], next[i]];
   }
   return next;
-}
-
-function canvasFont(): string {
-  const probe = document.createElement('span');
-  probe.style.fontFamily = 'var(--font-departure-mono)';
-  probe.style.position = 'fixed';
-  probe.style.visibility = 'hidden';
-  document.body.appendChild(probe);
-  const family = getComputedStyle(probe).fontFamily;
-  document.body.removeChild(probe);
-  return family && !family.includes('var(') ? `${family}, ui-monospace, monospace` : 'ui-monospace, monospace';
 }
 
 export default function BannerBuilderPage() {

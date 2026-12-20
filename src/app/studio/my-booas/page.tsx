@@ -25,6 +25,8 @@ import { BOOA_PAINT_ABI, getBooaPaintAddress, encodePaint, decodePaint } from '@
 import { PaintCanvas, type PaintAiResult } from '@/components/features/booa/PaintCanvas';
 import { sfx } from '@/lib/sounds';
 import { downloadFormat } from '@/components/features/booa/TokenDetail';
+import { Rewind } from '@/components/features/booa/Rewind';
+import { BooaTools, type BooaTool } from '@/components/features/booa/BooaTools';
 import { LinkAgentWalletModal } from '@/components/features/booa/LinkAgentWalletModal';
 import { getAdapterAddress } from '@/lib/contracts/booa-adapter';
 
@@ -36,7 +38,7 @@ interface Agent { name?: string; vibe?: string; personality?: string[]; boundari
 interface Attr { trait_type: string; value: string }
 interface Registry { verified: boolean; agentWallet: string | null; stale: boolean; setBy: string | null; services: number; skills: number }
 interface Live { attributes: Attr[]; agent: { agentId: number; awakenedAt: number | null; agentWallet: string | null } | null }
-type Section = 'profile' | 'configure' | 'export';
+type Section = 'profile' | 'configure' | 'rewind' | 'export';
 type Tab = 'look' | 'voice' | 'traits' | 'history';
 type View = 'preview' | 'onchain' | 'original';
 
@@ -48,6 +50,7 @@ const svgUrl = (s: string) => `data:image/svg+xml,${encodeURIComponent(s)}`;
 const SECTIONS: [Section, string, string][] = [
   ['profile', 'Profile', 'What it is, onchain now'],
   ['configure', 'Configure', 'Look, paint, voice, traits'],
+  ['rewind', 'Rewind', 'Every look it has had'],
   ['export', 'Export', 'Files for agents and apps'],
 ];
 const TABS: [Tab, string][] = [['look', 'Look'], ['voice', 'Voice'], ['traits', 'Traits'], ['history', 'History']];
@@ -672,6 +675,15 @@ export default function MyBooasPage() {
   const displayName = get('Name') || selected?.name || (selected ? `BOOA #${selected.tokenId}` : '');
   const saveLabel = txCount > 1 ? 'Save all onchain' : paintDirty && paintEntries.length === 0 ? 'Remove paint onchain' : 'Save onchain';
   const canSave = !busy && !!selected && !!configAddress && !!boundAgent && !vibeErr && dirty;
+  const tools: BooaTool[] = selected ? [
+    { title: 'Agent Chat', icon: '/studio/agent-chat.svg', href: `/studio/agent-chat?token=${selected.tokenId}` },
+    agentId
+      ? { title: 'Agent Card', icon: '/studio/agent-cards.svg', href: `/agent-cards/mainnet/${BOOA_ETH_ADDRESS.toLowerCase()}/${selected.tokenId}` }
+      : { title: 'Awaken', icon: '/studio/awaken.svg', href: `/studio/awaken?token=${selected.tokenId}` },
+    { title: 'Gallery', icon: thumbs[selected.tokenId] ?? selected.image, href: `/booa/gallery/${selected.tokenId}` },
+    { title: 'Banner Builder', icon: '/studio/banner-builder.svg', href: '/studio/banner-builder' },
+    { title: 'AgentBind', icon: '/studio/agentbind.svg', href: '/agentbind' },
+  ] : [];
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -719,33 +731,30 @@ export default function MyBooasPage() {
                   )}
                 </div>
               ) : (
-                <>
+                <div className="grid grid-cols-1 min-[1440px]:grid-cols-[288px_minmax(0,1fr)] min-[1740px]:grid-cols-[288px_minmax(0,1fr)_208px] min-[2000px]:grid-cols-[416px_minmax(0,1fr)_208px] gap-6 items-start">
+                  <div className="space-y-4 min-w-0 min-[1440px]:sticky min-[1440px]:top-6">
                   <div className={`${CARD} p-3 space-y-3`}>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={`${LABEL} mr-1`} style={font}>Your BOOAs</span>
                       <div className="inline-flex gap-1 p-1 rounded-md bg-neutral-100 dark:bg-neutral-900">
                         {([['all', 'All', boois.length], ['agent', 'Agents', agentCount], ['asleep', 'Asleep', boois.length - agentCount]] as const).map(([k, label, n]) => (
                           <button key={k} onClick={() => { sfx.playClick(); setPickFilter(k); }} aria-pressed={pickFilter === k}
-                            className={`text-[10px] uppercase tracking-wider px-2.5 py-1 rounded transition-colors ${pickFilter === k ? 'bg-background dark:bg-neutral-700 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`} style={font}>
+                            className={`text-[10px] uppercase tracking-wider whitespace-nowrap px-2.5 min-[1440px]:px-1.5 py-1 rounded transition-colors ${pickFilter === k ? 'bg-background dark:bg-neutral-700 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`} style={font}>
                             {label} <span className="opacity-60">{n}</span>
                           </button>
                         ))}
                       </div>
                       <input value={pickQ} onChange={(e) => setPickQ(e.target.value.replace(/[^0-9#]/g, ''))} placeholder="Find #" aria-label="Find a BOOA by number" inputMode="numeric"
-                        className="w-24 text-[11px] px-2.5 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-800 bg-transparent outline-none focus:border-neutral-400 dark:focus:border-neutral-600" style={font} />
-                      <div className="flex items-center gap-1 ml-auto">
-                        <Link href={`/studio/agent-chat${selected ? `?token=${selected.tokenId}` : ''}`} className={PILL} style={font}>Chat</Link>
-                        <Link href="/booa/gallery?filter=mine" className={PILL} style={font}>Gallery</Link>
-                        <button onClick={() => { sfx.playClick(); void load(true); }} disabled={loading || busy} aria-label="Refresh"
-                          className="p-1.5 rounded-md text-muted-foreground/60 hover:text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors disabled:opacity-30" title="Refresh">
-                          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-                        </button>
-                      </div>
+                        className="w-24 min-[1440px]:flex-1 min-[1440px]:max-w-40 text-[11px] px-2.5 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-800 bg-transparent outline-none focus:border-neutral-400 dark:focus:border-neutral-600" style={font} />
+                      <button onClick={() => { sfx.playClick(); void load(true); }} disabled={loading || busy} aria-label="Refresh"
+                        className="ml-auto p-1.5 rounded-md text-muted-foreground/60 hover:text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors disabled:opacity-30" title="Refresh">
+                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                      </button>
                     </div>
                     {shown.length === 0 ? (
                       <p className="text-[11px] text-muted-foreground py-3" style={font}>No BOOA matches.</p>
                     ) : (
-                      <div ref={stripRef} className="relative grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-2 max-h-56 overflow-y-auto p-0.5">
+                      <div ref={stripRef} className="relative grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] min-[1440px]:grid-cols-4 gap-2 max-h-56 min-[1440px]:max-h-[calc(100vh-32rem)] min-[1440px]:min-h-32 min-[1740px]:max-h-[calc(100vh-14rem)] overflow-y-auto p-0.5">
                         {shown.map((nft) => {
                           const on = selected?.tokenId === nft.tokenId;
                           const awake = !!agentByToken[nft.tokenId];
@@ -767,9 +776,11 @@ export default function MyBooasPage() {
                       </div>
                     )}
                   </div>
+                  <BooaTools tools={tools} className="min-[1740px]:hidden" />
+                  </div>
 
                   {selected && (
-                    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] gap-6 items-start">
+                    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] min-[1440px]:grid-cols-[minmax(0,300px)_minmax(0,1fr)] min-[1740px]:grid-cols-[minmax(0,340px)_minmax(0,1fr)] gap-6 items-start min-w-0">
 
                       <div className="space-y-4 lg:sticky lg:top-6">
                         <div className={`${CARD} p-4 space-y-4`}>
@@ -889,11 +900,6 @@ export default function MyBooasPage() {
                                   The agent wallet was set by {regOk.setBy ? `${regOk.setBy.slice(0, 6)}…${regOk.setBy.slice(-4)}` : 'another wallet'}, not the wallet holding this BOOA. If that was not you, relink it.
                                 </p>
                               )}
-                              <div className="grid grid-cols-3 gap-1.5">
-                                <Link href={`/studio/agent-chat?token=${selected.tokenId}`} className={`${PILL} justify-center`} style={font}>Chat</Link>
-                                <Link href={`/agent-cards/mainnet/${BOOA_ETH_ADDRESS.toLowerCase()}/${selected.tokenId}`} className={`${PILL} justify-center`} style={font}>Card</Link>
-                                <Link href="/agentbind" className={`${PILL} justify-center`} style={font}>AgentBind</Link>
-                              </div>
                             </>
                           ) : (
                             <>
@@ -911,7 +917,7 @@ export default function MyBooasPage() {
                       </div>
 
                       <div className="space-y-4 min-w-0">
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                           {SECTIONS.map(([k, label, sub]) => {
                             const on = section === k;
                             return (
@@ -1171,6 +1177,16 @@ export default function MyBooasPage() {
                           </div>
                         )}
 
+                        {section === 'rewind' && (
+                          <div className={`${CARD} p-5 space-y-4`}>
+                            <div className="space-y-1">
+                              <p className="text-sm text-foreground" style={font}>Rewind</p>
+                              <p className="text-[11px] text-muted-foreground" style={font}>Every look {displayName} has had, from the original to now. Open one to save or share its card.</p>
+                            </div>
+                            <Rewind key={`rewind:${selected.tokenId}:${liveKey}`} tokenId={Number(selected.tokenId)} framed />
+                          </div>
+                        )}
+
                         {section === 'export' && (
                           <div className={`${CARD} p-5 space-y-4`}>
                             <div className="space-y-1">
@@ -1205,7 +1221,8 @@ export default function MyBooasPage() {
                       </div>
                     </div>
                   )}
-                </>
+                  <BooaTools tools={tools} className="hidden min-[1740px]:block sticky top-6" />
+                </div>
               )}
 
             </div>

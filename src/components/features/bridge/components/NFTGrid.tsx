@@ -411,7 +411,7 @@ export function NFTGrid() {
                       <button
                         onClick={() => { if (busy || isOpen) return; setOpenKey(key); selectNFT(nft); }}
                         disabled={busy}
-                        className={`relative aspect-square rounded-md overflow-hidden transition-all disabled:cursor-not-allowed ${
+                        className={`group relative aspect-square rounded-md overflow-hidden transition-all disabled:cursor-not-allowed ${
                           isOpen ? `ring-2 ${badge ? 'ring-[#f5b800]' : 'ring-neutral-900 dark:ring-neutral-100'} ring-offset-2 ring-offset-background` : 'ring-1 ring-neutral-200 dark:ring-neutral-800 hover:ring-neutral-400 dark:hover:ring-neutral-600'
                         } ${selectedNFT && anchorShown && !isOpen ? 'opacity-40 hover:opacity-100' : ''}`}
                         title={label}
@@ -428,8 +428,11 @@ export function NFTGrid() {
                             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                           />
                         )}
+                        <span className="absolute inset-x-0 bottom-0 bg-black/70 px-1 py-0.5 text-[10px] text-white text-center truncate opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" style={font}>
+                          #{nft.tokenId}{nft.name && !nft.name.startsWith('#') ? ` ${nft.name}` : ''}
+                        </span>
                         {badge && (
-                          <span className="absolute bottom-0.5 left-0.5 px-1 py-px rounded-sm bg-[#f5b800] text-[#1a1400] text-[7px] leading-none" style={font}>
+                          <span className="absolute bottom-0.5 left-0.5 px-1 py-px rounded-sm bg-[#f5b800] text-[#1a1400] text-[7px] leading-none transition-[bottom] group-hover:bottom-[22px] group-focus-visible:bottom-[22px]" style={font}>
                             {badge}
                           </span>
                         )}

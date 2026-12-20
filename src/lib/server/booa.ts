@@ -77,6 +77,14 @@ export async function readArt(id: number, variant: 'live' | 'original') {
   return decode(uri);
 }
 
+/** The art as the collection's own contract gave it at one block. Needs a node that keeps old state. */
+export async function readArtAt(id: number, block: number) {
+  const uri = await client.readContract({
+    address: BOOA_ETH_ADDRESS, abi: ABI, functionName: 'tokenURI', args: [BigInt(id)], blockNumber: BigInt(block),
+  });
+  return decode(uri);
+}
+
 export async function getBooaMint(id: number): Promise<BooaMint> {
   return cached(`booa:v1:mint:${id}`, null, async () => {
     const { name, attributes } = await readArt(id, 'original');

@@ -8,9 +8,18 @@ import { toPng } from 'html-to-image';
 import { CARD_CHAINS, SAMPLE, cardGradient, cardLinks, collectionPath, inkOn, numberColour, pictureColours, wash, shortAddress, type AgentCard, type CardColours } from '@/lib/agent-cards';
 import { AgentCardFace, Stars, cardStats, display, figure, mono, type CardCharacter, type CardScores } from './AgentCardFace';
 import { bindingLinks } from '@/components/features/AgentBindingCard';
+import type { Persona } from '@/lib/agent-persona';
 import { getAdapterAddress } from '@/lib/contracts/booa-adapter';
 
-export function AgentCardView({ card, art, colours: given, scores, character }: { card: AgentCard; art: string | null; colours: CardColours | null; scores: CardScores | null; character: CardCharacter | null }) {
+export function AgentCardView({ card, art, liveArt, colours: given, scores, character, persona }: {
+  card: AgentCard;
+  art: string | null;
+  liveArt: boolean;
+  colours: CardColours | null;
+  scores: CardScores | null;
+  character: CardCharacter | null;
+  persona: Persona | null;
+}) {
   // The card takes its colours from the picture itself: a soft two-colour gradient (two greys when the
   // picture has no colour), and the picture's own background, which spreads out from its square.
   const [colours, setColours] = useState<CardColours>(given ?? { accents: [], background: null });
@@ -45,7 +54,7 @@ export function AgentCardView({ card, art, colours: given, scores, character }: 
   const [note, setNote] = useState('');
   const chain = CARD_CHAINS[card.chain].name;
   const stats = cardStats(scores);
-  const tags = character ? character.tags : card.services;
+  const about = persona?.description || card.about;
   // Each fact with the place it can be checked: the chain's explorer, the adapter that holds the binding
   const links = cardLinks(card);
   const adapter = getAdapterAddress(CARD_CHAINS[card.chain].id);
@@ -145,12 +154,37 @@ export function AgentCardView({ card, art, colours: given, scores, character }: 
 
       <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-12 flex flex-wrap gap-x-16 gap-y-10">
         <div className="flex-[3] basis-[420px] min-w-0 space-y-4">
-          {card.about && <p className="text-lg leading-relaxed text-foreground">{card.about}</p>}
-          {character && <p className="text-[13px] leading-relaxed text-muted-foreground">{[character.creature, character.vibe].filter(Boolean).join(' ')}</p>}
-          {tags.length > 0 && (
+          {persona && <h2 className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground">Persona</h2>}
+          {about && <p className="text-lg leading-relaxed text-foreground" style={{ overflowWrap: 'anywhere' }}>{about}</p>}
+          {persona?.lines.map((l) => (
+            <div key={l.label} className="space-y-1">
+              <h3 className="text-[10px] tracking-[0.16em] uppercase text-muted-foreground">{l.label}</h3>
+              <p className="text-[13px] leading-relaxed text-foreground/85" style={{ overflowWrap: 'anywhere' }}>{l.text}</p>
+            </div>
+          ))}
+          {persona && persona.groups.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-neutral-200 dark:border-neutral-800">
+              {persona.groups.map((g) => (
+                <div key={g.label} className="space-y-2">
+                  <h3 className="text-[10px] tracking-[0.16em] uppercase text-muted-foreground">{g.label} <span className="opacity-60">{g.items.length}</span></h3>
+                  <ul className="flex flex-wrap gap-1.5 text-xs">
+                    {g.items.map((t) => <li key={t} className="px-2 py-1 rounded-md border border-neutral-200 dark:border-neutral-800 text-foreground" style={{ overflowWrap: 'anywhere' }}>{t}</li>)}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+          {!persona && card.services.length > 0 && (
             <ul className="flex flex-wrap gap-2 pt-2 text-xs">
-              {tags.map((t) => <li key={t} className="px-2.5 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 text-foreground">{t}</li>)}
+              {card.services.map((t) => <li key={t} className="px-2.5 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 text-foreground">{t}</li>)}
             </ul>
+          )}
+          {persona && (
+            <p className="text-[11px] leading-relaxed text-muted-foreground/80">
+              {persona.source === 'collection'
+                ? 'The character this NFT carries, read from the BOOA contract.'
+                : 'What this agent wrote into its ERC-8004 registration, read from the chain.'}
+            </p>
           )}
         </div>
         <div className="flex-[2] basis-[280px] min-w-0">
@@ -174,7 +208,7 @@ export function AgentCardView({ card, art, colours: given, scores, character }: 
             ))}
           </div>
           <p className="pt-5 text-[11px] leading-relaxed text-muted-foreground/80">
-            Profile and stars from <a href={profile} target="_blank" rel="noopener noreferrer" className={out}>Adapterscan</a>. Scores from 8004scan.{character ? ' Character from the BOOA contract.' : ''}
+            Profile and stars from <a href={profile} target="_blank" rel="noopener noreferrer" className={out}>Adapterscan</a>. Scores from 8004scan. {liveArt ? 'Picture read from the NFT\u2019s own contract.' : 'Picture as Adapterscan keeps it.'}
           </p>
         </div>
       </div>

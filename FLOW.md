@@ -266,6 +266,14 @@
      it, decoded from BOOAPaint and BOOAConfig events read through
      Etherscan (ETHERSCAN_API_KEY; Alchemy free tier caps eth_getLogs at
      10 blocks)
+ GET /api/v1/booas/{id}/rewind
+     Rewind: every picture the BOOA has had, oldest first, as 64x64
+     pixels. The original, then the picture at the block of each change
+     that altered it (tokenURI read at that block, so it needs a node
+     with old state: Alchemy). Each past picture is read once and kept;
+     the answer is kept 10 minutes. Nothing from before a moderation
+     flag is read or shown. 15,000 fresh builds a day site-wide, then
+     503. Shown in the BOOA's detail panel (gallery and My BOOAs).
  GET /api/v1/booas/{id}/agents
      every agent record of a BOOA: all agents bound to it through the
      adapter (the newest is the current one) and the older wallet-owned
@@ -369,13 +377,14 @@
 
 
 ═══════════════════════════════════════════════════════════════════════
-                           API MAP (44 routes)
+                           API MAP (46 routes)
 ═══════════════════════════════════════════════════════════════════════
 
  BOOA data (single source)
    GET   /api/v1/booas/{id}                     identity, owner, agent link
    GET   /api/v1/booas/{id}/{file}              files + image.svg
    GET   /api/v1/booas/{id}/history             Paint and Look changes, who sent them
+   GET   /api/v1/booas/{id}/rewind              Rewind: every picture the BOOA has had, oldest first
    GET   /api/v1/booas/{id}/agents              every agent record of a BOOA, by network
    GET   /api/booa-image/{tokenId}              live SVG, URL inside 8004 records
    GET   /api/agent-files/{chainId}/{tokenId}/… older file path
@@ -387,6 +396,7 @@
    GET   /api/awakened                            awakened BOOAs
    GET   /api/awakened/check                      one BOOA, checked up to the chain head
    GET   /api/agent-card                          any agent: card + scores
+   GET   /api/agent-card/art                    pictures a listed collection's tokens carry onchain now (Agent Cards list)
    GET   /api/discover-agents                     agents owned by a wallet
    POST  /api/fetch-agent                         raw registration
 

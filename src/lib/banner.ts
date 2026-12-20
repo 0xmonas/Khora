@@ -38,14 +38,14 @@ const FULL_ROWS_WORTH = 0.75;
 /**
  * `n` square tiles in a w by h area. Full rows first (six is three and three, fifty is ten by five),
  * as long as that keeps the tiles near their largest; otherwise the column count that draws them
- * largest, a tie going to more columns.
+ * largest, a tie going to more columns. `rowExtra` is height each row needs beyond its tiles.
  */
-export function gridPlan(n: number, w: number, h: number, gap: number): { cols: number; rows: number; side: number } {
+export function gridPlan(n: number, w: number, h: number, gap: number, rowExtra = 0): { cols: number; rows: number; side: number } {
   let best = { cols: 1, rows: n, side: 0 };
   let full: typeof best | null = null;
   for (let cols = 1; cols <= n; cols++) {
     const rows = Math.ceil(n / cols);
-    const side = Math.floor(Math.min((w - (cols - 1) * gap) / cols, (h - (rows - 1) * gap) / rows));
+    const side = Math.floor(Math.min((w - (cols - 1) * gap) / cols, (h - (rows - 1) * gap - rows * rowExtra) / rows));
     if (side >= best.side) best = { cols, rows, side };
     if (n % cols === 0 && (!full || side >= full.side)) full = { cols, rows, side };
   }
@@ -72,7 +72,7 @@ export type SheetLayout = {
   ink: number;
 };
 
-export function sheetLayout(n: number, size: SizeId, opts: { eyebrow: boolean; brand: boolean }): SheetLayout {
+export function sheetLayout(n: number, size: SizeId, opts: { eyebrow: boolean; brand: boolean; labelRoom?: number }): SheetLayout {
   const { w: W, h: H } = SIZES[size];
   const mt = METRICS[size];
   const margin = Math.round(mt.m * 0.6);
@@ -89,16 +89,18 @@ export function sheetLayout(n: number, size: SizeId, opts: { eyebrow: boolean; b
   const gap = Math.max(4, Math.round(margin * 0.5 * Math.min(1, 6 / Math.sqrt(n))));
   const aw = W - 2 * margin;
   const ah = H - 2 * margin - head - foot;
-  const plan = gridPlan(n, aw, ah, gap);
+  // A label set outside a tile sits just above it, so every row is that much taller.
+  const room = opts.labelRoom ?? 0;
+  const plan = gridPlan(n, aw, ah, gap, room);
   const s = Math.max(1, plan.side);
   const gw = plan.cols * s + (plan.cols - 1) * gap;
-  const gh = plan.rows * s + (plan.rows - 1) * gap;
+  const gh = plan.rows * (s + room) + (plan.rows - 1) * gap;
   const x0 = margin + (aw - gw) / 2;
   const y0 = margin + head + (ah - gh) / 2;
   const slots = rowCounts(n, plan.rows).flatMap((inRow, row) =>
     Array.from({ length: inRow }, (_, col) => ({
       x: x0 + ((plan.cols - inRow) * (s + gap)) / 2 + col * (s + gap),
-      y: y0 + row * (s + gap),
+      y: y0 + room + row * (s + room + gap),
       w: s,
       h: s,
     })),

@@ -41,9 +41,9 @@ export default async function AgentCardPage({ params }: Params) {
     </p>
   );
   if (loaded && loaded !== 'down') {
-    const { card, art, scores, character } = loaded;
+    const { card, art, liveArt, scores, character, persona } = loaded;
     const colours = art?.startsWith('https://') ? await outsideColours(art) : null;
-    body = <AgentCardView card={card} art={art} colours={colours} scores={scores} character={character} />;
+    body = <AgentCardView card={card} art={art} liveArt={liveArt} colours={colours} scores={scores} character={character} persona={persona} />;
   }
 
   return (

@@ -7,6 +7,7 @@ import {
   CARD_CHAINS, agentsUrl, cardPath, collectionFromQuery, collectionKey, collectionsUrl, hitsToCards, sortCollections, pageOfCards, searchUrl, toCollections, tokensToPage, tokensUrl,
   type AgentCard, type CardChain, type CardCollection, type CollectionSort, type TokenSort,
 } from '@/lib/agent-cards';
+import { useLiveArt } from '@/hooks/useLiveArt';
 
 import logos from '@/lib/collection-logos.json';
 
@@ -32,6 +33,7 @@ export function AgentSearch({ firstBound }: { firstBound: Record<string, number>
   const [sort, setSort] = useState<TokenSort>('token');
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'failed'>('idle');
   const more = useRef<AbortController | null>(null);
+  const live = useLiveArt(results);
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -134,7 +136,7 @@ export function AgentSearch({ firstBound }: { firstBound: Record<string, number>
               <Link href={cardPath(c)} className={`flex items-center gap-4 p-3 ${box} hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors`}>
                 <span className="relative w-16 h-16 shrink-0 rounded-md overflow-hidden bg-neutral-100 dark:bg-neutral-900">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {c.image && <img src={c.image} alt="" loading="lazy" className="w-full h-full object-cover" style={{ imageRendering: 'pixelated' }} />}
+                  {(live[`${c.chain}:${c.contract}:${c.tokenId}`] ?? c.image) && <img src={live[`${c.chain}:${c.contract}:${c.tokenId}`] ?? c.image!} alt="" loading="lazy" className="w-full h-full object-cover" style={{ imageRendering: 'pixelated' }} />}
                 </span>
                 <span className="min-w-0 flex-1 space-y-1">
                   <span className="block text-sm text-foreground truncate">{c.tokenName}</span>

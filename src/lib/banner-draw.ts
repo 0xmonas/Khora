@@ -20,6 +20,24 @@ export type BannerSpec = {
   logo: HTMLImageElement | null;
 };
 
+export type CardTile = { art: CanvasImageSource | null; label?: string };
+export type CardSpec = {
+  ground: string;
+  /** The line above the tiles, set in capitals. */
+  line: string;
+  /** A quiet line below them, on the left; the logo sits on the right. */
+  detail?: string;
+  logo: HTMLImageElement | null;
+  tiles: CardTile[];
+  /** Where the tiles go, when the card does not want the even grid. One per tile. */
+  slots?: Slot[];
+  /** Labels on the picture's corner, or outside it, just above that corner. */
+  labels?: 'inside' | 'above';
+};
+
+/** Height a label set above a tile needs, for a card of this ink size. */
+export const labelRoom = (ink: number) => Math.round(ink * 0.8);
+
 /** The canvas holds twice the card's pixels; every number below is in card pixels. */
 export const BANNER_SCALE = 2;
 const LOGO_RATIO = 98 / 28;
@@ -31,7 +49,8 @@ function clip(ctx: CanvasRenderingContext2D, text: string, max: number): string 
   return `${cut}…`;
 }
 
-export function drawBanner(canvas: HTMLCanvasElement, spec: BannerSpec, size: SizeId, fontFamily: string, scale = BANNER_SCALE): Slot[] {
+/** One card: the line above, the tiles, the detail and the logo below, with the same room above as below. */
+export function drawCard(canvas: HTMLCanvasElement, spec: CardSpec, size: SizeId, fontFamily: string, scale = BANNER_SCALE): Slot[] {
   const { w: W, h: H } = SIZES[size];
   canvas.width = W * scale;
   canvas.height = H * scale;
@@ -45,35 +64,42 @@ export function drawBanner(canvas: HTMLCanvasElement, spec: BannerSpec, size: Si
 
   const light = inkOn(spec.ground) === 'dark';
   const fg = light ? '#0a0a0a' : '#ffffff';
+  const muted = light ? '#666666' : '#9a9a9a';
   const faint = light ? 'rgba(10,10,10,0.08)' : 'rgba(255,255,255,0.08)';
   const outline = light ? 'rgba(10,10,10,0.2)' : 'rgba(255,255,255,0.22)';
   const line = spec.line.trim();
-  const layout = sheetLayout(spec.ids.length, size, { eyebrow: !!line, brand: !!spec.logo });
+  const detail = spec.detail?.trim() ?? '';
+  const above = spec.labels === 'above';
+  const bands = { eyebrow: !!line, brand: !!spec.logo || !!detail };
+  const ink = sheetLayout(0, size, bands).ink;
+  const layout = sheetLayout(spec.tiles.length, size, { ...bands, labelRoom: above ? labelRoom(ink) : 0 });
+  const slots = spec.slots ?? layout.slots;
+  const left = slots.length ? Math.min(...slots.map((s) => s.x)) : layout.left;
+  const width = slots.length ? Math.max(...slots.map((s) => s.x + s.w)) - left : layout.width;
 
   ctx.imageSmoothingEnabled = false;
-  layout.slots.forEach((raw, i) => {
+  slots.forEach((raw, i) => {
     // Whole canvas pixels: a pixel drawing on a half pixel comes out soft.
     const s = { x: Math.round(raw.x * scale) / scale, y: Math.round(raw.y * scale) / scale, w: raw.w, h: raw.h };
-    const picture = spec.art[i];
+    const tile = spec.tiles[i];
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(s.x, s.y, s.w, s.h, tileRadius(s.w));
     ctx.clip();
-    if (picture) ctx.drawImage(picture, s.x, s.y, s.w, s.h);
+    if (tile?.art) ctx.drawImage(tile.art, s.x, s.y, s.w, s.h);
     else {
       ctx.fillStyle = faint;
       ctx.fillRect(s.x, s.y, s.w, s.h);
     }
-    if (spec.numbers) {
-      const px = Math.max(9, Math.round(s.w * 0.075));
-      const label = `#${spec.ids[i]}`;
+    if (tile?.label && !above) {
+      const px = Math.min(22, Math.max(9, Math.round(s.w * 0.075)));
       ctx.font = `${px}px ${fontFamily}`;
       const pad = px * 0.45;
-      const inset = Math.round(s.w * 0.04);
+      const inset = Math.round(Math.min(s.w * 0.04, 16));
       ctx.fillStyle = spec.ground;
-      ctx.fillRect(s.x + inset, s.y + inset, ctx.measureText(label).width + pad * 2, px + pad * 1.4);
+      ctx.fillRect(s.x + inset, s.y + inset, ctx.measureText(tile.label).width + pad * 2, px + pad * 1.4);
       ctx.fillStyle = fg;
-      ctx.fillText(label, s.x + inset + pad, s.y + inset + pad * 0.7 + px * 0.82);
+      ctx.fillText(tile.label, s.x + inset + pad, s.y + inset + pad * 0.7 + px * 0.82);
     }
     ctx.restore();
     const stroke = tileLine(s.w);
@@ -82,21 +108,47 @@ export function drawBanner(canvas: HTMLCanvasElement, spec: BannerSpec, size: Si
     ctx.beginPath();
     ctx.roundRect(s.x + stroke / 2, s.y + stroke / 2, s.w - stroke, s.h - stroke, Math.max(0, tileRadius(s.w) - stroke / 2));
     ctx.stroke();
+    if (tile?.label && above) {
+      ctx.font = `${Math.round(ink * 0.5)}px ${fontFamily}`;
+      ctx.fillStyle = fg;
+      ctx.fillText(clip(ctx, tile.label, s.w), s.x, s.y - Math.round(ink * 0.3));
+    }
   });
 
   if (line) {
     ctx.font = `${layout.eyebrowPx}px ${fontFamily}`;
     ctx.fillStyle = fg;
     // The baseline sits one capital under the margin, so the letters start exactly at it.
-    ctx.fillText(clip(ctx, line.toUpperCase(), layout.width), layout.left, layout.margin + layout.ink);
+    ctx.fillText(clip(ctx, line.toUpperCase(), width), left, layout.margin + layout.ink);
+  }
+  const logoWidth = spec.logo ? layout.ink * LOGO_RATIO : 0;
+  if (detail) {
+    ctx.font = `${Math.round(layout.ink * 0.57)}px ${fontFamily}`;
+    ctx.fillStyle = muted;
+    ctx.fillText(clip(ctx, detail.toUpperCase(), width - logoWidth - 24), left, H - layout.margin);
   }
   if (spec.logo) {
-    const h = layout.ink;
-    const w = h * LOGO_RATIO;
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(spec.logo, layout.left + layout.width - w, H - layout.margin - h, w, h);
+    ctx.drawImage(spec.logo, left + width - logoWidth, H - layout.margin - layout.ink, logoWidth, layout.ink);
   }
-  return layout.slots;
+  return slots;
+}
+
+export function drawBanner(canvas: HTMLCanvasElement, spec: BannerSpec, size: SizeId, fontFamily: string, scale = BANNER_SCALE): Slot[] {
+  const tiles = spec.ids.map((id, i) => ({ art: spec.art[i], label: spec.numbers ? `#${id}` : undefined }));
+  return drawCard(canvas, { ground: spec.ground, line: spec.line, logo: spec.logo, tiles }, size, fontFamily, scale);
+}
+
+/** The site's own type, by the name a canvas can use. */
+export function canvasFont(): string {
+  const probe = document.createElement('span');
+  probe.style.fontFamily = 'var(--font-departure-mono)';
+  probe.style.position = 'fixed';
+  probe.style.visibility = 'hidden';
+  document.body.appendChild(probe);
+  const family = getComputedStyle(probe).fontFamily;
+  document.body.removeChild(probe);
+  return family && !family.includes('var(') ? `${family}, ui-monospace, monospace` : 'ui-monospace, monospace';
 }
 
 export function loadImage(url: string): Promise<HTMLImageElement> {

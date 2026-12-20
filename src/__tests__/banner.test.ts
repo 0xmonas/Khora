@@ -103,6 +103,17 @@ describe('sheetLayout', () => {
     expect(tileLine(880)).toBe(2);
   });
 
+  it('keeps room above every tile when its label goes outside it', () => {
+    for (const n of [1, 6, 14, 24]) {
+      const room = 22;
+      const l = sheetLayout(n, 'square', { eyebrow: true, brand: true, labelRoom: room });
+      const rows = [...new Set(l.slots.map((s) => s.y))].sort((a, b) => a - b);
+      expect(rows[0] - room).toBeGreaterThanOrEqual(l.margin + l.head);
+      for (let r = 1; r < rows.length; r++) expect(rows[r] - room).toBeGreaterThanOrEqual(rows[r - 1] + l.slots[0].h);
+      expect(Math.max(...l.slots.map((s) => s.y + s.h))).toBeLessThanOrEqual(SIZES.square.h - l.margin - l.foot);
+    }
+  });
+
   it('rounds the corners of a tile a little, never under two pixels', () => {
     expect(tileRadius(880)).toBe(13);
     expect(tileRadius(312)).toBe(5);
