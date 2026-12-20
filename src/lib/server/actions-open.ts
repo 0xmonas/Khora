@@ -26,7 +26,7 @@ import { toAgentDataURI } from '@/utils/helpers/exportFormats';
 const SITE = `https://${CONNECTOR_HOST}`;
 
 // The skill as it is published under public/skills: the skill itself, then its guides in reading order
-const SKILL_FILES = ['booa', 'security', 'connect', 'actions', 'wallets', 'access', 'agentbind', 'coinbase-wallet', 'bankr', 'ows', 'walletconnect', 'opensea'];
+const SKILL_FILES = ['booa', 'security', 'connect', 'actions', 'wallets', 'access', 'agentbind', 'coinbase-wallet', 'bankr', 'ows', 'walletconnect', 'opensea', 'token-accounts'];
 const skillPath = (file: string) => (file === 'booa' ? 'SKILL.md' : `references/${file}.md`);
 const skillTexts = new Map<string, Promise<string>>();
 /** One published skill file. The files only change with a deploy, so each is read once. */
@@ -122,7 +122,7 @@ export const OPEN_ACTIONS: Action[] = [
   },
   {
     name: 'skill', title: 'Read the BOOA skill',
-    description: 'The BOOA skill and its guides: the security rules, first setup, every call, choosing a wallet tool (with the list of agent tools ethereum.org keeps), giving an agent access, AgentBind, and one guide a wallet tool. With no file it lists them; with a file it returns that file as text. No sign-in.',
+    description: 'The BOOA skill and its guides: the security rules, first setup, every call, choosing a wallet tool (with the list of agent tools ethereum.org keeps), giving an agent access, AgentBind, one guide a wallet tool, and what to know about an NFT\'s own account (ERC-6551). With no file it lists them; with a file it returns that file as text. No sign-in.',
     inputSchema: obj({ file: { type: 'string', enum: SKILL_FILES, description: 'A file from the list.' } }, []),
     annotations: { ...READ, openWorldHint: false },
     run: async ({ file }: { file?: string }) => {

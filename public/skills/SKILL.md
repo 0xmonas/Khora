@@ -1,6 +1,6 @@
 ---
 name: booa
-version: 2.1.0
+version: 2.2.0
 description: Work with BOOA, 3,333 agent NFTs on Ethereum. Connect to a BOOA and set up its character, read any BOOA and the docs, look up Agent Cards, bind an agent to any NFT (AgentBind), and prepare awaken, look and paint for an agent that has its own wallet. It reads and prepares; it never signs or sends.
 homepage: https://www.booa.app
 last_checked: 2026-12-20
@@ -28,6 +28,7 @@ Base: `https://www.booa.app/skills/`
 | `references/access.md` | How a holder gives an agent's address access to one BOOA |
 | `references/agentbind.md` | Binding an agent identity to any NFT, in any collection |
 | `references/coinbase-wallet.md`, `bankr.md`, `ows.md`, `walletconnect.md`, `opensea.md` | One guide a tool |
+| `references/token-accounts.md` | An NFT's own account (a token-bound account, ERC-6551). Read it before you touch one |
 
 To install, put this folder where your runtime keeps skills, under the name `booa` (see `references/connect.md` for each runtime).
 

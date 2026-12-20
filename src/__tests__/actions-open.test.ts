@@ -136,7 +136,10 @@ describe('open actions: collection, docs and Agent Cards', () => {
 
   it('lists the skill and its guides and returns one as text, wallets with the list ethereum.org keeps', async () => {
     const list = await run('skill', {}) as { files: { file: string; description: string; url: string }[] };
-    expect(list.files.map((f) => f.file)).toEqual(['booa', 'security', 'connect', 'actions', 'wallets', 'access', 'agentbind', 'coinbase-wallet', 'bankr', 'ows', 'walletconnect', 'opensea']);
+    expect(list.files.map((f) => f.file)).toEqual(['booa', 'security', 'connect', 'actions', 'wallets', 'access', 'agentbind', 'coinbase-wallet', 'bankr', 'ows', 'walletconnect', 'opensea', 'token-accounts']);
+    // A runtime that caps a skill's size has to be able to hold each file: the rules stay as short as they were
+    for (const f of list.files) expect((await run('skill', { file: f.file }) as { text: string }).text.length).toBeLessThan(16_000);
+    expect((await run('skill', { file: 'token-accounts' }) as { text: string }).text).toContain('ERC-6551');
     for (const f of list.files) expect(f.description.length).toBeGreaterThan(20);
     expect(list.files[0].url).toBe('https://www.booa.app/skills/SKILL.md');
     expect(list.files[1].url).toBe('https://www.booa.app/skills/references/security.md');
