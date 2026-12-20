@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { AppLogo } from '@/components/features/connect/AppLogo';
+import { CONNECT_APPS, GROK_BOT_URL } from '@/lib/connect-apps';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
 const APP = 'group block w-full text-center outline-none';
@@ -42,6 +44,40 @@ export function BooaTools({ tools, className = '', grid = 'grid-cols-3 sm:grid-c
               ))}
             </span>
             <span className={NAME} style={font}>Studio</span>
+          </Link>
+        </li>
+      </ul>
+    </nav>
+  );
+}
+
+const logoOf = (name: string) => CONNECT_APPS.find((app) => app.name === name)!.logo;
+const MORE = ['Claude', 'ChatGPT', 'VS Code', 'Grok Build'].map(logoOf);
+
+/**
+ * Where an awake BOOA's agent can be taken, drawn as BooaTools draws its apps: the ready-made BOOA bot,
+ * and the connect page for every other AI app.
+ */
+export function AgentApps({ className = '' }: { className?: string }) {
+  return (
+    <nav aria-label="Add this agent to your AI" className={`space-y-3 ${className}`}>
+      <p className="text-[10px] uppercase tracking-wider text-muted-foreground" style={font}>Add to your AI</p>
+      <ul className="grid grid-cols-4 gap-x-2 gap-y-3">
+        <li>
+          <a href={GROK_BOT_URL} target="_blank" rel="noopener noreferrer" className={APP}>
+            <span className={FACE}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/connect-apps/${logoOf('Grok Bot').src}`} alt="" className="w-full h-full object-cover" />
+            </span>
+            <span className={NAME} style={font}>Grok Bot</span>
+          </a>
+        </li>
+        <li>
+          <Link href="/connect" className={APP}>
+            <span className={`${FACE} grid grid-cols-2 gap-1 p-1.5`}>
+              {MORE.map((logo) => <AppLogo key={logo.src} logo={logo} className="w-full h-full rounded-[3px]" />)}
+            </span>
+            <span className={NAME} style={font}>More</span>
           </Link>
         </li>
       </ul>

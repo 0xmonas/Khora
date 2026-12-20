@@ -175,7 +175,7 @@ export const BOOA_ACTIONS: Action[] = [
   },
   {
     name: 'prepare_awaken', title: 'Prepare: awaken a BOOA',
-    description: 'Prepares the unsigned transaction that awakens a BOOA: it binds the NFT to a new ERC-8004 agent identity through the adapter, so the identity follows the NFT. `from` is the wallet that will send it: the one that holds the BOOA, or one its holder gave access to. Refused when the BOOA is already awake. No sign-in: an asleep BOOA has no agent to sign in as, and the contract refuses any other sender.',
+    description: 'Prepares the unsigned transaction that awakens a BOOA: it binds the NFT to a new ERC-8004 agent identity through the adapter, so the identity follows the NFT. `from` is the wallet that will send it: the one that holds the BOOA, or one its holder gave access to. Refused when the BOOA is already awake. No sign-in: a BOOA that is not awake has no agent to sign in as, and the contract refuses any other sender.',
     inputSchema: obj({ id: ID, from: ADDRESS }, ['id', 'from']), annotations: PREPARE,
     run: async ({ id, from }: { id: number; from: string }, { ip }) => {
       const { holder, role } = await booaAccess(id, from);

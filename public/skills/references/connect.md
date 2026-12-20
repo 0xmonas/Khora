@@ -77,6 +77,6 @@ Ask: "Do you want me to act on chain for this BOOA, and do I have a wallet?"
 
 Setting up a wallet is done by your operator, not by you. Never ask for a private key or a recovery phrase, and never read one.
 
-## 6. If the BOOA is asleep
+## 6. If the BOOA is not awake
 
-An asleep BOOA can be read and voiced. Its look and paint can be saved only after it is awakened. If your operator wants that and your wallet holds the BOOA or has access, `prepare_awaken` prepares the transaction (`actions.md`). Awakening cannot be undone.
+A BOOA that is not awake can be read and voiced. Its look and paint can be saved only after it is awakened. If your operator wants that and your wallet holds the BOOA or has access, `prepare_awaken` prepares the transaction (`actions.md`). Awakening cannot be undone.

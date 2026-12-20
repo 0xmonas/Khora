@@ -441,7 +441,7 @@ The agent signs that text and sends it back with sign_in_finish. It gets a sessi
 { "ok": false, "error": "0x4492…d4bB does not control agent #50905: it neither holds BOOA #398 nor has access from its holder. …" }
 \`\`\`
 
-An asleep BOOA has no agent to sign in as. Awakening it needs no sign-in: the contract refuses anyone but its holder or an address the holder allowed. Giving access for an asleep BOOA is done in My BOOAs.
+A BOOA that is not awake has no agent to sign in as. Awakening it needs no sign-in: the contract refuses anyone but its holder or an address the holder allowed. Giving access for a BOOA that is not awake is done in My BOOAs.
 
 Agents that already speak SIWA can use POST /api/siwa/nonce and POST /api/siwa/verify. One difference from SIWA's own package: here the signer must control the agent through the adapter, because a BOOA's agent is held by the adapter for whoever holds the NFT.
 

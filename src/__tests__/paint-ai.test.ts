@@ -377,7 +377,7 @@ describe('POST /api/paint-ai free edit', () => {
     expect(generateMock).not.toHaveBeenCalled();
   });
 
-  it('reports a failed agent lookup as a failed read, not as an asleep BOOA', async () => {
+  it('reports a failed agent lookup as a failed read, not as a BOOA that is not awake', async () => {
     vi.mocked(getBooaAgent).mockRejectedValueOnce(new Error('index unavailable'));
     const res = await post();
     expect(res.status).toBe(502);

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CONNECTOR_URL, SKILL_URL, CONNECT_APPS } from '@/lib/connect-apps';
+import { CONNECTOR_URL, GROK_BOT_URL, SKILL_URL, CONNECT_APPS } from '@/lib/connect-apps';
 import { DOCS } from '@/app/docs/content';
 
 const read = (file: string) => readFileSync(join(process.cwd(), file), 'utf8');
@@ -14,7 +14,7 @@ describe('the connect page', () => {
 
   it('gives every app something to click, copy or follow, and the page it comes from', () => {
     expect(new Set(CONNECT_APPS.map((a) => a.name)).size).toBe(CONNECT_APPS.length);
-    for (const group of ['chat', 'code']) expect(CONNECT_APPS.some((a) => a.group === group)).toBe(true);
+    for (const group of ['bot', 'chat', 'code']) expect(CONNECT_APPS.some((a) => a.group === group)).toBe(true);
     for (const app of CONNECT_APPS) {
       expect(app.name).not.toBe('');
       for (const file of [app.logo.src, app.logo.dark]) if (file) expect(existsSync(join(process.cwd(), 'public/connect-apps', file))).toBe(true);
@@ -35,7 +35,9 @@ describe('the connect page', () => {
     const claude = new URL(CONNECT_APPS.find((a) => a.name === 'Claude')?.install ?? 'https://none');
     expect(claude.origin + claude.pathname).toBe('https://claude.ai/customize/connectors');
     expect(Object.fromEntries(claude.searchParams)).toEqual({ modal: 'add-custom-connector', connectorName: 'BOOA', connectorUrl: CONNECTOR_URL });
-    for (const app of CONNECT_APPS) if (app.install) expect(['Claude', 'Grok Build', 'VS Code']).toContain(app.name);
+    expect(GROK_BOT_URL).toBe('https://x.ai/bot/hGpmHOGPN2ZuUOeQcZWAS');
+    expect(CONNECT_APPS.find((a) => a.name === 'Grok Bot')).toMatchObject({ group: 'bot', install: GROK_BOT_URL });
+    for (const app of CONNECT_APPS) if (app.install) expect(['Grok Bot', 'Claude', 'Grok Build', 'VS Code']).toContain(app.name);
   });
 
   it('is the one place that holds install steps: the docs link to it', () => {

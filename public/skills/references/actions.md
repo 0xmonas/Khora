@@ -314,7 +314,7 @@ POST /api/v1/actions/prepare_clear      {"session": "…", "id": 398, "part": "p
 
 ### prepare_permission
 
-Only for a wallet that holds the BOOA and is signed in, so the BOOA must be awake. For an asleep BOOA the holder gives access in My BOOAs.
+Only for a wallet that holds the BOOA and is signed in, so the BOOA must be awake. For a BOOA that is not awake the holder gives access in My BOOAs.
 
 ```
 POST /api/v1/actions/prepare_permission      {"session": "…", "id": 398, "agent": "0x…", "allow": true}

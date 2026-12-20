@@ -69,7 +69,7 @@ A permission that names a different right, for another app, does not grant BOOA 
 ## Where to do it
 
 - In My BOOAs (booa.app/studio/my-booas), pick the BOOA and use "Agent access": paste the agent's address, read what it gets, confirm one transaction. The same card lists every address that can manage that BOOA, including collection-wide and wallet-wide entries made elsewhere, and takes each back with one button.
-- A wallet that holds the BOOA and is signed in can also ask for it: the action `prepare_permission` returns the transaction below, unsigned (`actions.md`). Signing in needs an awake BOOA, so for an asleep one use My BOOAs.
+- A wallet that holds the BOOA and is signed in can also ask for it: the action `prepare_permission` returns the transaction below, unsigned (`actions.md`). Signing in needs an awake BOOA, so for one that is not awake use My BOOAs.
 
 ## The transaction
 

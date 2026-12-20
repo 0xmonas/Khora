@@ -26,7 +26,7 @@ import { PaintCanvas, type PaintAiResult } from '@/components/features/booa/Pain
 import { sfx } from '@/lib/sounds';
 import { downloadFormat } from '@/components/features/booa/TokenDetail';
 import { Rewind } from '@/components/features/booa/Rewind';
-import { BooaTools, type BooaTool } from '@/components/features/booa/BooaTools';
+import { AgentApps, BooaTools, type BooaTool } from '@/components/features/booa/BooaTools';
 import { LinkAgentWalletModal } from '@/components/features/booa/LinkAgentWalletModal';
 import { AgentAccess } from '@/components/features/booa/AgentAccess';
 import { getAdapterAddress } from '@/lib/contracts/booa-adapter';
@@ -738,7 +738,7 @@ export default function MyBooasPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={`${LABEL} mr-1`} style={font}>Your BOOAs</span>
                       <div className="inline-flex gap-1 p-1 rounded-md bg-neutral-100 dark:bg-neutral-900">
-                        {([['all', 'All', boois.length], ['agent', 'Agents', agentCount], ['asleep', 'Asleep', boois.length - agentCount]] as const).map(([k, label, n]) => (
+                        {([['all', 'All', boois.length], ['agent', 'Agents', agentCount], ['asleep', 'Not awake', boois.length - agentCount]] as const).map(([k, label, n]) => (
                           <button key={k} onClick={() => { sfx.playClick(); setPickFilter(k); }} aria-pressed={pickFilter === k}
                             className={`text-[10px] uppercase tracking-wider whitespace-nowrap px-2.5 min-[1440px]:px-1.5 py-1 rounded transition-colors ${pickFilter === k ? 'bg-background dark:bg-neutral-700 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`} style={font}>
                             {label} <span className="opacity-60">{n}</span>
@@ -844,7 +844,7 @@ export default function MyBooasPage() {
                                 </span>
                               )}
                               <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md border ${agentId ? 'border-green-500/40 text-green-600 dark:text-green-400' : 'border-neutral-200 dark:border-neutral-800 text-muted-foreground'}`} style={font}>
-                                {agentId ? 'Awake' : 'Asleep'}
+                                {agentId ? 'Awake' : 'Not awake'}
                               </span>
                             </span>
                           </div>
@@ -913,6 +913,7 @@ export default function MyBooasPage() {
                               </Link>
                             </>
                           )}
+                          {agentId && <AgentApps className="pt-3 border-t border-neutral-200 dark:border-neutral-800" />}
                           <AgentRecords tokenId={Number(selected.tokenId)} viewer={address ?? null} />
                         </div>
 

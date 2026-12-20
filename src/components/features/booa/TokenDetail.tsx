@@ -10,7 +10,7 @@ import { getV2Address } from '@/lib/contracts/booa-v2';
 import { shape } from 'wagmi/chains';
 import type { BooaAgent } from '@/types/agent';
 import type { GalleryToken } from '@/hooks/useGalleryTokens';
-import { BooaTools, type BooaTool } from './BooaTools';
+import { AgentApps, BooaTools, type BooaTool } from './BooaTools';
 import { Rewind } from './Rewind';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
@@ -207,7 +207,7 @@ export function TokenDetail({ token }: { token: GalleryToken }) {
                 <span className="text-xs text-foreground" style={font}>Agent</span>
                 {live && (
                   <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md border ${agent ? 'border-green-500/40 text-green-600 dark:text-green-400' : 'border-neutral-200 dark:border-neutral-800 text-muted-foreground'}`} style={font}>
-                    {agent ? 'Awake' : 'Asleep'}
+                    {agent ? 'Awake' : 'Not awake'}
                   </span>
                 )}
               </div>
@@ -249,6 +249,7 @@ export function TokenDetail({ token }: { token: GalleryToken }) {
                   </dl>
                 </>
               )}
+              {agent && <AgentApps className="pt-3 border-t border-neutral-200 dark:border-neutral-800" />}
               <AgentRecords tokenId={Number(token.tokenId)} viewer={address ?? null} />
             </div>
           )}

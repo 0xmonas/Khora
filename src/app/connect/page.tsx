@@ -15,7 +15,8 @@ const cells = 'grid gap-px bg-neutral-200 dark:bg-neutral-800 border border-neut
 const LINK = 'underline underline-offset-4 hover:text-foreground';
 
 const GROUPS: { group: ConnectApp['group']; title: string; grid: string }[] = [
-  { group: 'chat', title: 'Chat apps', grid: 'md:grid-cols-2 min-[1600px]:grid-cols-4' },
+  { group: 'bot', title: 'Ready-made bot', grid: 'max-w-xl' },
+  { group: 'chat', title: 'Chat apps', grid: 'lg:grid-cols-3' },
   { group: 'code', title: 'Coding agents', grid: 'md:grid-cols-2 min-[1600px]:grid-cols-3' },
 ];
 

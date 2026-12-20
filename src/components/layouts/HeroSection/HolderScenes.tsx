@@ -38,7 +38,7 @@ async function awakenScript(a: Act<AwakenS>) {
   await a.set({ working: false, awake: true });
   await a.move(REST);
   await a.wait(2600);
-  // Back to sleep for the next round
+  // Not awake again for the next round
   await a.set({ awake: false });
   await a.wait(900);
 }

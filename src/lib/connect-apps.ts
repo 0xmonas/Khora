@@ -1,5 +1,7 @@
 export const CONNECTOR_URL = 'https://www.booa.app/api/mcp';
 export const SKILL_URL = 'https://www.booa.app/skills/SKILL.md';
+/** The BOOA bot shared as a Grok Bot template: the whole skill, ready to add. */
+export const GROK_BOT_URL = 'https://x.ai/bot/hGpmHOGPN2ZuUOeQcZWAS';
 
 /** What to say once the connector is added, and what to say to an agent that installs the skill. */
 export const TRY_LINE = 'Use the BOOA connector and show me BOOA #398.';
@@ -10,8 +12,8 @@ export type ConnectApp = {
   /** The app's own mark, from public/connect-apps (sources listed there). `dark` is its version for a dark page;
    *  `tile` marks artwork drawn as a whole square (an app icon, or a glyph with its clear space) that fills its frame. */
   logo: { src: string; dark?: string; tile?: boolean };
-  /** A chat app is set up from its settings; a coding agent from a terminal or a config file. */
-  group: 'chat' | 'code';
+  /** A ready-made bot is added whole; a chat app is set up from its settings; a coding agent from a terminal or a config file. */
+  group: 'bot' | 'chat' | 'code';
   /** A link that adds the connector inside the app, where the app documents such a link. */
   install?: string;
   /** The app's own page where a connector is added. The address is copied on the way there. */
@@ -26,6 +28,15 @@ export type ConnectApp = {
 };
 
 export const CONNECT_APPS: ConnectApp[] = [
+  {
+    name: 'Grok Bot',
+    logo: { src: 'grok.png', tile: true },
+    group: 'bot',
+    install: GROK_BOT_URL,
+    steps: ['Grok Bot opens the BOOA bot. Choose Add to Grok Bot', 'It comes with the whole BOOA skill, its rules and a first conversation', 'Tell it which BOOA you hold, or ask it to show you one'],
+    note: 'Needs the Grok Bot app. Nothing of yours is in the bot: it is a copy you own.',
+    source: 'https://docs.grok.com/grok-bot/bots',
+  },
   {
     name: 'Claude',
     logo: { src: 'claude.svg' },
@@ -51,13 +62,6 @@ export const CONNECT_APPS: ConnectApp[] = [
     open: 'https://grok.com/connectors',
     steps: ['Click New Connector, then Custom', 'Paste the address'],
     source: 'https://docs.grok.com/grok/connectors',
-  },
-  {
-    name: 'Grok Bot',
-    logo: { src: 'grok.png', tile: true },
-    group: 'chat',
-    steps: ['In the desktop app open Connect apps, then Add a custom connector', 'Name it and choose Type: Remote HTTPS', 'Paste the address as the Server URL, then Add plugin'],
-    source: 'https://docs.grok.com/grok-bot/computer-and-apps',
   },
   {
     name: 'Claude Code',
