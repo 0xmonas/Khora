@@ -1,8 +1,8 @@
 import { inkOn } from './agent-cards';
-import { SIZES, sheetLayout, type SizeId, type Slot } from './banner';
+import { SIZES, sheetLayout, tileLine, tileRadius, type SizeId, type Slot } from './banner';
 
 export const GROUNDS = {
-  black: { label: 'Black', bg: '#0a0a0a' },
+  black: { label: 'Black', bg: '#000000' },
   charcoal: { label: 'Charcoal', bg: '#1c1c1c' },
   paper: { label: 'Paper', bg: '#f5f5f3' },
 } as const;
@@ -46,6 +46,7 @@ export function drawBanner(canvas: HTMLCanvasElement, spec: BannerSpec, size: Si
   const light = inkOn(spec.ground) === 'dark';
   const fg = light ? '#0a0a0a' : '#ffffff';
   const faint = light ? 'rgba(10,10,10,0.08)' : 'rgba(255,255,255,0.08)';
+  const outline = light ? 'rgba(10,10,10,0.2)' : 'rgba(255,255,255,0.22)';
   const line = spec.line.trim();
   const layout = sheetLayout(spec.ids.length, size, { eyebrow: !!line, brand: !!spec.logo });
 
@@ -54,6 +55,10 @@ export function drawBanner(canvas: HTMLCanvasElement, spec: BannerSpec, size: Si
     // Whole canvas pixels: a pixel drawing on a half pixel comes out soft.
     const s = { x: Math.round(raw.x * scale) / scale, y: Math.round(raw.y * scale) / scale, w: raw.w, h: raw.h };
     const picture = spec.art[i];
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(s.x, s.y, s.w, s.h, tileRadius(s.w));
+    ctx.clip();
     if (picture) ctx.drawImage(picture, s.x, s.y, s.w, s.h);
     else {
       ctx.fillStyle = faint;
@@ -70,17 +75,26 @@ export function drawBanner(canvas: HTMLCanvasElement, spec: BannerSpec, size: Si
       ctx.fillStyle = fg;
       ctx.fillText(label, s.x + inset + pad, s.y + inset + pad * 0.7 + px * 0.82);
     }
+    ctx.restore();
+    const stroke = tileLine(s.w);
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = stroke;
+    ctx.beginPath();
+    ctx.roundRect(s.x + stroke / 2, s.y + stroke / 2, s.w - stroke, s.h - stroke, Math.max(0, tileRadius(s.w) - stroke / 2));
+    ctx.stroke();
   });
 
   if (line) {
     ctx.font = `${layout.eyebrowPx}px ${fontFamily}`;
     ctx.fillStyle = fg;
-    ctx.fillText(clip(ctx, line.toUpperCase(), layout.width), layout.left, layout.margin + layout.eyebrowPx * 0.85);
+    // The baseline sits one capital under the margin, so the letters start exactly at it.
+    ctx.fillText(clip(ctx, line.toUpperCase(), layout.width), layout.left, layout.margin + layout.ink);
   }
   if (spec.logo) {
-    const h = layout.logoHeight;
+    const h = layout.ink;
     const w = h * LOGO_RATIO;
-    ctx.drawImage(spec.logo, Math.round((W - w) / 2), H - layout.margin - h, w, h);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(spec.logo, layout.left + layout.width - w, H - layout.margin - h, w, h);
   }
   return layout.slots;
 }

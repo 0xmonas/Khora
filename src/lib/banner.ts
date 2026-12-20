@@ -14,48 +14,75 @@ export const LINE_MAX = 40;
 
 export type Slot = { x: number; y: number; w: number; h: number };
 
-const METRICS: Record<SizeId, { m: number; eyebrow: number; footer: number }> = {
-  square: { m: 80, eyebrow: 26, footer: 24 },
-  x: { m: 80, eyebrow: 22, footer: 22 },
-  header: { m: 80, eyebrow: 22, footer: 22 },
-  og: { m: 80, eyebrow: 22, footer: 22 },
-  story: { m: 96, eyebrow: 30, footer: 26 },
+/** Departure Mono's capitals are 8 of its 11 pixels tall. */
+export const CAP = 8 / 11;
+
+/** `ink` is the height of the logo and of the capitals in the line above: one size, so the two bands match. */
+const METRICS: Record<SizeId, { m: number; ink: number }> = {
+  square: { m: 80, ink: 28 },
+  x: { m: 80, ink: 24 },
+  header: { m: 80, ink: 24 },
+  og: { m: 80, ink: 24 },
+  story: { m: 96, ink: 32 },
 };
 
-/** `n` square tiles in a w by h area: the column count that draws them largest. A tie goes to more columns. */
+/** A tile's corners are rounded a little, enough to tell one picture from the next. */
+export const tileRadius = (side: number) => Math.max(2, Math.round(side * 0.015));
+
+/** Width of the thin line round a tile: most BOOAs share the ground's black, and the line is what tells them apart. */
+export const tileLine = (side: number) => Math.max(1, Math.round(side / 400));
+
+/** A grid of full rows is taken while its tiles stay at least this large beside the largest possible. */
+const FULL_ROWS_WORTH = 0.75;
+
+/**
+ * `n` square tiles in a w by h area. Full rows first (six is three and three, fifty is ten by five),
+ * as long as that keeps the tiles near their largest; otherwise the column count that draws them
+ * largest, a tie going to more columns.
+ */
 export function gridPlan(n: number, w: number, h: number, gap: number): { cols: number; rows: number; side: number } {
   let best = { cols: 1, rows: n, side: 0 };
+  let full: typeof best | null = null;
   for (let cols = 1; cols <= n; cols++) {
     const rows = Math.ceil(n / cols);
     const side = Math.floor(Math.min((w - (cols - 1) * gap) / cols, (h - (rows - 1) * gap) / rows));
     if (side >= best.side) best = { cols, rows, side };
+    if (n % cols === 0 && (!full || side >= full.side)) full = { cols, rows, side };
   }
-  return best;
+  return full && full.side >= best.side * FULL_ROWS_WORTH ? full : best;
+}
+
+/** How many tiles each row holds: as even as the count allows, the fuller rows first. */
+export function rowCounts(n: number, rows: number): number[] {
+  const base = Math.floor(n / rows);
+  return Array.from({ length: rows }, (_, r) => base + (r < n % rows ? 1 : 0));
 }
 
 export type SheetLayout = {
   slots: Slot[];
   margin: number;
-  /** Height kept above the tiles for the holder's line, 0 without one. */
+  /** Height kept above the tiles for the holder's line and below them for the logo: the same on both sides. */
   head: number;
-  /** Height kept below the tiles for the logo, 0 without it. */
   foot: number;
   /** Where the tiles start and how wide they run: the line above aligns with them. */
   left: number;
   width: number;
+  /** Font size of the line above: its capitals come out `ink` tall. */
   eyebrowPx: number;
-  logoHeight: number;
+  ink: number;
 };
 
 export function sheetLayout(n: number, size: SizeId, opts: { eyebrow: boolean; brand: boolean }): SheetLayout {
   const { w: W, h: H } = SIZES[size];
   const mt = METRICS[size];
   const margin = Math.round(mt.m * 0.6);
-  const eyebrowPx = Math.round(mt.eyebrow * 1.5);
-  const logoHeight = Math.round(mt.footer * 2.2);
-  const head = opts.eyebrow ? Math.round(mt.eyebrow * 2.6) : 0;
-  const foot = opts.brand ? logoHeight + Math.round(mt.footer * 1.2) : 0;
-  const base = { margin, head, foot, eyebrowPx, logoHeight };
+  const ink = mt.ink;
+  const eyebrowPx = ink / CAP;
+  // One of the two is enough to keep both bands: the tiles stay in the middle of the card.
+  const band = opts.eyebrow || opts.brand ? ink + Math.round(margin * 0.5) : 0;
+  const head = band;
+  const foot = band;
+  const base = { margin, head, foot, eyebrowPx, ink };
   if (n <= 0) return { ...base, slots: [], left: margin, width: W - 2 * margin };
 
   // Many BOOAs: the space between them shrinks with them.
@@ -68,16 +95,14 @@ export function sheetLayout(n: number, size: SizeId, opts: { eyebrow: boolean; b
   const gh = plan.rows * s + (plan.rows - 1) * gap;
   const x0 = margin + (aw - gw) / 2;
   const y0 = margin + head + (ah - gh) / 2;
-  const slots = Array.from({ length: n }, (_, i) => {
-    const row = Math.floor(i / plan.cols);
-    const inRow = row === plan.rows - 1 ? n - row * plan.cols : plan.cols;
-    return {
-      x: x0 + ((plan.cols - inRow) * (s + gap)) / 2 + (i % plan.cols) * (s + gap),
+  const slots = rowCounts(n, plan.rows).flatMap((inRow, row) =>
+    Array.from({ length: inRow }, (_, col) => ({
+      x: x0 + ((plan.cols - inRow) * (s + gap)) / 2 + col * (s + gap),
       y: y0 + row * (s + gap),
       w: s,
       h: s,
-    };
-  });
+    })),
+  );
   return { ...base, slots, left: x0, width: gw };
 }
 
