@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { allCollectionRows, cardGradient, toUnbound, tokenUrl, inkOn, numberColour, pickBackground, pictureColours, wash, sortCollections, cardLinks, cardParams, cardPath, collectionFromQuery, collectionPath, collectionsUrl, hitsToCards, tokensToPage, tokensUrl, ownName, pageOfCards, pickAccent, pickAccents, safeImage, toCard } from '@/lib/agent-cards';
+import { agentsUrl, orderFor, toCollections, allCollectionRows, boundPage, collectionStats, fullBanner, toCollectionInfo, cardGradient, toUnbound, tokenUrl, inkOn, numberColour, pickBackground, pictureColours, wash, sortCollections, cardLinks, cardParams, cardPath, collectionFromQuery, collectionPath, collectionsUrl, hitsToCards, tokensToPage, tokensUrl, ownName, pageOfCards, pickAccent, pickAccents, safeImage, toCard } from '@/lib/agent-cards';
 
 const NORMIE = {
   chain: 'mainnet', boundAddress: '0x9eb6e2025b64f340691e424b7fe7022ffde12438', tokenId: '5957', agentId: '57290',
@@ -38,7 +38,7 @@ describe('agent cards', () => {
       chain: 'mainnet', contract: '0x9eb6e2025b64f340691e424b7fe7022ffde12438', tokenId: '5957', agentId: 57290,
       tokenName: 'Normie #5957', ownName: 'Dinor', collection: 'Normies', image: 'https://adapterscan.com/pic/abc.webp',
       about: 'The face that stares back.', services: ['web', 'A2A'], stars: 4,
-      holder: '0xbc820aa15ac023898048d2088ab5269f295ce384', wallet: null, ubid: '0x' + 'ab'.repeat(32),
+      holder: '0xbc820aa15ac023898048d2088ab5269f295ce384', wallet: null, ubid: '0x' + 'ab'.repeat(32), boundAt: null,
     });
   });
 
@@ -173,6 +173,67 @@ describe('agent cards', () => {
     expect(sortCollections(list, 'agents', first).map((x) => x.name)).toEqual(['big', 'undated', 'new', 'old']);
     expect(sortCollections(list, 'recent', first).map((x) => x.name)).toEqual(['big', 'old', 'new', 'undated']);
     expect(list.map((x) => x.name)).toEqual(['big', 'old', 'new', 'undated']);
+  });
+
+  it('pages a collection by when its agents were bound, newest or oldest first', () => {
+    const c = { chain: 'mainnet' as const, contract: '0x9eb6e2025b64f340691e424b7fe7022ffde12438' };
+    // The explorer lists the newest first, so newest pages from the start
+    expect(boundPage(c, 'newest', 48, 100)).toEqual({ url: agentsUrl(c, undefined, 48), take: 48 });
+    // and oldest pages from the end, taking only the rows not shown yet
+    expect(boundPage(c, 'oldest', 0, 100)).toEqual({ url: agentsUrl(c, undefined, 52), take: 48 });
+    expect(boundPage(c, 'oldest', 96, 100)).toEqual({ url: agentsUrl(c, undefined, 0), take: 4 });
+  });
+
+  it('reads a collection whose token list the explorer does not keep from its agent records', () => {
+    const [kitties, normies] = toCollections({ items: [
+      { chain: 'mainnet', address: '0x06012c8cf97bead5deae237070f9587f8e7a266d', name: 'CryptoKitties', registered: 7, listing: { state: 'toobig', tokens: 0 } },
+      { chain: 'mainnet', address: '0x9eb6e2025b64f340691e424b7fe7022ffde12438', name: 'Normies', registered: 3249, listing: { state: 'listed', tokens: 10000 } },
+    ] });
+    expect(kitties.noTokenList).toBe(true);
+    expect(normies.noTokenList).toBeUndefined();
+    // Token number, stars and name come from the token list, so without one the agents come newest first
+    expect(orderFor(kitties, 'token')).toBe('newest');
+    expect(orderFor(kitties, 'stars')).toBe('newest');
+    expect(orderFor(kitties, 'oldest')).toBe('oldest');
+    expect(orderFor(normies, 'stars')).toBe('stars');
+  });
+
+  it('keeps the day an agent was bound to its NFT', () => {
+    expect(toCard({ ...NORMIE, created: { timestamp: 1797693707 } })?.boundAt).toBe(1797693707);
+    expect(toCard({ ...NORMIE, created: { timestamp: 'soon' } })?.boundAt).toBeNull();
+    expect(toCard(NORMIE)?.boundAt).toBeNull();
+  });
+
+  it('reads a collection from OpenSea: safe links and a real date', () => {
+    const detail = {
+      collection: 'normies', banner_image_url: 'https://i2c.seadn.io/collection/normies/hero.png', created_date: '2026-02-18',
+      twitter_username: 'normiesART', project_url: 'https://normies.art', discord_url: 'javascript:alert(1)',
+    };
+    expect(toCollectionInfo(detail)).toEqual({
+      slug: 'normies', banner: 'https://i2c.seadn.io/collection/normies/hero.png', created: Date.UTC(2026, 1, 18) / 1000,
+      links: { opensea: 'https://opensea.io/collection/normies', x: 'https://x.com/normiesART', web: 'https://normies.art', discord: null },
+    });
+    // Someone else's text: anything that is not what it should be is left out
+    const odd = toCollectionInfo({ ...detail, twitter_username: 'a b/../x', created_date: 'yesterday', banner_image_url: 'http://x' })!;
+    expect(odd.links.x).toBeNull();
+    expect(odd.created).toBeNull();
+    expect(odd.banner).toBeNull();
+    expect(toCollectionInfo({ collection: '../admin' })).toBeNull();
+    // OpenSea's picture server is asked for the whole banner; a broken address shows none
+    expect(fullBanner('https://i2c.seadn.io/collection/normies/hero.png')).toBe('https://i2c.seadn.io/collection/normies/hero.png?w=2048');
+    expect(fullBanner('https://example.com/b.png')).toBe('https://example.com/b.png');
+    expect(fullBanner('https://[broken')).toBeNull();
+  });
+
+  it('counts collections, agents, chains and the collections first bound this week', () => {
+    const now = 1_800_000_000;
+    const list = [
+      { chain: 'mainnet' as const, contract: '0x1', name: 'a', image: null, agents: 10 },
+      { chain: 'base' as const, contract: '0x2', name: 'b', image: null, agents: 5 },
+      { chain: 'base' as const, contract: '0x3', name: 'c', image: null, agents: 1 },
+    ];
+    const first = { 'mainnet:0x1': now - 86_400, 'base:0x2': now - 30 * 86_400 };
+    expect(collectionStats(list, first, now)).toEqual({ collections: 3, agents: 16, chains: 2, thisWeek: 1 });
   });
 
   it('always makes a soft two-colour gradient: toward the second colour, a shade of one colour, or greys', () => {

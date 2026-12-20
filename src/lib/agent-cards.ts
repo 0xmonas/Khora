@@ -26,6 +26,8 @@ export interface AgentCard extends CardRef {
   wallet: string | null;
   /** The profile's id on Adapterscan. */
   ubid: string | null;
+  /** When the agent was bound to the NFT (unix seconds). */
+  boundAt: number | null;
 }
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -69,6 +71,7 @@ export function toCard(identity: unknown): AgentCard | null {
   const tokenName = text(p.subjectLabel, 80) || `#${p.tokenId}`;
   const services = Array.isArray(card.services) ? card.services : [];
   const stars = Number((p.reputation as { stars?: unknown } | null)?.stars);
+  const boundAt = Number((p.created as { timestamp?: unknown } | null)?.timestamp);
   return {
     chain: p.chain, contract, tokenId: p.tokenId, agentId, tokenName,
     // The collection's name is not a name of the agent's own either
@@ -82,6 +85,7 @@ export function toCard(identity: unknown): AgentCard | null {
     holder: address(p.currentControllerHolder),
     wallet: address(p.agentWallet),
     ubid: typeof p.ubid === 'string' && /^0x[0-9a-f]{64}$/.test(p.ubid) ? p.ubid : null,
+    boundAt: Number.isSafeInteger(boundAt) && boundAt > 0 ? boundAt : null,
   };
 }
 
@@ -99,7 +103,11 @@ export function pageOfCards(json: unknown): { cards: AgentCard[]; total: number 
   return { cards: found, total: Number.isSafeInteger(total) && total >= found.length ? total : found.length };
 }
 
-export interface CardCollection { chain: CardChain; contract: string; name: string; image: string | null; agents: number }
+export interface CardCollection {
+  chain: CardChain; contract: string; name: string; image: string | null; agents: number;
+  /** The explorer keeps no token list for it (too big, or not listed), so its agents are read from their records. */
+  noTokenList?: true;
+}
 export function toCollections(json: unknown): CardCollection[] {
   const items = (json as { items?: unknown } | null)?.items;
   if (!Array.isArray(items)) return [];
@@ -107,7 +115,8 @@ export function toCollections(json: unknown): CardCollection[] {
     const contract = address(c?.address);
     const agents = Number(c?.registered);
     if (!isChain(c?.chain) || !contract || !(agents > 0)) return [];
-    return [{ chain: c.chain as CardChain, contract, name: text(c.name, 60) || contract.slice(0, 10), image: safeImage(c.image), agents }];
+    const listed = c?.listing?.state === 'listed';
+    return [{ chain: c.chain as CardChain, contract, name: text(c.name, 60) || contract.slice(0, 10), image: safeImage(c.image), agents, ...(listed ? {} : { noTokenList: true as const }) }];
   });
 }
 
@@ -147,7 +156,49 @@ export function sortCollections(list: CardCollection[], sort: CollectionSort, fi
   });
 }
 
-export type TokenSort = 'token' | 'stars' | 'name';
+/** The strip over the list: collections, their agents, chains, and collections first bound in the last week. */
+export function collectionStats(list: CardCollection[], firstBound: Record<string, number>, now: number) {
+  return {
+    collections: list.length,
+    agents: list.reduce((n, c) => n + c.agents, 0),
+    chains: new Set(list.map((c) => c.chain)).size,
+    thisWeek: list.filter((c) => firstBound[collectionKey(c)] > now - 7 * 86_400).length,
+  };
+}
+
+/** What a collection's banner shows, from its OpenSea page. */
+export interface CollectionInfo {
+  slug: string;
+  banner: string | null;
+  /** When the collection was made (unix seconds, day only). */
+  created: number | null;
+  links: { opensea: string; x: string | null; web: string | null; discord: string | null };
+}
+const https = (v: unknown) => (typeof v === 'string' && /^https:\/\/[^\s"'<>\\]{1,300}$/.test(v) ? v : null);
+/** A banner at full width: OpenSea's picture server sends a small square crop unless asked for one. */
+export function fullBanner(src: string | null): string | null {
+  if (!src || !URL.canParse(src)) return null;
+  const url = new URL(src);
+  if (url.hostname === 'i2c.seadn.io') url.searchParams.set('w', '2048');
+  return url.toString();
+}
+/** A collection's OpenSea page, read as someone else's text: anything not what it should be is left out. */
+export function toCollectionInfo(detail: unknown): CollectionInfo | null {
+  const d = (detail ?? {}) as Record<string, unknown>;
+  if (typeof d.collection !== 'string' || !/^[a-z0-9_-]{1,100}$/.test(d.collection)) return null;
+  const day = typeof d.created_date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d.created_date) ? Date.parse(`${d.created_date.slice(0, 10)}T00:00:00Z`) / 1000 : NaN;
+  const x = typeof d.twitter_username === 'string' && /^[A-Za-z0-9_]{1,15}$/.test(d.twitter_username) ? `https://x.com/${d.twitter_username}` : null;
+  return {
+    slug: d.collection,
+    banner: https(d.banner_image_url),
+    created: Number.isFinite(day) ? day : null,
+    links: { opensea: `https://opensea.io/collection/${d.collection}`, x, web: https(d.project_url), discord: https(d.discord_url) },
+  };
+}
+
+export type TokenSort = 'token' | 'stars' | 'name' | 'newest' | 'oldest';
+/** The order a collection can be read in: without a token list only by when its agents were bound. */
+export const orderFor = (c: { noTokenList?: true }, sort: TokenSort): TokenSort => (c.noTokenList && sort !== 'newest' && sort !== 'oldest' ? 'newest' : sort);
 /** A collection's agents in the order asked for: by token number, by stars, or by name. */
 export const tokensUrl = (c: { chain: CardChain; contract: string }, sort: TokenSort, offset: number) =>
   `${API}/collection/${c.contract}/tokens?chain=${c.chain}&bound=yes&limit=${PAGE}&offset=${offset}${sort === 'token' ? '' : `&sort=${sort}`}`;
@@ -161,6 +212,16 @@ export function tokensToPage(json: unknown): { cards: AgentCard[]; total: number
 export const PAGE = 48;
 export const agentsUrl = (c: { chain: CardChain; contract: string }, tokenId?: string, offset = 0) =>
   `${API}/identities?chain=${c.chain}&bound=${c.contract}&registration=registered${tokenId ? `&tokenId=${tokenId}` : `&limit=${PAGE}&offset=${offset}`}`;
+
+/** The next page of a collection's agents by when they were bound, `read` of `total` shown already. The
+ *  explorer lists the newest first and has no other order, so the oldest are read from the end of its
+ *  list: take the first `take` rows of the page and turn them round. */
+export function boundPage(c: { chain: CardChain; contract: string }, sort: 'newest' | 'oldest', read: number, total: number) {
+  if (sort === 'newest') return { url: agentsUrl(c, undefined, read), take: PAGE };
+  const end = Math.max(0, total - read);
+  const start = Math.max(0, end - PAGE);
+  return { url: agentsUrl(c, undefined, start), take: end - start };
+}
 
 /** The search page with one collection open, for a card's way back. */
 export const collectionPath = (c: { chain: CardChain; contract: string; collection: string }) =>
@@ -305,6 +366,8 @@ const SITES: Record<CardChain, { explorer: string; token: (contract: string, id:
   robinhood: { explorer: 'https://robinhoodchain.blockscout.com', token: (c, id) => `/token/${c}/instance/${id}`, opensea: 'robinhood' },
 };
 
+export const openseaChain = (chain: CardChain) => SITES[chain].opensea;
+
 /** Where each fact on a card can be checked. Built from validated parts only. */
 export function cardLinks(card: AgentCard) {
   const site = SITES[card.chain];
@@ -331,3 +394,7 @@ export function toUnbound(json: unknown, ref: CardRef): UnboundToken | null {
 }
 
 export const shortAddress = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+/** A day as the cards write it: "Feb 18, 2026". */
+export const formatDay = (unix: number) => new Date(unix * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+/** A month, for where a whole day does not fit: "Feb 2026". */
+export const formatMonth = (unix: number) => new Date(unix * 1000).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });

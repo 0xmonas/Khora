@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowUpRight, Download } from 'lucide-react';
 import { toPng } from 'html-to-image';
-import { CARD_CHAINS, SAMPLE, cardGradient, cardLinks, collectionPath, inkOn, numberColour, pictureColours, wash, shortAddress, type AgentCard, type CardColours } from '@/lib/agent-cards';
+import { CARD_CHAINS, SAMPLE, cardGradient, cardLinks, collectionPath, formatDay, inkOn, numberColour, pictureColours, wash, shortAddress, type AgentCard, type CardColours } from '@/lib/agent-cards';
 import { AgentCardFace, Stars, cardStats, display, figure, mono, type CardCharacter, type CardScores } from './AgentCardFace';
 import { bindingLinks } from '@/components/features/AgentBindingCard';
 import type { Persona } from '@/lib/agent-persona';
@@ -63,7 +63,7 @@ export function AgentCardView({ card, art, liveArt, colours: given, scores, char
     ['HOLDER', card.holder ? shortAddress(card.holder) : 'Unknown', links.holder],
     ['AGENT WALLET', card.wallet ? shortAddress(card.wallet) : 'None', links.wallet],
     ['HOME', chain, links.token],
-    ['BINDING', 'Yes', adapter ? scan.contract : null],
+    ['BOUND', card.boundAt ? formatDay(card.boundAt) : 'Yes', adapter ? scan.contract : null],
   ];
   // Other sites are shown by their logo. Adapterscan publishes none, so it is named in the credit line.
   const elsewhere: { name: string; href: string | null; logo: string; darkLogo?: string; flip: string }[] = [

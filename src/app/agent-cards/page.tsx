@@ -3,7 +3,8 @@ import { unstable_cache } from 'next/cache';
 import { Header } from '@/components/layouts/Header';
 import { Footer } from '@/components/layouts/Footer';
 import { AgentSearch } from '@/components/features/agent-cards/AgentSearch';
-import { allCollectionRows, firstBoundUrl } from '@/lib/agent-cards';
+import { allCollectionRows, collectionKey, collectionStats, firstBoundUrl, toCollections, type CollectionInfo } from '@/lib/agent-cards';
+import { collectionInfo } from '@/lib/server/opensea-collections';
 
 export const metadata: Metadata = { title: 'Agent Cards', description: 'A card for any NFT that is a registered agent. Search every collection.' };
 
@@ -23,32 +24,44 @@ const firstBoundAt = (c: { chain: string; address: string; identities: number },
   return at;
 }, ['agent-cards-first-bound', c.chain, c.address], { revalidate: false })();
 
-/** Every collection's first-binding date, by "chain:contract". The explorer has no such order, so each
- *  collection is asked once, a few at a time and within a time limit; the ones not reached yet have no
- *  date, sort last, and are picked up the next time this page is rebuilt. */
-async function firstBindings(): Promise<Record<string, number>> {
-  const out: Record<string, number> = {};
-  try {
-    const items: unknown = await allCollectionRows(async (url) => {
-      const res = await fetch(url, { signal: AbortSignal.timeout(8000), next: { revalidate: 900 } });
-      return res.ok ? res.json() : null;
-    });
-    const queue = (Array.isArray(items) ? items : []).filter((c) => /^[a-z]+$/.test(c?.chain) && /^0x[0-9a-f]{40}$/.test(c?.address) && Number.isSafeInteger(c?.identities) && c.identities > 0);
-    const deadline = Date.now() + 20_000;
-    // The explorer allows 300 requests a minute. Dates read before come back without asking it again.
-    const gate = { refused: false };
-    const worker = async () => {
-      for (let c = queue.pop(); c && Date.now() < deadline; c = queue.pop()) {
-        try { out[`${c.chain}:${c.address}`] = await firstBoundAt(c, gate); } catch { /* undated for now */ }
-      }
-    };
-    await Promise.all(Array.from({ length: 4 }, worker));
-  } catch { /* no dates this time */ }
-  return out;
+/** Runs `each` over the list a few at a time until the time is up; what is not reached is picked up the
+ *  next time this page is rebuilt. */
+async function within<T>(list: T[], each: (item: T) => Promise<void>, workers = 4): Promise<void> {
+  const queue = [...list];
+  const deadline = Date.now() + 20_000;
+  const worker = async () => {
+    for (let item = queue.pop(); item && Date.now() < deadline; item = queue.pop()) {
+      try { await each(item); } catch { /* not this time */ }
+    }
+  };
+  await Promise.all(Array.from({ length: workers }, worker));
+}
+
+/** Every collection, its first-binding date and its OpenSea page, by "chain:contract". The explorer has no
+ *  such order, so each collection is asked once; one not reached yet has no date and sorts last. */
+async function collectionsWithDates() {
+  const firstBound: Record<string, number> = {};
+  const info: Record<string, CollectionInfo> = {};
+  const rows = await allCollectionRows(async (url) => {
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000), next: { revalidate: 900 } });
+    return res.ok ? res.json() : null;
+  }).catch(() => []);
+  const collections = toCollections({ items: rows });
+  const bound = (rows as { chain?: unknown; address?: unknown; identities?: unknown }[]).filter((c): c is { chain: string; address: string; identities: number } =>
+    typeof c?.chain === 'string' && /^[a-z]+$/.test(c.chain) && typeof c.address === 'string' && /^0x[0-9a-f]{40}$/.test(c.address) && Number.isSafeInteger(c.identities) && (c.identities as number) > 0);
+  // The explorer allows 300 requests a minute; dates and pages read before come back without asking again
+  const explorer = { refused: false };
+  const opensea = { refused: false };
+  await Promise.all([
+    within(bound, async (c) => { firstBound[`${c.chain}:${c.address}`] = await firstBoundAt(c, explorer); }),
+    within(collections, async (c) => { const found = await collectionInfo(c, opensea); if (found) info[collectionKey(c)] = found; }, 8),
+  ]);
+  return { collections, firstBound, info };
 }
 
 export default async function AgentCardsPage() {
-  const firstBound = await firstBindings();
+  const { collections, firstBound, info } = await collectionsWithDates();
+  const stats = collectionStats(collections, firstBound, Math.floor(Date.now() / 1000));
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Header />
@@ -64,10 +77,11 @@ export default async function AgentCardsPage() {
               <p className="text-xs text-muted-foreground/80" style={font}>
                 Agents, collections and stars come from{' '}
                 <a href="https://adapterscan.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">Adapterscan</a>, scores from{' '}
-                <a href="https://www.8004scan.io" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">8004scan</a>.
+                <a href="https://www.8004scan.io" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">8004scan</a>, collection pages from{' '}
+                <a href="https://opensea.io" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">OpenSea</a>.
               </p>
             </div>
-            <AgentSearch firstBound={firstBound} />
+            <AgentSearch collections={collections} firstBound={firstBound} info={info} stats={stats} />
           </div>
           <div className="hidden lg:block lg:col-span-1" />
         </div>

@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { CARD_CHAINS, cardGradient, numberColour, shortAddress, wash, type AgentCard, type CardColours } from '@/lib/agent-cards';
+import { CARD_CHAINS, cardGradient, formatDay, numberColour, shortAddress, wash, type AgentCard, type CardColours } from '@/lib/agent-cards';
 
 export interface CardScores { rank: string; overall: number; identity: number; service: number; trust: number; reach: number }
 /** What only a BOOA has: the character its NFT carries. */
@@ -84,7 +84,7 @@ export const AgentCardFace = forwardRef<HTMLDivElement, { card: AgentCard; art: 
         <div className="flex items-center justify-between h-10 px-6 border-t [border-top-style:solid] border-neutral-800 text-[9px] tracking-[0.12em] text-neutral-200">
           <span><span className="text-neutral-500">TOKEN</span> #{card.tokenId}</span>
           <span><span className="text-neutral-500">CHAIN</span> {chain.toUpperCase()}</span>
-          <span><span className="text-neutral-500">BINDING</span> YES</span>
+          <span><span className="text-neutral-500">BOUND</span> {card.boundAt ? formatDay(card.boundAt).toUpperCase() : 'YES'}</span>
         </div>
       </div>
     );

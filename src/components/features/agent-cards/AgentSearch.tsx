@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Search, X } from 'lucide-react';
+import { ArrowLeft, Search } from 'lucide-react';
 import {
-  CARD_CHAINS, agentsUrl, cardPath, collectionFromQuery, collectionKey, allCollectionRows, hitsToCards, sortCollections, pageOfCards, searchUrl, toCollections, tokensToPage, tokensUrl,
-  type AgentCard, type CardChain, type CardCollection, type CollectionSort, type TokenSort,
+  CARD_CHAINS, agentsUrl, cardPath, collectionFromQuery, boundPage, orderFor, collectionKey, collectionStats, formatMonth, hitsToCards, sortCollections, pageOfCards, searchUrl, tokensToPage, tokensUrl,
+  type AgentCard, type CardChain, type CardCollection, type CollectionInfo, type CollectionSort, type TokenSort,
 } from '@/lib/agent-cards';
 import { useLiveArt } from '@/hooks/useLiveArt';
+import { CollectionBanner } from './CollectionBanner';
 
 import logos from '@/lib/collection-logos.json';
 
@@ -19,30 +20,70 @@ const LOGOS = new Set<string>(logos);
 const logoOf = (c: CardCollection) => (LOGOS.has(collectionKey(c)) ? `/collection-logos/${c.chain}-${c.contract}.webp` : c.image);
 const pick = 'h-8 px-2 rounded-md border border-neutral-200 dark:border-neutral-800 bg-background text-xs text-foreground';
 
+/** How the collection list can be ordered. A collection's own age and its agents' age are not the same:
+ *  one goes by the day the NFT collection was made (OpenSea), the other by the day its first agent was bound. */
+const ORDERS = [
+  ['agents', 'Most agents'], ['recent', 'Just bound'],
+  ['made-new', 'Newest collection'], ['made-old', 'Oldest collection'],
+  ['agent-new', 'Newest agents'], ['agent-old', 'Oldest agents'],
+] as const;
+type ListOrder = (typeof ORDERS)[number][0];
+
+/** A collection as the collection list has it, when it is there: one opened from a card's link knows only its name. */
+const inList = (list: CardCollection[], c: CardCollection) => list.find((x) => collectionKey(x) === collectionKey(c)) ?? c;
+
+/** One page of an open collection, `read` rows in, in the order asked for; `known` is its agent count, 0
+ *  when not known. */
+async function listPage(c: CardCollection, order: TokenSort, read: number, known: number, signal: AbortSignal) {
+  const get = async (url: string) => {
+    const res = await fetch(url, { signal });
+    if (!res.ok) throw new Error(String(res.status));
+    return res.json();
+  };
+  if (order !== 'newest' && order !== 'oldest') {
+    const page = tokensToPage(await get(tokensUrl(c, order, read)));
+    // A page with no rows ends the list, whatever the total says
+    return { cards: page.cards, read: page.read ? read + page.read : page.total, total: page.total };
+  }
+  const total = known || pageOfCards(await get(agentsUrl(c, undefined, 0))).total;
+  const { url, take } = boundPage(c, order, read, total);
+  const cards = pageOfCards(await get(url)).cards.slice(0, take);
+  return { cards: order === 'oldest' ? cards.reverse() : cards, read: cards.length ? read + take : total, total };
+}
+
 /** Find an agent in any collection: by name, token number or address, or by opening a collection first. */
-export function AgentSearch({ firstBound }: { firstBound: Record<string, number> }) {
+export function AgentSearch({ collections, firstBound, info, stats }: {
+  collections: CardCollection[];
+  firstBound: Record<string, number>;
+  info: Record<string, CollectionInfo>;
+  stats: ReturnType<typeof collectionStats>;
+}) {
   const [q, setQ] = useState('');
   const [collection, setCollection] = useState<CardCollection | null>(null);
-  const [collections, setCollections] = useState<CardCollection[]>([]);
   const [results, setResults] = useState<AgentCard[]>([]);
   const [total, setTotal] = useState(0);
   // Rows read and rows there are in the open collection's list; not every row is an agent
   const [rows, setRows] = useState({ read: 0, total: 0 });
-  const [order, setOrder] = useState<CollectionSort>('agents');
+  const [order, setOrder] = useState<ListOrder>('agents');
   const [chain, setChain] = useState<CardChain | 'all'>('all');
   const [sort, setSort] = useState<TokenSort>('token');
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'failed'>('idle');
   const more = useRef<AbortController | null>(null);
   const live = useLiveArt(results);
 
+  // The day each collection was made, from its OpenSea page
+  const made = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const c of collections) { const day = info[collectionKey(c)]?.created; if (day) out[collectionKey(c)] = day; }
+    return out;
+  }, [collections, info]);
+  const byAgents = order === 'agent-new' || order === 'agent-old';
+  const listSort: CollectionSort = order === 'agents' || order === 'recent' ? order : order.endsWith('new') ? 'newest' : 'oldest';
+
   useEffect(() => {
-    const ctl = new AbortController();
     // A card's way back names its collection in the address
     const opened = collectionFromQuery(window.location.search.slice(1));
     if (opened) setCollection(opened);
-    allCollectionRows((url) => fetch(url, { signal: ctl.signal }).then((r) => (r.ok ? r.json() : null)))
-      .then((items) => setCollections(toCollections({ items }))).catch(() => {});
-    return () => ctl.abort();
   }, []);
 
   useEffect(() => {
@@ -54,12 +95,20 @@ export function AgentSearch({ firstBound }: { firstBound: Record<string, number>
       setState('loading');
       try {
         const inCollection = collection && (!term || TOKEN.test(term));
-        const res = await fetch(!inCollection ? searchUrl(term) : term ? agentsUrl(collection, term) : tokensUrl(collection, sort, 0), { signal: ctl.signal });
+        if (inCollection && !term) {
+          const open = inList(collections, collection);
+          const list = await listPage(open, orderFor(open, sort), 0, open.agents, ctl.signal);
+          setRows({ read: list.read, total: list.total });
+          setResults(list.cards);
+          setTotal(list.total);
+          setState('done');
+          return;
+        }
+        const res = await fetch(!inCollection ? searchUrl(term) : agentsUrl(collection, term), { signal: ctl.signal });
         if (!res.ok) throw new Error(String(res.status));
         const json = await res.json();
-        const list = inCollection && !term ? tokensToPage(json) : null;
-        const page = list ?? (inCollection ? pageOfCards(json) : null);
-        setRows(list ? { read: list.read, total: list.total } : { read: 0, total: 0 });
+        const page = inCollection ? pageOfCards(json) : null;
+        setRows({ read: 0, total: 0 });
         const found = page ? page.cards : hitsToCards(json);
         const shown = collection && !page ? found.filter((c) => c.contract === collection.contract && c.chain === collection.chain) : found;
         setResults(shown);
@@ -70,7 +119,7 @@ export function AgentSearch({ firstBound }: { firstBound: Record<string, number>
       }
     }, 250);
     return () => { clearTimeout(timer); ctl.abort(); more.current?.abort(); };
-  }, [q, collection, sort]);
+  }, [q, collection, sort, collections]);
 
   const showMore = async () => {
     if (!collection || state === 'loading') return;
@@ -78,12 +127,10 @@ export function AgentSearch({ firstBound }: { firstBound: Record<string, number>
     more.current = ctl;
     setState('loading');
     try {
-      const res = await fetch(tokensUrl(collection, sort, rows.read), { signal: ctl.signal });
-      if (!res.ok) throw new Error(String(res.status));
-      const page = tokensToPage(await res.json());
+      const open = inList(collections, collection);
+      const page = await listPage(open, orderFor(open, sort), rows.read, open.agents, ctl.signal);
       setResults((old) => [...old, ...page.cards.filter((c) => !old.some((o) => o.tokenId === c.tokenId))]);
-      // A page with no rows ends the list, whatever the total says
-      setRows({ read: page.read ? rows.read + page.read : rows.total, total: rows.total });
+      setRows({ read: page.read, total: rows.total });
       setState('done');
     } catch {
       if (!ctl.signal.aborted) setState('failed');
@@ -91,8 +138,8 @@ export function AgentSearch({ firstBound }: { firstBound: Record<string, number>
   };
 
   const hasMore = rows.read < rows.total;
-  // How many agents the open collection has, from the collection list when it is known there
-  const agents = collection && (collections.find((c) => c.chain === collection.chain && c.contract === collection.contract)?.agents || collection.agents);
+  const open = collection && inList(collections, collection);
+  const agents = open && open.agents;
 
   const status = state === 'loading' ? 'Searching'
     : state === 'failed' ? 'Search is not answering right now. Try again in a moment.'
@@ -101,18 +148,36 @@ export function AgentSearch({ firstBound }: { firstBound: Record<string, number>
 
   return (
     <div className="space-y-6" style={font}>
+      {collection ? (
+        <div className="space-y-3">
+          <button type="button" onClick={() => { setCollection(null); setQ(''); }}
+            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden /> All collections
+          </button>
+          <CollectionBanner
+            collection={collections.find((c) => collectionKey(c) === collectionKey(collection)) ?? collection}
+            logo={logoOf(collections.find((c) => collectionKey(c) === collectionKey(collection)) ?? collection)}
+            info={info[collectionKey(collection)]}
+            firstAgent={firstBound[collectionKey(collection)]}
+          />
+        </div>
+      ) : stats.collections > 0 && (
+        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-neutral-200 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 rounded-lg overflow-hidden">
+          {([['Collections', stats.collections], ['Agents', stats.agents], ['Chains', stats.chains], ['New this week', stats.thisWeek]] as const).map(([label, n]) => (
+            <div key={label} className="flex flex-col bg-background p-4 md:p-5">
+              <dt className="order-2 mt-1 text-[10px] uppercase tracking-wider text-muted-foreground">{label}</dt>
+              <dd className="text-xl sm:text-2xl text-foreground tabular-nums">{n.toLocaleString('en-US')}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
       <form role="search" onSubmit={(e) => e.preventDefault()} className="space-y-2">
         <label htmlFor="agent-search" className="block text-xs text-muted-foreground">
           {collection ? `Search in ${collection.name}` : 'Search every collection'}
         </label>
         <div className={`flex items-center gap-3 px-4 h-14 ${box} focus-within:border-neutral-900 dark:focus-within:border-neutral-100 transition-colors`}>
           <Search className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
-          {collection && (
-            <button type="button" onClick={() => { setCollection(null); setQ(''); }} aria-label={`Leave ${collection.name}`}
-              className="shrink-0 inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black">
-              {collection.name} <X className="w-3 h-3" aria-hidden />
-            </button>
-          )}
           <input id="agent-search" type="search" value={q} onChange={(e) => setQ(e.target.value.slice(0, 80))} autoComplete="off" spellCheck={false}
             placeholder={collection ? 'Token number' : 'Name, token number or address'}
             className="flex-1 min-w-0 h-full bg-transparent outline-none text-base text-foreground placeholder:text-muted-foreground/60" />
@@ -123,8 +188,10 @@ export function AgentSearch({ firstBound }: { firstBound: Record<string, number>
         <p role="status" aria-live="polite" className="text-xs text-muted-foreground">{status}</p>
         {collection && !q.trim() && (
           <label className="flex items-center gap-2 text-xs text-muted-foreground">Sort
-            <select value={sort} onChange={(e) => setSort(e.target.value as TokenSort)} className={pick}>
-              <option value="token">Token number</option><option value="stars">Most stars</option><option value="name">Name</option>
+            <select value={open ? orderFor(open, sort) : sort} onChange={(e) => setSort(e.target.value as TokenSort)} className={pick}>
+              {!open?.noTokenList && <option value="token">Token number</option>}
+              <option value="newest">Newest bound</option><option value="oldest">Oldest bound</option>
+              {!open?.noTokenList && <><option value="stars">Most stars</option><option value="name">Name</option></>}
             </select>
           </label>
         )}
@@ -169,14 +236,14 @@ export function AgentSearch({ firstBound }: { firstBound: Record<string, number>
                 </select>
               </label>
               <label className="flex items-center gap-2">Sort
-                <select value={order} onChange={(e) => setOrder(e.target.value as CollectionSort)} className={pick}>
-                  <option value="agents">Most agents</option><option value="recent">Just bound</option><option value="newest">Newest</option><option value="oldest">Oldest</option>
+                <select value={order} onChange={(e) => setOrder(e.target.value as ListOrder)} className={pick}>
+                  {ORDERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
             </div>
           </div>
-          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
-            {sortCollections(collections, order, firstBound).filter((c) => chain === 'all' || c.chain === chain).map((c) => (
+          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3">
+            {sortCollections(collections, listSort, byAgents ? firstBound : made).filter((c) => chain === 'all' || c.chain === chain).map((c) => (
               <li key={`${c.chain}:${c.contract}`}>
                 <button type="button" onClick={() => { setCollection(c); setQ(''); }}
                   className={`w-full flex items-center gap-3 p-2.5 text-left ${box} hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors`}>
@@ -186,11 +253,13 @@ export function AgentSearch({ firstBound }: { firstBound: Record<string, number>
                   </span>
                   <span className="min-w-0">
                     <span className="block text-xs text-foreground truncate">{c.name}</span>
-                    <span className="block text-[10px] text-muted-foreground truncate">
-                      {(order === 'newest' || order === 'oldest') && firstBound[collectionKey(c)]
-                        ? `Since ${new Date(firstBound[collectionKey(c)] * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}`
-                        : `${c.agents.toLocaleString('en-US')} agents`} · {CARD_CHAINS[c.chain].name}
-                    </span>
+                    <span className="block text-[10px] text-muted-foreground truncate">{c.agents.toLocaleString('en-US')} agents · {CARD_CHAINS[c.chain].name}</span>
+                    {/* The day the order goes by: the first agent's when ordered by agents, else the collection's */}
+                    {byAgents ? firstBound[collectionKey(c)] && (
+                      <span className="block text-[10px] text-muted-foreground/70 truncate">First agent {formatMonth(firstBound[collectionKey(c)])}</span>
+                    ) : made[collectionKey(c)] && (
+                      <span className="block text-[10px] text-muted-foreground/70 truncate">Created {formatMonth(made[collectionKey(c)])}</span>
+                    )}
                   </span>
                 </button>
               </li>

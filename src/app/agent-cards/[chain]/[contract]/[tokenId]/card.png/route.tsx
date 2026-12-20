@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { NextRequest, NextResponse } from 'next/server';
 import { cardStats } from '@/components/features/agent-cards/AgentCardFace';
-import { CARD_CHAINS, cardGradient, cardParams, numberColour, shortAddress, wash } from '@/lib/agent-cards';
+import { CARD_CHAINS, cardGradient, cardParams, formatDay, numberColour, shortAddress, wash } from '@/lib/agent-cards';
 import { loadAgentCard, sharePicture } from '@/lib/server/agent-card';
 import { DISPLAY, FIGURE, MONO, StarCount, cardFonts } from '@/lib/server/card-picture';
 import { rejectUnknownParams } from '@/lib/server/query-params';
@@ -99,7 +99,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ chai
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 40 * K, marginTop: stats.length ? 0 : 'auto', padding: `0 ${24 * K}px`, borderTop: `${K / 2}px solid ${LINE}`, fontSize: 9 * K, letterSpacing: 1.08 * K, color: '#e5e5e5' }}>
         <div style={{ display: 'flex' }}><span style={{ color: '#737373', marginRight: 6 * K }}>TOKEN</span>#{card.tokenId}</div>
         <div style={{ display: 'flex' }}><span style={{ color: '#737373', marginRight: 6 * K }}>CHAIN</span>{CARD_CHAINS[card.chain].name.toUpperCase()}</div>
-        <div style={{ display: 'flex' }}><span style={{ color: '#737373', marginRight: 6 * K }}>BINDING</span>YES</div>
+        <div style={{ display: 'flex' }}><span style={{ color: '#737373', marginRight: 6 * K }}>BOUND</span>{card.boundAt ? formatDay(card.boundAt).toUpperCase() : 'YES'}</div>
       </div>
     </div>,
     { ...size, fonts },
