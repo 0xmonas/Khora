@@ -236,6 +236,26 @@ export function toCollectionInfo(detail: unknown): CollectionInfo | null {
 }
 
 export type TokenSort = 'token' | 'stars' | 'name' | 'newest' | 'oldest';
+/** How a filtered list (listed agents, agents with an NFT account) can be ordered: by price too. */
+export type PickedSort = TokenSort | 'price' | 'price-desc';
+/** Token numbers in the order asked: price keeps the listings' order (cheapest first), token goes by number.
+ *  Orders that need each agent's card (stars, name, bound) are left as they are. */
+export function orderPicked(ids: string[], sort: PickedSort): string[] {
+  if (sort === 'price-desc') return [...ids].reverse();
+  if (sort === 'token') return [...ids].sort((a, b) => (BigInt(a) < BigInt(b) ? -1 : BigInt(a) > BigInt(b) ? 1 : 0));
+  return [...ids];
+}
+/** Cards in the order asked, for the orders that need the card: most stars, name, newest or oldest bound. */
+export function sortCards(cards: AgentCard[], sort: PickedSort): AgentCard[] {
+  const out = [...cards];
+  if (sort === 'stars') out.sort((a, b) => b.stars - a.stars);
+  else if (sort === 'name') out.sort((a, b) => (a.ownName ?? a.tokenName).localeCompare(b.ownName ?? b.tokenName, 'en'));
+  else if (sort === 'newest' || sort === 'oldest') {
+    // A card without a day goes last either way
+    out.sort((a, b) => (a.boundAt === null ? 1 : b.boundAt === null ? -1 : sort === 'newest' ? b.boundAt - a.boundAt : a.boundAt - b.boundAt));
+  }
+  return out;
+}
 /** The order a collection can be read in: without a token list only by when its agents were bound. */
 export const orderFor = (c: { noTokenList?: true }, sort: TokenSort): TokenSort => (c.noTokenList && sort !== 'newest' && sort !== 'oldest' ? 'newest' : sort);
 /** A collection's agents in the order asked for: by token number, by stars, or by name. */
@@ -262,9 +282,15 @@ export function boundPage(c: { chain: CardChain; contract: string }, sort: 'newe
   return { url: agentsUrl(c, undefined, start), take: end - start };
 }
 
-/** The search page with one collection open, for a card's way back. */
-export const collectionPath = (c: { chain: CardChain; contract: string; collection: string }) =>
-  `/agent-cards?${new URLSearchParams({ chain: c.chain, collection: c.contract, name: c.collection })}`;
+/** A collection's own page: its card's address without the token. */
+export const collectionPath = (c: { chain: CardChain; contract: string }) => `/agent-cards/${c.chain}/${c.contract}`;
+/** The collection a page address names, or null when it names none (or names a card). */
+export function collectionFromPath(pathname: string): { chain: CardChain; contract: string } | null {
+  const m = /^\/agent-cards\/([a-z]+)\/(0x[0-9a-fA-F]{40})\/?$/.exec(pathname);
+  const ref = m && cardParams(m[1], m[2], '0');
+  return ref && { chain: ref.chain, contract: ref.contract };
+}
+/** An older link that named the collection in its query. */
 export function collectionFromQuery(query: string): CardCollection | null {
   const q = new URLSearchParams(query);
   const contract = address(q.get('collection'));

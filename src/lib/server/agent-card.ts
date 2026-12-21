@@ -63,7 +63,7 @@ const onchain = unstable_cache(async (chain: CardChain, contract: string, tokenI
     art: token.status === 'fulfilled' ? liveImage(token.value) : null,
     persona: registration.status === 'fulfilled' ? registrationPersona(dataJson(registration.value)) : null,
   };
-}, ['agent-card-onchain-1'], { revalidate: 300 });
+}, ['agent-card-onchain-2'], { revalidate: 300 });
 
 // The pictures of a page of the list, read from the collection's own contract in a few calls.
 const MULTICALL = '0xcA11bde05977b3631167028862bE2a173976CA11';

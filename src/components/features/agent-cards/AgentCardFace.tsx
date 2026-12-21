@@ -1,5 +1,6 @@
 import { forwardRef } from 'react';
 import { CARD_CHAINS, cardGradient, formatDay, numberColour, shortAddress, wash, type AgentCard, type CardColours } from '@/lib/agent-cards';
+import { cardPersona, type Persona } from '@/lib/agent-persona';
 
 export interface CardScores { rank: string; overall: number; identity: number; service: number; trust: number; reach: number }
 /** What only a BOOA has: the character its NFT carries. */
@@ -31,14 +32,15 @@ export function Stars({ count, size, dim, onLight = false }: { count: number; si
  *  Needs the Barlow display face on an ancestor (`barlow.variable` from `@/lib/fonts`). Plain divs and
  *  spans with a named border style on purpose: inside a landing figure the stage kit rolls the page's
  *  element resets back, so lists, paragraphs and bare borders would not look the same there. */
-export const AgentCardFace = forwardRef<HTMLDivElement, { card: AgentCard; art: string | null; colours: CardColours; scores: CardScores | null; character: CardCharacter | null; className?: string }>(
-  function AgentCardFace({ card, art, colours, scores, character, className = '' }, ref) {
+export const AgentCardFace = forwardRef<HTMLDivElement, { card: AgentCard; art: string | null; colours: CardColours; scores: CardScores | null; character: CardCharacter | null; persona?: Persona | null; className?: string }>(
+  function AgentCardFace({ card, art, colours, scores, character, persona = null, className = '' }, ref) {
     const [accent, toward] = cardGradient(colours.accents);
     const fill = `linear-gradient(105deg, ${accent} 0%, ${toward} 100%)`;
     const ground = colours.background;
     const chain = CARD_CHAINS[card.chain].name;
     const stats = cardStats(scores);
-    const tags = character ? character.tags : card.services;
+    const own = cardPersona(card, persona);
+    const tags = character ? character.tags : own.tags;
     return (
       <div ref={ref} className={`w-[420px] max-w-full shrink-0 flex flex-col bg-[#0a0a0a] text-white rounded-[20px] overflow-hidden ${className}`} style={mono}>
         <div className="flex items-center justify-between h-12 px-6 text-[10px] tracking-[0.2em]"><span>AGENT CARD</span><Stars count={card.stars} size={24} dim="#8a8a8a" /></div>
@@ -64,7 +66,7 @@ export const AgentCardFace = forwardRef<HTMLDivElement, { card: AgentCard; art: 
           ) : (
             <>
               <div className="flex flex-col gap-1"><span className={label}>COLLECTION</span><div className="text-[10px] text-neutral-200 truncate">{card.collection || shortAddress(card.contract)}</div></div>
-              {card.about && <div className="flex flex-col gap-1"><span className={label}>ABOUT</span><div className="text-[10px] leading-normal text-neutral-200 line-clamp-3">{card.about}</div></div>}
+              {own.text && <div className="flex flex-col gap-1"><span className={label}>{own.label}</span><div className="text-[10px] leading-normal text-neutral-200 line-clamp-3">{own.text}</div></div>}
             </>
           )}
           {tags.length > 0 && (

@@ -10,6 +10,8 @@ import { AgentCardFace, Stars, cardStats, display, figure, mono, type CardCharac
 import { bindingLinks } from '@/components/features/AgentBindingCard';
 import type { Persona } from '@/lib/agent-persona';
 import type { CardWallets } from '@/lib/server/card-wallets';
+import { CopyChip } from '@/components/features/connect/ConnectActions';
+import { InfoTip } from './ListParts';
 import { getAdapterAddress } from '@/lib/contracts/booa-adapter';
 
 export function AgentCardView({ card, art, liveArt, colours: given, scores, character, persona, wallets }: {
@@ -66,35 +68,39 @@ export function AgentCardView({ card, art, liveArt, colours: given, scores, char
   const at = (a: string) => explorerAddress(card.chain, a);
   const short = (a: string | null | undefined) => (a ? shortAddress(a) : 'None');
   const EARLIER = 'Set before this holder got the NFT. It stays with the agent after a sale, so payments and signatures meant for the agent go to it. The holder can change or remove it.';
-  const facts: { k: string; v: string; href: string | null; note?: string; warn?: boolean }[] = [
-    { k: 'HOLDER', v: card.holder ? shortAddress(card.holder) : 'Unknown', href: links.holder },
+  // Each row: its words, where it can be checked, what its copy button takes (the whole address, or the link),
+  // an explanation behind an info mark, and a note that stays in sight (a warning, or what could not be checked)
+  const facts: { k: string; v: string; href: string | null; copy?: string; tip?: string; note?: string; warn?: boolean }[] = [
+    { k: 'HOLDER', v: card.holder ? shortAddress(card.holder) : 'Unknown', href: links.holder, copy: card.holder ?? undefined },
   ];
   if (wallets !== undefined) {
     const by = wallets?.managedBy;
     facts.push({ k: 'MANAGED BY', v: !by ? 'Could not check' : by.length === 0 ? 'Holder' : `${shortAddress(by[0])}${by.length > 1 ? ` +${by.length - 1}` : ''}`, href: by?.[0] ? at(by[0]) : null,
-      note: by && by.length > 0 ? 'The holder lets this address manage the agent. It ends when the NFT changes hands.' : undefined });
+      copy: by?.[0], tip: 'Who the holder lets manage this agent through delegate.xyz. With nobody else, the holder does. It ends when the NFT changes hands.' });
   }
   // A wallet whose story could not be read says so; nothing unread reads as fine
   const CHECK = 'Could not check when it was set.';
   const originNote = (origin: string | undefined) => (origin === 'earlier-holder' ? EARLIER : wallets === undefined ? undefined : origin === 'this-holder' ? undefined : CHECK);
-  facts.push({ k: 'AGENT WALLET', v: short(card.agentWallet), href: card.agentWallet ? at(card.agentWallet) : null,
+  facts.push({ k: 'AGENT WALLET', v: short(card.agentWallet), href: card.agentWallet ? at(card.agentWallet) : null, copy: card.agentWallet ?? undefined,
+    tip: 'The wallet on the agent\u2019s ERC-8004 record. It stays with the agent when the NFT is sold; the holder can change or remove it.',
     note: card.agentWallet ? originNote(wallets?.agentWallet?.origin) : undefined, warn: wallets?.agentWallet?.origin === 'earlier-holder' });
   if (card.operatingWallet) {
     const o = wallets?.operatingWallet?.origin;
     const v = card.operatingWallet.verified;
-    facts.push({ k: 'OPERATING WALLET', v: `${shortAddress(card.operatingWallet.address)}${v ? '' : v === false ? ' · not verified' : ' · unchecked'}`, href: at(card.operatingWallet.address),
+    facts.push({ k: 'OPERATING WALLET', v: `${shortAddress(card.operatingWallet.address)}${v ? '' : v === false ? ' · not verified' : ' · unchecked'}`, href: at(card.operatingWallet.address), copy: card.operatingWallet.address,
+      tip: 'The wallet the adapter\u2019s lighter record names. It counts once that wallet points back at the agent.',
       note: [v === false && 'Not verified: this wallet has not pointed back at the agent.', v === null && 'Could not check whether this wallet points back at the agent.', originNote(o)].filter(Boolean).join(' ') || undefined,
       warn: v !== true || o === 'earlier-holder' });
   }
   if (wallets !== undefined) {
     const a = wallets?.nftAccount;
     facts.push({ k: 'NFT ACCOUNT', v: a ? `${shortAddress(a.address)} · ${a.active === null ? 'Could not check' : a.active ? 'Active' : 'Not active'}` : 'Could not check', href: a ? at(a.address) : null,
-      note: 'The NFT\u2019s own account (ERC-6551), as Tokenbound opens it. Active means it has been opened on chain, not that anyone uses it. Other account code gives other addresses.' });
+      copy: a?.address, tip: 'The NFT\u2019s own account (ERC-6551), as Tokenbound opens it. Active means it has been opened on chain, not that anyone uses it. Other account code gives other addresses.' });
   }
-  facts.push({ k: 'HOME', v: chain, href: links.token });
+  facts.push({ k: 'HOME', v: chain, href: links.token, copy: links.token });
   facts.push(card.notBound
-    ? { k: 'NOT BOUND', v: [card.notBound.chainName, card.notBound.at && formatDay(card.notBound.at)].filter(Boolean).join(' · '), href: scan.agent }
-    : { k: 'BOUND', v: card.boundAt ? formatDay(card.boundAt) : 'Yes', href: adapter ? scan.contract : null });
+    ? { k: 'NOT BOUND', v: [card.notBound.chainName, card.notBound.at && formatDay(card.notBound.at)].filter(Boolean).join(' · '), href: scan.agent, copy: scan.agent ?? undefined }
+    : { k: 'BOUND', v: card.boundAt ? formatDay(card.boundAt) : 'Yes', href: adapter ? scan.contract : null, copy: adapter ? scan.contract ?? undefined : undefined });
   // Other sites are shown by their logo. Adapterscan publishes none, so it is named in the credit line.
   const elsewhere: { name: string; href: string | null; logo: string; darkLogo?: string; flip: string }[] = [
     { name: 'OpenSea', href: links.opensea, logo: '/openseatransparent.svg', flip: 'invert dark:invert-0' },
@@ -140,11 +146,12 @@ export function AgentCardView({ card, art, liveArt, colours: given, scores, char
       setNote('Could not save: this browser could not draw the card into an image. Try again, or try another browser.');
     }
   };
+  const saveButton = 'inline-flex items-center gap-2 px-4 py-2 rounded-md text-[11px] uppercase tracking-wider transition-[opacity,background-color,transform] duration-150 active:scale-[0.96]';
   const file = `${card.collection || 'agent'}-${card.tokenId}`.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
-  return (
-    <div style={mono}>
-      {/* The poster */}
-      <div ref={posterRef} className="overflow-hidden" style={{ background: ground ?? '#0a0a0a', color: dark ? '#0a0a0a' : '#ffffff' }}>
+  // The poster, drawn once on the page and again, scaled down, as the preview of what is saved
+  const posterStyle = { background: ground ?? '#0a0a0a', color: dark ? '#0a0a0a' : '#ffffff' };
+  const posterBody = (
+    <>
         <div className="max-w-[1200px] mx-auto px-4 md:px-8">
           <nav aria-label="Breadcrumb" className="flex flex-wrap gap-2.5 py-4 text-[11px] tracking-[0.14em] uppercase" style={{ color: quiet }}>
             <Link href="/agent-cards" className="hover:opacity-70 transition-opacity">Agent Cards</Link><span>/</span>
@@ -180,11 +187,17 @@ export function AgentCardView({ card, art, liveArt, colours: given, scores, char
             </dl>
           </div>
         )}
-      </div>
+    </>
+  );
+  return (
+    <div style={mono}>
+      {/* The poster */}
+      <div ref={posterRef} className="overflow-hidden" style={posterStyle}>{posterBody}</div>
 
       <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-12 flex flex-wrap gap-x-16 gap-y-10">
         <div className="flex-[3] basis-[420px] min-w-0 space-y-4">
-          {persona && <h2 className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground">Persona</h2>}
+          {/* Named by the field the words come from: a persona, or the record's plain description */}
+          {(persona || about) && <h2 className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground">{persona?.description ? persona.label : 'Description'}</h2>}
           {about && <p className="text-lg leading-relaxed text-foreground" style={{ overflowWrap: 'anywhere' }}>{about}</p>}
           {persona?.lines.map((l) => (
             <div key={l.label} className="space-y-1">
@@ -219,12 +232,13 @@ export function AgentCardView({ card, art, liveArt, colours: given, scores, char
         </div>
         <div className="flex-[2] basis-[280px] min-w-0">
           <dl>
-          {facts.map(({ k, v, href, note, warn }) => (
-            <div key={k} className="py-3.5 border-b border-neutral-200 dark:border-neutral-800">
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="text-[10px] tracking-[0.16em] text-muted-foreground">{k}</dt>
-                <dd className="text-sm text-foreground">
+          {facts.map(({ k, v, href, copy, tip, note, warn }) => (
+            <div key={k} className="py-3 border-b border-neutral-200 dark:border-neutral-800">
+              <div className="flex items-center justify-between gap-4">
+                <dt className="inline-flex items-center gap-1.5 text-[10px] tracking-[0.16em] text-muted-foreground">{k}{tip && <InfoTip text={tip} label={`About ${k.toLowerCase()}`} />}</dt>
+                <dd className="inline-flex items-center gap-1 text-sm text-foreground">
                   {href ? <a href={href} target="_blank" rel="noopener noreferrer" className={out}>{v}<ArrowUpRight className="w-3 h-3" aria-hidden /></a> : v}
+                  {copy && <CopyChip text={copy} label={`${k.toLowerCase()} ${href === copy ? 'link' : 'address'}`} />}
                 </dd>
               </div>
               {note && <p className={`pt-1.5 text-[11px] leading-relaxed ${warn ? 'text-[#b88400] dark:text-[#f5b800]' : 'text-muted-foreground/80'}`}>{note}</p>}
@@ -248,20 +262,83 @@ export function AgentCardView({ card, art, liveArt, colours: given, scores, char
         </div>
       </div>
 
-      {/* The card */}
-      <div className="max-w-[1200px] mx-auto px-4 md:px-8 pb-16 flex flex-wrap items-start gap-8">
-        <AgentCardFace ref={cardRef} card={card} art={shown} colours={colours} scores={scores} character={character} />
-
-        <div className="flex flex-col items-start gap-3 text-[11px] uppercase tracking-wider">
-          <button onClick={() => save(cardRef.current, `${file}-card`)} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black hover:opacity-90 transition-opacity">
-            <Download className="w-3.5 h-3.5" aria-hidden /> Download card
-          </button>
-          <button onClick={() => save(posterRef.current, `${file}-poster`)} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md border border-neutral-200 dark:border-neutral-800 text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
-            <Download className="w-3.5 h-3.5" aria-hidden /> Download poster
-          </button>
-          <p role="status" className="max-w-xs normal-case tracking-normal text-xs text-red-400">{note}</p>
+      {/* What can be saved, each shown as it will be saved */}
+      <section aria-labelledby="save-title" className="max-w-[1200px] mx-auto px-4 md:px-8 pb-16 space-y-5">
+        <h2 id="save-title" className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground">Save</h2>
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[420px_minmax(0,1fr)] items-start">
+          <figure className="space-y-3 min-w-0">
+            <FitWidth width={420}>
+              <AgentCardFace ref={cardRef} card={card} art={shown} colours={colours} scores={scores} character={character} persona={persona} />
+            </FitWidth>
+            <figcaption className="flex flex-wrap items-center justify-between gap-3 max-w-[420px]">
+              <span className="text-[11px] text-muted-foreground">Card · PNG</span>
+              <button onClick={() => save(cardRef.current, `${file}-card`)} className={`${saveButton} bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black hover:opacity-90`}>
+                <Download className="w-3.5 h-3.5" aria-hidden /> Download card
+              </button>
+            </figcaption>
+          </figure>
+          <figure className="space-y-3 min-w-0">
+            <PosterPreview source={posterRef} style={posterStyle}>{posterBody}</PosterPreview>
+            <figcaption className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-[11px] text-muted-foreground">Poster · PNG, as wide as this page</span>
+              <button onClick={() => save(posterRef.current, `${file}-poster`)} className={`${saveButton} border border-neutral-200 dark:border-neutral-800 text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800`}>
+                <Download className="w-3.5 h-3.5" aria-hidden /> Download poster
+              </button>
+            </figcaption>
+          </figure>
         </div>
-      </div>
+        <p role="status" className="text-xs text-red-400">{note}</p>
+      </section>
+    </div>
+  );
+}
+
+/** The poster as it will be saved, scaled down to its column. It is drawn at the poster's own width, so it
+ *  wraps and sizes the same way, and is left out of reading and tabbing: the poster above is the real one. */
+const MAX_PREVIEW = 640;
+function PosterPreview({ source, style, children }: { source: React.RefObject<HTMLDivElement | null>; style: React.CSSProperties; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 1200, h: 600, scale: 0.4 });
+  useEffect(() => {
+    const src = source.current;
+    const el = box.current;
+    if (!src || !el) return;
+    el.setAttribute('inert', '');
+    // As wide as its column, and never taller than the card beside it: on a phone the poster is a tall page
+    const measure = () => setSize({ w: src.offsetWidth, h: src.offsetHeight, scale: Math.min(el.parentElement!.clientWidth / Math.max(1, src.offsetWidth), MAX_PREVIEW / Math.max(1, src.offsetHeight)) });
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(src);
+    watch.observe(el.parentElement!);
+    return () => watch.disconnect();
+  }, [source]);
+  return (
+    <div ref={box} aria-hidden className="relative max-w-full overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-800" style={{ width: Math.round(size.w * size.scale), height: Math.round(size.h * size.scale) }}>
+      <div className="absolute left-0 top-0 origin-top-left pointer-events-none select-none overflow-hidden" style={{ ...style, width: size.w, transform: `scale(${size.scale})` }}>{children}</div>
+    </div>
+  );
+}
+
+/** Shows something of a fixed width smaller on a narrow screen, as it is, instead of squeezing it: the card
+ *  keeps its own layout, and what is saved is the card at its own size. */
+function FitWidth({ width, children }: { width: number; children: React.ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ scale: 1, h: 0 });
+  useEffect(() => {
+    const o = outer.current;
+    const i = inner.current;
+    if (!o || !i) return;
+    const measure = () => setFit({ scale: Math.min(1, o.clientWidth / width), h: i.offsetHeight });
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(o);
+    watch.observe(i);
+    return () => watch.disconnect();
+  }, [width]);
+  return (
+    <div ref={outer} className="w-full" style={{ maxWidth: width, height: fit.h ? Math.round(fit.h * fit.scale) : undefined }}>
+      <div ref={inner} className="origin-top-left" style={{ width, transform: fit.scale < 1 ? `scale(${fit.scale})` : undefined }}>{children}</div>
     </div>
   );
 }

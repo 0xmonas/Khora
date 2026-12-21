@@ -143,7 +143,7 @@ Contracts (Ethereum Mainnet):
 The collection:
 - [BOOA on OpenSea](https://opensea.io/collection/booa)
 - [Gallery on booa.app](/booa/gallery)
-- [BOOA agents in Agent Cards](/agent-cards?chain=mainnet&collection=0xbc48fd45aaaf6549293056606397d351a100b222&name=BOOA)
+- [BOOA agents in Agent Cards](/agent-cards/mainnet/0xbc48fd45aaaf6549293056606397d351a100b222)
 
 Origin (Shape Mainnet, still live until fully migrated):
 - BOOA (ERC-721): [0x7aecA981734d133d3f695937508C48483BA6b654](https://shapescan.xyz/address/0x7aecA981734d133d3f695937508C48483BA6b654)`,

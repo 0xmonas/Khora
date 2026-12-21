@@ -39,6 +39,21 @@ export function CopyMark({ done }: { done: boolean }) {
   );
 }
 
+/** A small copy button for an address or a link beside it: the mark turns into a tick and a "Copied" bubble
+ *  rises over it for a moment, then leaves the way it came. */
+export function CopyChip({ text, label }: { text: string; label: string }) {
+  const { copied, copy } = useCopy(text);
+  return (
+    <button type="button" onClick={copy} aria-label={`Copy ${label}`} title={`Copy ${label}`}
+      className={`relative inline-flex items-center justify-center w-6 h-6 shrink-0 rounded-md text-muted-foreground hover:text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-900 ${FOCUS} ${PRESS}`}>
+      <CopyMark done={copied} />
+      {/* Always there, so it can leave as smoothly as it came */}
+      <span aria-hidden className={`pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-neutral-900 dark:bg-neutral-100 px-2 py-1 text-[10px] normal-case tracking-normal text-white dark:text-black shadow-sm transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${copied ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'}`} style={font}>Copied</span>
+      <span aria-live="polite" className="sr-only">{copied ? 'Copied' : ''}</span>
+    </button>
+  );
+}
+
 /** One line to take away (an address, a command, a sentence to type) with a button that copies it. */
 export function CopyLine({ text, label }: { text: string; label: string }) {
   const { copied, copy } = useCopy(text);

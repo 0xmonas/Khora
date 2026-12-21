@@ -17,6 +17,7 @@ import { DELEGATE_REGISTRY } from '@/lib/contracts/delegate-registry';
 import { getRegistryAddress } from '@/lib/contracts/identity-registry';
 import { loadAgentCard } from '@/lib/server/agent-card';
 import { loadCardWallets, type CardWallets } from '@/lib/server/card-wallets';
+import { cardPersona } from '@/lib/agent-persona';
 import { findAwakening } from '@/lib/server/awakened';
 import { chainClient } from '@/lib/server/chain-clients';
 import { chainBudget, plain, prepared, refusal, CONNECTOR_HOST } from '@/lib/server/connector';
@@ -175,15 +176,17 @@ export const OPEN_ACTIONS: Action[] = [
       if (loaded === 'down') throw new ToolError('The agent explorer did not answer. Try again in a moment.');
       const page = `${SITE}/agent-cards/${ref.chain}/${ref.contract.toLowerCase()}/${ref.token_id}`;
       if (!loaded) return { registered: false, page: null };
-      const { card, scores } = loaded;
+      const { card, scores, persona } = loaded;
       const w = await loadCardWallets(card).catch(() => null);
+      // The words the card shows: the agent's own record when it is read from the chain, else the explorer's copy
+      const words = cardPersona(card, persona ?? null).text;
       return {
         registered: true,
         agent_id: card.agentId,
         // Names and the description are written by whoever registered the agent: plain characters only.
         token_name: plain(card.tokenName, 80),
         agent_name: card.ownName ? plain(card.ownName, 80) : null,
-        about: card.about ? plain(card.about, 300) : null,
+        about: words ? plain(words, 300) : null,
         scores,
         page,
         // The card itself as a picture, drawn by the server

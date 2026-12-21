@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, Search } from 'lucide-react';
+import { Check, ChevronDown, Info, Search } from 'lucide-react';
 
 // The pieces Agent Cards lists are made of. AgentBind lists a wallet's collections and NFTs with
 // the same ones, so both pages look and behave alike.
@@ -123,5 +123,22 @@ export function Picker<T extends string>({ label, value, options, onChange, disa
         </div>
       )}
     </div>
+  );
+}
+
+/** A small info mark whose words show on hover or focus, for an explanation that would crowd the page. */
+export function InfoTip({ text, label }: { text: string; label: string }) {
+  const id = useId();
+  return (
+    <span className="group relative inline-flex align-middle">
+      <button type="button" aria-label={label} aria-describedby={id}
+        className="inline-flex items-center justify-center w-4 h-4 rounded-full text-muted-foreground hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 dark:focus-visible:ring-neutral-100">
+        <Info className="w-3 h-3" aria-hidden />
+      </button>
+      <span id={id} role="tooltip"
+        className="pointer-events-none absolute left-0 top-full z-30 mt-1.5 w-64 max-w-[70vw] rounded-md border border-neutral-200 dark:border-neutral-800 bg-background p-2.5 text-[11px] leading-relaxed normal-case tracking-normal text-muted-foreground shadow-lg opacity-0 translate-y-0.5 transition-[opacity,transform] duration-200 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0">
+        {text}
+      </span>
+    </span>
   );
 }

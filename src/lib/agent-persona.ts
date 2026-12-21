@@ -5,6 +5,9 @@
 export type Persona = {
   /** `collection`: the character the NFT's own contract carries. `registration`: the agent's ERC-8004 registration. */
   source: 'collection' | 'registration';
+  /** What the words are, by where they come from: a persona (a BOOA's character, or a registration booa.app
+   *  wrote, whose description is the persona its holder typed) or a plain description. */
+  label: 'Persona' | 'Description';
   description: string;
   lines: { label: string; text: string }[];
   groups: { label: string; items: string[] }[];
@@ -51,13 +54,22 @@ const unique = (items: string[]) => [...new Set(items.filter(Boolean))].slice(0,
 /** What an agent wrote about itself in its ERC-8004 registration: the description, and its skills and domains. */
 export function registrationPersona(registration: unknown): Persona | null {
   if (!registration || typeof registration !== 'object') return null;
-  const r = registration as { description?: unknown; services?: unknown };
+  const r = registration as { description?: unknown; services?: unknown; registeredVia?: unknown };
   const services = Array.isArray(r.services) ? r.services.filter((s): s is Record<string, unknown> => !!s && typeof s === 'object') : [];
   const listed = (key: 'skills' | 'domains') => unique(services.flatMap((s) => (Array.isArray(s[key]) ? (s[key] as unknown[]).slice(0, 200).map(oasfLabel) : [])));
   const groups = [{ label: 'Skills', items: listed('skills') }, { label: 'Domains', items: listed('domains') }].filter((g) => g.items.length > 0);
   const description = text(r.description);
   if (!description && groups.length === 0) return null;
-  return { source: 'registration', description, lines: [], groups };
+  return { source: 'registration', label: r.registeredVia === 'https://booa.app' ? 'Persona' : 'Description', description, lines: [], groups };
+}
+
+/** The words a card shows, named by the field they come from, and the tags beside them: the record's persona
+ *  or description, with its skills and domains; without a record read from the chain, the explorer's copy of
+ *  the description and the services it lists. */
+export function cardPersona(card: { about: string; services: string[] }, persona: Persona | null): { label: 'PERSONA' | 'DESCRIPTION'; text: string; tags: string[] } {
+  const tags = persona ? persona.groups.flatMap((g) => g.items) : [];
+  const own = persona?.description;
+  return { label: own && persona.label === 'Persona' ? 'PERSONA' : 'DESCRIPTION', text: own || card.about, tags: tags.length ? tags : card.services };
 }
 
 /** The character a BOOA carries, as its contract gives it. */
@@ -73,7 +85,7 @@ export function booaPersona(attributes: { trait_type: string; value: string }[])
   ].filter((g) => g.items.length > 0);
   const description = one('Description');
   if (!description && lines.length === 0 && groups.length === 0) return null;
-  return { source: 'collection', description, lines, groups };
+  return { source: 'collection', label: 'Persona', description, lines, groups };
 }
 
 /** The most tokens one picture request may name: a page of the list. */

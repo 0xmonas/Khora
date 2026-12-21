@@ -198,6 +198,16 @@ describe('open actions: collection, docs and Agent Cards', () => {
     await expect(run('agent_card', ask)).rejects.toBeInstanceOf(ToolError);
   });
 
+  it('gives the same words the card shows: the agent\'s own record before the explorer\'s copy', async () => {
+    cards.loadAgentCard.mockResolvedValue({
+      card: { agentId: 1, tokenName: 'Normie #7', ownName: null, about: 'The NFT\'s own description', services: [] },
+      scores: null,
+      persona: { source: 'registration', label: 'Persona', description: 'A night courier who speaks in riddles.', lines: [], groups: [] },
+    });
+    const out = await run('agent_card', ask) as Record<string, unknown>;
+    expect(out.about).toBe('A night courier who speaks in riddles.');
+  });
+
   it('tells the wallets around an agent NFT apart, and says when its agent wallet came from an earlier holder', async () => {
     const W = '0x78db3b4d750cb0bbc7f730f907ea6faeb45ce8e7';
     cards.loadAgentCard.mockResolvedValue({ card: { agentId: 1, tokenName: 'Normie #7', ownName: null, about: '', holder: HOLDER.toLowerCase(), agentWallet: W, operatingWallet: null }, scores: null });

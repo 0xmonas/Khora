@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Info } from 'lucide-react';
 import {
-  CARD_CHAINS, agentsUrl, cardPath, timeAgo, collectionFromQuery, collectionLogo, boundPage, orderFor, collectionKey, collectionStats, formatMonth, hitsToCards, sortCollections, pageOfCards, searchUrl, tokensToPage, tokensUrl,
-  type AgentCard, type CardChain, type CardCollection, type CollectionInfo, type CollectionSort, type TokenSort,
+  CARD_CHAINS, agentsUrl, cardPath, timeAgo, collectionFromPath, collectionFromQuery, collectionPath, orderPicked, sortCards, collectionLogo, boundPage, orderFor, collectionKey, collectionStats, formatMonth, hitsToCards, sortCollections, pageOfCards, searchUrl, tokensToPage, tokensUrl,
+  type AgentCard, type CardChain, type PickedSort, type CardCollection, type CollectionInfo, type CollectionSort, type TokenSort,
 } from '@/lib/agent-cards';
 import { useLiveArt } from '@/hooks/useLiveArt';
 import { CollectionBanner, OPENSEA_MARK } from './CollectionBanner';
@@ -63,14 +63,34 @@ interface OpenStats {
 type Show = 'all' | 'listed' | 'accounts';
 // Cards read one token at a time from the explorer, so a filtered list comes in small pages
 const PICKED_PAGE = 24;
+/** One agent's card. Asked to slow down, it waits as long as the explorer says (up to 30 s) and asks again. */
+async function oneCard(c: CardCollection, id: string, signal: AbortSignal, tries = 3): Promise<AgentCard | null> {
+  const res = await fetch(agentsUrl(c, id), { signal });
+  if (res.status === 429 && tries > 1) {
+    const wait = Math.min(30, Math.max(1, Number(res.headers.get('retry-after') ?? res.headers.get('ratelimit-reset')) || 5));
+    await new Promise((resolve) => setTimeout(resolve, wait * 1000));
+    if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+    return oneCard(c, id, signal, tries - 1);
+  }
+  if (!res.ok) throw new Error(String(res.status));
+  return pageOfCards(await res.json()).cards[0] ?? null;
+}
 async function pickedCards(c: CardCollection, ids: string[], signal: AbortSignal): Promise<AgentCard[]> {
-  const found = await Promise.all(ids.map(async (id) => {
-    const res = await fetch(agentsUrl(c, id), { signal });
-    if (!res.ok) throw new Error(String(res.status));
-    return pageOfCards(await res.json()).cards[0] ?? null;
-  }));
+  const found = await Promise.all(ids.map((id) => oneCard(c, id, signal)));
   return found.filter((x): x is AgentCard => !!x);
 }
+// An order that needs every card (stars, name, bound day) reads them all first, a few at a time, at most this many
+const PICKED_ALL = 300;
+async function allPickedCards(c: CardCollection, ids: string[], signal: AbortSignal, progress: (read: number, of: number) => void): Promise<AgentCard[]> {
+  const out: AgentCard[] = [];
+  const of = Math.min(ids.length, PICKED_ALL);
+  for (let i = 0; i < of; i += 4) {
+    out.push(...(await pickedCards(c, ids.slice(i, Math.min(i + 4, of)), signal)));
+    progress(Math.min(i + 4, of), of);
+  }
+  return out;
+}
+const BY_ID: PickedSort[] = ['price', 'price-desc', 'token'];
 const ACCOUNTS_NOTE = 'Agents whose NFT has its own account (ERC-6551) opened on chain, as Tokenbound opens it. Checked every ten minutes.';
 /** "2,823 awake · 41.34%" for a tile (the supply is in the open collection), the count alone without one. */
 const awakeLine = (awake: number, supply: number | null) => {
@@ -85,8 +105,10 @@ const ago = (unix: number) => { const t = timeAgo(unix, Math.floor(Date.now() / 
 const PRE_ADAPTER_NOTE = 'BOOA agents registered with ERC-8004 before Adapter8004. Each names its BOOA but belongs to a wallet, so it does not follow the NFT.';
 const BOOA = { chain: 'mainnet' as const, contract: BOOA_ETH_ADDRESS.toLowerCase() };
 
-export function AgentSearch({ collections, firstBound, info, stats, preAdapter, counts }: {
+export function AgentSearch({ collections, firstBound, info, stats, preAdapter, counts, initial }: {
   collections: CardCollection[];
+  /** The collection the page's address opens, when it names one. */
+  initial?: { chain: CardChain; contract: string };
   /** The index by collection: awake, living supply, opened NFT accounts. */
   counts: Record<string, CollectionCount>;
   firstBound: Record<string, number>;
@@ -95,7 +117,10 @@ export function AgentSearch({ collections, firstBound, info, stats, preAdapter, 
   preAdapter: PreAdapter;
 }) {
   const [q, setQ] = useState('');
-  const [collection, setCollection] = useState<CardCollection | null>(null);
+  const [collection, setCollection] = useState<CardCollection | null>(() => {
+    if (!initial) return null;
+    return collections.find((c) => collectionKey(c) === collectionKey(initial)) ?? { ...initial, name: `${initial.contract.slice(0, 6)}…${initial.contract.slice(-4)}`, image: null, agents: 0 };
+  });
   const [results, setResults] = useState<AgentCard[]>([]);
   const [total, setTotal] = useState(0);
   // Rows read and rows there are in the open collection's list; not every row is an agent
@@ -104,7 +129,14 @@ export function AgentSearch({ collections, firstBound, info, stats, preAdapter, 
   const [chain, setChain] = useState<CardChain | 'all'>('all');
   const [sort, setSort] = useState<TokenSort>('token');
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'failed'>('idle');
+  // How far an order that needs every card has read: "Reading cards 48 of 142"
+  const [reading, setReading] = useState<{ read: number; of: number } | null>(null);
   const [show, setShow] = useState<Show>('all');
+  // A filtered list has its own order: listed agents start cheapest first, the rest by token number
+  const [pickSort, setPickSort] = useState<PickedSort>('token');
+  const chooseShow = (v: Show) => { setShow(v); setPickSort(v === 'listed' ? 'price' : 'token'); };
+  // The filtered list in its order, and every card of it when the order needed them all
+  const pickedList = useRef<{ order: string[]; cards: AgentCard[] | null }>({ order: [], cards: null });
   // undefined while it is read, null when the collection has none
   const [openStats, setOpenStats] = useState<OpenStats | null | undefined>(undefined);
   // The main list's own filter: only collections whose agents have opened NFT accounts
@@ -129,10 +161,24 @@ export function AgentSearch({ collections, firstBound, info, stats, preAdapter, 
   const listSort: CollectionSort = order === 'agents' || order === 'recent' ? order : order.endsWith('new') ? 'newest' : 'oldest';
 
   useEffect(() => {
-    // A card's way back names its collection in the address
+    // An older link names its collection in the query: open it, and give it its own address
     const opened = collectionFromQuery(window.location.search.slice(1));
-    if (opened) setCollection(opened);
-  }, []);
+    if (opened) { setCollection(opened); window.history.replaceState(null, '', collectionPath(opened)); }
+    // Back and forward move between the collections opened here
+    const moved = () => {
+      const at = collectionFromPath(window.location.pathname);
+      setCollection(at && (collections.find((c) => collectionKey(c) === collectionKey(at)) ?? { ...at, name: `${at.contract.slice(0, 6)}…${at.contract.slice(-4)}`, image: null, agents: 0 }));
+      setQ(''); setShow('all');
+    };
+    window.addEventListener('popstate', moved);
+    return () => window.removeEventListener('popstate', moved);
+  }, [collections]);
+  /** Opens a collection (or every collection) and gives the page its address. */
+  const openCollection = (c: CardCollection | null, startWith: Show = 'all') => {
+    setCollection(c); setQ(''); chooseShow(startWith);
+    const path = c ? collectionPath(c) : '/agent-cards';
+    if (window.location.pathname !== path) window.history.pushState(null, '', path);
+  };
 
   useEffect(() => {
     setOpenStats(undefined);
@@ -148,7 +194,7 @@ export function AgentSearch({ collections, firstBound, info, stats, preAdapter, 
   // The tokens a filter shows, in its order: listed ones cheapest first, those with an account by number
   const picked = show === 'all' || openStats === undefined ? null : show === 'listed' ? openStats?.market?.listed?.map((l) => l.tokenId) ?? null : openStats?.accounts ?? null;
   // The list reloads when the tokens it shows change, not each time the counts arrive
-  const pickedKey = show === 'all' ? '' : picked ? picked.join(',') : 'waiting';
+  const pickedKey = show === 'all' ? '' : picked ? `${pickSort}:${picked.join(',')}` : 'waiting';
   const price = useMemo(() => new Map((openStats?.market?.listed ?? []).map((l) => [l.tokenId, l])), [openStats]);
 
   useEffect(() => {
@@ -157,15 +203,20 @@ export function AgentSearch({ collections, firstBound, info, stats, preAdapter, 
     const ctl = new AbortController();
     // Wait for a pause in typing; an older answer can never land over a newer one because it is aborted.
     const timer = setTimeout(async () => {
+      setReading(null);
       setState('loading');
       try {
         const inCollection = collection && (!term || TOKEN.test(term));
         if (inCollection && !term && show !== 'all') {
           if (!picked) { setResults([]); setState('loading'); return; }
-          const cards = await pickedCards(collection, picked.slice(0, PICKED_PAGE), ctl.signal);
-          setRows({ read: Math.min(PICKED_PAGE, picked.length), total: picked.length });
-          setResults(cards);
-          setTotal(picked.length);
+          const order = orderPicked(picked, pickSort);
+          const all = BY_ID.includes(pickSort) ? null : sortCards(await allPickedCards(collection, order, ctl.signal, (read, of) => setReading({ read, of })), pickSort);
+          setReading(null);
+          pickedList.current = { order, cards: all };
+          const total = all ? all.length : order.length;
+          setRows({ read: Math.min(PICKED_PAGE, total), total });
+          setResults(all ? all.slice(0, PICKED_PAGE) : await pickedCards(collection, order.slice(0, PICKED_PAGE), ctl.signal));
+          setTotal(total);
           setState('done');
           return;
         }
@@ -189,7 +240,7 @@ export function AgentSearch({ collections, firstBound, info, stats, preAdapter, 
         setTotal(page ? page.total : shown.length);
         setState('done');
       } catch {
-        if (!ctl.signal.aborted) { setResults([]); setState('failed'); }
+        if (!ctl.signal.aborted) { setReading(null); setResults([]); setState('failed'); }
       }
     }, 250);
     return () => { clearTimeout(timer); ctl.abort(); more.current?.abort(); };
@@ -203,9 +254,11 @@ export function AgentSearch({ collections, firstBound, info, stats, preAdapter, 
     setState('loading');
     try {
       if (show !== 'all' && picked) {
-        const cards = await pickedCards(collection, picked.slice(rows.read, rows.read + PICKED_PAGE), ctl.signal);
+        const { order, cards: all } = pickedList.current;
+        const next = rows.read + PICKED_PAGE;
+        const cards = all ? all.slice(rows.read, next) : await pickedCards(collection, order.slice(rows.read, next), ctl.signal);
         setResults((old) => [...old, ...cards.filter((c) => !old.some((o) => o.tokenId === c.tokenId))]);
-        setRows({ read: Math.min(rows.read + PICKED_PAGE, picked.length), total: rows.total });
+        setRows({ read: Math.min(next, rows.total), total: rows.total });
         setState('done');
         return;
       }
@@ -223,7 +276,7 @@ export function AgentSearch({ collections, firstBound, info, stats, preAdapter, 
   const open = collection && inList(collections, collection);
   const agents = open && open.agents;
 
-  const status = state === 'loading' ? 'Searching'
+  const status = state === 'loading' ? (reading ? `Reading cards ${reading.read} of ${reading.of} for this order` : 'Searching')
     : state === 'failed' ? 'Search is not answering right now. Try again in a moment.'
     : state === 'done' ? (results.length ? (hasMore ? `${results.length} of ${(show !== 'all' ? total : agents || total).toLocaleString('en-US')} agents` : `${results.length} ${results.length === 1 ? 'agent' : 'agents'}`)
       : show === 'listed' ? `None of its agents is among the 1,000 cheapest listings${openStats?.market ? `, read ${ago(openStats.market.at)}` : ''}.` : show === 'accounts' ? 'No agent here had an opened NFT account at the last read.' : 'No agent found. Only NFTs registered as agents have a card.')
@@ -242,7 +295,7 @@ export function AgentSearch({ collections, firstBound, info, stats, preAdapter, 
     <div className="space-y-6" style={font}>
       {collection ? (
         <div className="space-y-3">
-          <button type="button" onClick={() => { setCollection(null); setQ(''); setShow('all'); }}
+          <button type="button" onClick={() => openCollection(null)}
             className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden /> All collections
           </button>
@@ -297,19 +350,27 @@ export function AgentSearch({ collections, firstBound, info, stats, preAdapter, 
         {collection && !q.trim() && (
           <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
           <div className="flex items-center gap-2">Show
-            <Picker label="Show" value={show} onChange={setShow} options={[
+            <Picker label="Show" value={show} onChange={chooseShow} options={[
               { value: 'all' as const, label: 'All agents' },
               ...(openStats?.market?.listed ? [{ value: 'listed' as const, label: 'Listed' }] : []),
               ...(openStats?.accounts ? [{ value: 'accounts' as const, label: 'NFT account' }] : []),
             ]} />
           </div>
-          {show === 'all' && <div className="flex items-center gap-2">Sort
-            <Picker label="Sort" value={open ? orderFor(open, sort) : sort} onChange={setSort} options={[
-              ...(open?.noTokenList ? [] : [{ value: 'token' as const, label: 'Token number' }]),
-              { value: 'newest', label: 'Newest bound' }, { value: 'oldest', label: 'Oldest bound' },
-              ...(open?.noTokenList ? [] : [{ value: 'stars' as const, label: 'Most stars' }, { value: 'name' as const, label: 'Name' }]),
-            ]} />
-          </div>}
+          <div className="flex items-center gap-2">Sort
+            {show === 'all' ? (
+              <Picker label="Sort" value={open ? orderFor(open, sort) : sort} onChange={setSort} options={[
+                ...(open?.noTokenList ? [] : [{ value: 'token' as const, label: 'Token number' }]),
+                { value: 'newest', label: 'Newest bound' }, { value: 'oldest', label: 'Oldest bound' },
+                ...(open?.noTokenList ? [] : [{ value: 'stars' as const, label: 'Most stars' }, { value: 'name' as const, label: 'Name' }]),
+              ]} />
+            ) : (
+              <Picker label="Sort" value={pickSort} onChange={setPickSort} options={[
+                ...(show === 'listed' ? [{ value: 'price' as const, label: 'Lowest price' }, { value: 'price-desc' as const, label: 'Highest price' }] : []),
+                { value: 'token' as const, label: 'Token number' }, { value: 'newest' as const, label: 'Newest bound' }, { value: 'oldest' as const, label: 'Oldest bound' },
+                { value: 'stars' as const, label: 'Most stars' }, { value: 'name' as const, label: 'Name' },
+              ]} />
+            )}
+          </div>
           </div>
         )}
       </div>
@@ -381,7 +442,7 @@ export function AgentSearch({ collections, firstBound, info, stats, preAdapter, 
               const count = counts[collectionKey(c)];
               return (
               <li key={`${c.chain}:${c.contract}`}>
-                <button type="button" onClick={() => { setCollection(c); setQ(''); setShow(withAccounts ? 'accounts' : 'all'); }} className={tileClass}>
+                <button type="button" onClick={() => openCollection(c, withAccounts ? 'accounts' : 'all')} className={tileClass}>
                   {/* The day the order goes by: the first agent's when ordered by agents, else the collection's */}
                   <CollectionFace name={c.name} logo={logoOf(c)} lines={[
                     withAccounts && count ? `${n(count.accounts)} NFT ${count.accounts === 1 ? 'account' : 'accounts'}` : count ? awakeLine(count.awake, count.supply) : `${n(c.agents)} agents`,

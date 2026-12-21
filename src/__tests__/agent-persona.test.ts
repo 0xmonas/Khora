@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ART_BATCH, artIds, artQuery, booaPersona, dataJson, liveImage, oasfLabel, registrationPersona } from '@/lib/agent-persona';
+import { ART_BATCH, artIds, artQuery, booaPersona, cardPersona, dataJson, liveImage, oasfLabel, registrationPersona } from '@/lib/agent-persona';
 
 const b64 = (v: unknown) => `data:application/json;base64,${Buffer.from(JSON.stringify(v)).toString('base64')}`;
 const svg = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>').toString('base64')}`;
@@ -71,7 +71,7 @@ describe('registrationPersona', () => {
 
   it('reads the description, skills and domains an agent wrote into its registration', () => {
     expect(registrationPersona(registration)).toEqual({
-      source: 'registration',
+      source: 'registration', label: 'Description',
       description: 'A portal-forged operator.',
       lines: [],
       groups: [{ label: 'Skills', items: ['Threat Detection'] }, { label: 'Domains', items: ['Cybersecurity'] }],
@@ -79,7 +79,7 @@ describe('registrationPersona', () => {
   });
 
   it('is only the description when nothing else is there', () => {
-    expect(registrationPersona({ description: 'Just this.' })).toEqual({ source: 'registration', description: 'Just this.', lines: [], groups: [] });
+    expect(registrationPersona({ description: 'Just this.' })).toEqual({ source: 'registration', label: 'Description', description: 'Just this.', lines: [], groups: [] });
   });
 
   it('is nothing for a registration that says nothing', () => {
@@ -110,7 +110,7 @@ describe('booaPersona', () => {
       { trait_type: 'Eyes', value: 'Scope' },
     ]);
     expect(p).toEqual({
-      source: 'collection',
+      source: 'collection', label: 'Persona',
       description: 'Keeps the shop.',
       lines: [{ label: 'Vibe', text: 'Dry.' }, { label: 'Creature', text: 'Cyborg florist.' }],
       groups: [
@@ -153,5 +153,22 @@ describe('artQuery', () => {
   it('writes a page of token numbers the one way the route reads them', () => {
     expect(artQuery(['10', '9', '9', '0'])).toBe('0,9,10');
     expect(artIds(artQuery(['300', '25', '1000000000000000000000', '25']))).toEqual(['25', '300', '1000000000000000000000']);
+  });
+});
+
+describe('cardPersona', () => {
+  it('names the words on a card by the field they come from: a persona written on booa.app, else a description', () => {
+    const persona = { source: 'registration' as const, label: 'Persona' as const, description: 'A night courier who speaks in riddles.', lines: [], groups: [{ label: 'Skills', items: ['Threat Detection'] }, { label: 'Domains', items: ['Retail'] }] };
+    expect(cardPersona({ about: 'Profile text', services: ['web'] }, persona)).toEqual({ label: 'PERSONA', text: 'A night courier who speaks in riddles.', tags: ['Threat Detection', 'Retail'] });
+    expect(cardPersona({ about: 'Profile text', services: ['web'] }, { ...persona, label: 'Description' })).toMatchObject({ label: 'DESCRIPTION', text: 'A night courier who speaks in riddles.' });
+    // Without a record read from the chain, the explorer's copy of the description
+    expect(cardPersona({ about: 'Profile text', services: ['web', 'A2A'] }, null)).toEqual({ label: 'DESCRIPTION', text: 'Profile text', tags: ['web', 'A2A'] });
+    expect(cardPersona({ about: 'Profile text', services: ['web'] }, { ...persona, description: '', groups: [] })).toEqual({ label: 'DESCRIPTION', text: 'Profile text', tags: ['web'] });
+  });
+
+  it('calls a registration\'s description a persona only when booa.app wrote it as one', () => {
+    expect(registrationPersona({ description: 'Who I am.', registeredVia: 'https://booa.app' })?.label).toBe('Persona');
+    expect(registrationPersona({ description: 'A 28 x 28 portrait.' })?.label).toBe('Description');
+    expect(registrationPersona({ description: 'x', registeredVia: 'https://booa.app.evil.com' })?.label).toBe('Description');
   });
 });

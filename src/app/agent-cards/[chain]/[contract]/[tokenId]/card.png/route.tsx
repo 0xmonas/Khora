@@ -5,6 +5,7 @@ import { CARD_CHAINS, cardGradient, cardParams, formatDay, numberColour, shortAd
 import { loadAgentCard, sharePicture } from '@/lib/server/agent-card';
 import { DISPLAY, FIGURE, MONO, StarCount, cardFonts } from '@/lib/server/card-picture';
 import { rejectUnknownParams } from '@/lib/server/query-params';
+import { cardPersona } from '@/lib/agent-persona';
 
 export const maxDuration = 15;
 
@@ -32,13 +33,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ chai
   if (!ref || !loaded) return NextResponse.json({ error: 'Not a registered agent' }, { status: 404 });
   if (loaded === 'down') return NextResponse.json({ error: 'The agent explorer did not answer' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
 
-  const { card, art, scores, character } = loaded;
+  const { card, art, scores, character, persona } = loaded;
+  const own = cardPersona(card, persona);
   const [fonts, picture] = await Promise.all([cardFonts(), sharePicture(ref, art, ART)]);
   const colours = picture?.colours ?? { accents: [], background: null };
   const [accent, toward] = cardGradient(colours.accents);
   const ground = colours.background ?? '#0a0a0a';
   const stats = cardStats(scores);
-  const tags = character ? character.tags : card.services;
+  const tags = character ? character.tags : own.tags;
   const score = scores && String(Math.round(scores.overall));
   const text = (lines: number) => ({ display: 'block', lineClamp: lines, fontSize: 10 * K, lineHeight: 1.5, color: '#e5e5e5' } as const);
   const block = { display: 'flex', flexDirection: 'column', marginTop: 10 * K } as const;
@@ -76,7 +78,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ chai
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <div style={block}><span style={LABEL}>COLLECTION</span><span style={{ ...text(1), marginTop: 4 * K }}>{card.collection || shortAddress(card.contract)}</span></div>
-            {card.about && <div style={block}><span style={LABEL}>ABOUT</span><span style={{ ...text(3), marginTop: 4 * K }}>{card.about}</span></div>}
+            {own.text && <div style={block}><span style={LABEL}>{own.label}</span><span style={{ ...text(3), marginTop: 4 * K }}>{own.text}</span></div>}
           </div>
         )}
         {tags.length > 0 && (

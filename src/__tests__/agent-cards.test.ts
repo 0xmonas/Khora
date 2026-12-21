@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { agentsUrl, timeAgo, orderFor, toCollections, allCollectionRows, boundPage, collectionStats, fullBanner, toCollectionInfo, cardGradient, toUnbound, tokenUrl, inkOn, numberColour, pickBackground, pictureColours, wash, sortCollections, cardLinks, cardParams, explorerAddress, cardPath, cardRefOn, cardRefOfOrigin, cardService, collectionFromQuery, collectionLogo, collectionPath, collectionsUrl, hitsToCards, tokensToPage, tokensUrl, ownName, pageOfCards, pickAccent, pickAccents, safeImage, toCard } from '@/lib/agent-cards';
+import { agentsUrl, timeAgo, orderFor, toCollections, allCollectionRows, boundPage, collectionStats, fullBanner, toCollectionInfo, cardGradient, toUnbound, tokenUrl, inkOn, numberColour, pickBackground, pictureColours, wash, sortCollections, cardLinks, cardParams, explorerAddress, cardPath, cardRefOn, cardRefOfOrigin, cardService, collectionFromPath, collectionFromQuery, collectionLogo, collectionPath, orderPicked, sortCards, collectionsUrl, hitsToCards, tokensToPage, tokensUrl, ownName, pageOfCards, pickAccent, pickAccents, safeImage, toCard } from '@/lib/agent-cards';
 
 const NORMIE = {
   chain: 'mainnet', boundAddress: '0x9eb6e2025b64f340691e424b7fe7022ffde12438', tokenId: '5957', agentId: '57290',
@@ -115,9 +115,14 @@ describe('agent cards', () => {
   });
 
   it('links a card back to its collection and opens that collection from the link', () => {
-    const path = collectionPath({ chain: 'mainnet', contract: '0xfb76734ba3ff2f336894a263fe80fb43e4a6101b', collection: 'Dark Agents' });
-    expect(path).toBe('/agent-cards?chain=mainnet&collection=0xfb76734ba3ff2f336894a263fe80fb43e4a6101b&name=Dark+Agents');
-    expect(collectionFromQuery(path.split('?')[1])).toEqual({ chain: 'mainnet', contract: '0xfb76734ba3ff2f336894a263fe80fb43e4a6101b', name: 'Dark Agents', image: null, agents: 0 });
+    // A collection has its own address, the card's address without the token
+    expect(collectionPath({ chain: 'mainnet', contract: '0xfb76734ba3ff2f336894a263fe80fb43e4a6101b' })).toBe('/agent-cards/mainnet/0xfb76734ba3ff2f336894a263fe80fb43e4a6101b');
+    expect(collectionFromPath('/agent-cards/mainnet/0xFB76734BA3FF2F336894A263FE80FB43E4A6101B')).toEqual({ chain: 'mainnet', contract: '0xfb76734ba3ff2f336894a263fe80fb43e4a6101b' });
+    expect(collectionFromPath('/agent-cards')).toBeNull();
+    expect(collectionFromPath('/agent-cards/mainnet/0xfb76734ba3ff2f336894a263fe80fb43e4a6101b/7')).toBeNull();
+    expect(collectionFromPath('/agent-cards/polygon/0xfb76734ba3ff2f336894a263fe80fb43e4a6101b')).toBeNull();
+    // The older address with a query still opens it
+    expect(collectionFromQuery('chain=mainnet&collection=0xfb76734ba3ff2f336894a263fe80fb43e4a6101b&name=Dark+Agents')).toEqual({ chain: 'mainnet', contract: '0xfb76734ba3ff2f336894a263fe80fb43e4a6101b', name: 'Dark Agents', image: null, agents: 0 });
     expect(collectionFromQuery('chain=polygon&collection=0xfb76734ba3ff2f336894a263fe80fb43e4a6101b')).toBeNull();
     expect(collectionFromQuery('chain=mainnet&collection=nope')).toBeNull();
     expect(collectionFromQuery('')).toBeNull();
@@ -396,5 +401,18 @@ describe('agent cards', () => {
     expect(toUnbound({ items: [{ ...row, tokenId: '40' }] }, ref)).toBeNull();
     expect(toUnbound({ error: 'no identities are bound' }, ref)).toBeNull();
     expect(toUnbound(null, ref)).toBeNull();
+  });
+
+  it('orders a filtered list of agents the way the sort asks', () => {
+    const listed = [{ tokenId: '30' }, { tokenId: '4' }, { tokenId: '200' }];
+    expect(orderPicked(['30', '4', '200'], 'price')).toEqual(['30', '4', '200']);
+    expect(orderPicked(['30', '4', '200'], 'price-desc')).toEqual(['200', '4', '30']);
+    expect(orderPicked(listed.map((l) => l.tokenId), 'token')).toEqual(['4', '30', '200']);
+    const card = (tokenId: string, stars: number, tokenName: string, boundAt: number | null) => ({ ...toCard(NORMIE)!, ownName: null, tokenId, stars, tokenName, boundAt });
+    const cards = [card('1', 2, 'Normie #1', 300), card('2', 9, 'Alpha', 100), card('3', 5, 'Zeta', null)];
+    expect(sortCards(cards, 'stars').map((c) => c.tokenId)).toEqual(['2', '3', '1']);
+    expect(sortCards(cards, 'name').map((c) => c.tokenId)).toEqual(['2', '1', '3']);
+    expect(sortCards(cards, 'newest').map((c) => c.tokenId)).toEqual(['1', '2', '3']);
+    expect(sortCards(cards, 'oldest').map((c) => c.tokenId)).toEqual(['2', '1', '3']);
   });
 });

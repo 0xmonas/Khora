@@ -59,7 +59,9 @@
                            the token is still on Shape)
 
  /agent-cards       Agent Cards: search any collection's agents (Adapterscan,
-                    read by the browser) → /agent-cards/{chain}/{contract}/{tokenId}
+                    read by the browser); a collection opens at
+                    /agent-cards/{chain}/{contract} (older ?collection= links
+                    still open it) → /agent-cards/{chain}/{contract}/{tokenId}
                     …/card.png is that card drawn by the server (what the
                     agent_card action links to); …/opengraph-image is the
                     preview a shared link shows. Both use lib/server/card-picture.
