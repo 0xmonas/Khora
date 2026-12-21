@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { ArrowUpRight, Loader2, X } from 'lucide-react';
 import { useBridge } from '../BridgeContext';
-import { ConfigPanel } from './ConfigPanel';
+import { AgentFields, ConfigPanel } from './ConfigPanel';
 import { CHAIN_CONFIG, type SupportedChain } from '@/types/agent';
 import { bindingLinks } from '@/components/features/AgentBindingCard';
 import { getExplorerUrl } from '@/utils/constants/explorers';
@@ -13,7 +13,7 @@ const font = { fontFamily: 'var(--font-departure-mono)' };
 /** Opens right under the row of the NFT that was picked, the way Awaken's does. */
 export function BridgeStrip({ onClose }: { onClose: () => void }) {
   const {
-    selectedNFT, isExistingAgent, configLoading, plan, openedFor,
+    selectedNFT, isExistingAgent, configLoading, plan, openedFor, nftCollection,
     agentName, agentImage, register, updateAgent, error, step, note, registerTxHash,
   } = useBridge();
   // An existing agent is opened to be edited, so its details start open.
@@ -41,7 +41,7 @@ export function BridgeStrip({ onClose }: { onClose: () => void }) {
         <div className="min-w-0 space-y-0.5">
           <p className="text-xs text-foreground truncate" style={font}>{agentName || selectedNFT.name || `#${selectedNFT.tokenId}`}</p>
           <p className="text-[10px] text-muted-foreground truncate" style={font}>
-            {isExistingAgent ? `Agent #${selectedNFT.tokenId} on ${chainName}` : `${selectedNFT.collection} · #${selectedNFT.tokenId} · ${chainName}`}
+            {isExistingAgent ? `Agent #${selectedNFT.tokenId} on ${chainName}` : `${nftCollection || selectedNFT.collection} · #${selectedNFT.tokenId} · ${chainName}`}
             {isExistingAgent && chain && (
               <a href={bindingLinks(chain.chainId, Number(selectedNFT.tokenId), '').agent} target="_blank" rel="noopener noreferrer"
                 className="ml-2 inline-flex items-center gap-0.5 hover:text-foreground transition-colors">
@@ -70,6 +70,8 @@ export function BridgeStrip({ onClose }: { onClose: () => void }) {
         <p className="text-[11px] text-amber-500 leading-relaxed" style={font}>{plan.message}</p>
       ))}
 
+      {!refused && <AgentFields />}
+
       <div className="flex flex-wrap items-center gap-3">
         {!refused && (
           <button onClick={isExistingAgent ? updateAgent : register} disabled={!agentName.trim() || busy || configLoading}
@@ -92,7 +94,7 @@ export function BridgeStrip({ onClose }: { onClose: () => void }) {
             <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground" style={font}><Loader2 className="w-3 h-3 animate-spin" /> Loading agent data</span>
           ) : !refused ? (
             <span className="text-[11px] text-muted-foreground/70" style={font}>
-              {isExistingAgent ? 'Gas only, no fee' : details ? 'Gas only, no fee' : 'Registers with the details filled in from the NFT. Gas only, no fee'}
+              {isExistingAgent ? 'Gas only, no fee' : details ? 'Gas only, no fee' : 'Services, skills and domains are under Details. Gas only, no fee'}
             </span>
           ) : null}
           {/* A transaction that went out stays reachable while it is pending and after an error */}

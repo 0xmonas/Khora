@@ -6,6 +6,7 @@ import { isBooaContract } from '@/lib/contracts/booa-v2';
 import { BOOA_ETH_ADDRESS, getShapeBooaAddress } from '@/lib/contracts/booa-eth';
 import { ownedBooas, type OwnershipChain } from '@/lib/server/ownership';
 import { CHAIN_TO_NETWORK, CHAIN_IDS } from '@/lib/server/nft-networks';
+import { listImage, tileImage } from '@/lib/nft-token';
 
 export const maxDuration = 30;
 
@@ -24,6 +25,8 @@ export interface NFTItem {
   image: string;
   collection: string;
   tokenType: 'ERC721' | 'ERC1155';
+  /** Its metadata and picture are written on chain: the tile is read from the contract, and so is its form. */
+  onchain?: true;
   chain: string;
   chainId: number;
   raw: {
@@ -132,20 +135,16 @@ export async function GET(request: NextRequest) {
       const metadata = raw.metadata as Record<string, unknown> || {};
       const image = nft.image as Record<string, unknown> || {};
 
-      // Resolve image: try cached thumbnail first, then raw metadata, then original
-      const imageUrl =
-        (image.thumbnailUrl as string) ||
-        (image.cachedUrl as string) ||
-        (metadata.image as string) ||
-        (image.originalUrl as string) ||
-        '';
+      const tile = tileImage({ chainId, contract: (contract.address as string) || '', tokenId: (nft.tokenId as string) || '0' }, raw.tokenUri, (nft.tokenType as string) || 'ERC721',
+        () => listImage(image as { thumbnailUrl?: string; cachedUrl?: string; originalUrl?: string }, typeof metadata.image === 'string' ? metadata.image : undefined));
 
       return {
         contractAddress: (contract.address as string) || '',
         tokenId: (nft.tokenId as string) || '0',
         name: (nft.name as string) || (metadata.name as string) || `#${nft.tokenId}`,
         description: (nft.description as string) || (metadata.description as string) || '',
-        image: imageUrl,
+        image: tile.image,
+        ...(tile.onchain ? { onchain: true as const } : {}),
         collection: (contract.name as string) || ((contract.openSeaMetadata as Record<string, unknown>)?.collectionName as string) || (contract.symbol as string) || `${((contract.address as string) || '').slice(0, 6)}...${((contract.address as string) || '').slice(-4)}`,
         tokenType: ((nft.tokenType as string) || 'ERC721') as 'ERC721' | 'ERC1155',
         chain,

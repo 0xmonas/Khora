@@ -16,7 +16,7 @@ const MARK = 'absolute inset-0 transition-[opacity,transform,filter] duration-30
 const AWAY = 'opacity-0 scale-[0.25] blur-[4px]';
 
 /** Copies a line and says so for a moment. The line stays on screen for when the browser refuses. */
-function useCopy(text: string) {
+export function useCopy(text: string) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -30,7 +30,7 @@ function useCopy(text: string) {
 }
 
 /** The copy mark, turning into a tick while `done`. */
-function CopyMark({ done }: { done: boolean }) {
+export function CopyMark({ done }: { done: boolean }) {
   return (
     <span className="relative block w-3.5 h-3.5 shrink-0" aria-hidden>
       <Copy className={`${MARK} w-3.5 h-3.5 ${done ? AWAY : ''}`} strokeWidth={1.5} />

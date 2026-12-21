@@ -5,13 +5,14 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowUpRight, Download } from 'lucide-react';
 import { toPng } from 'html-to-image';
-import { CARD_CHAINS, SAMPLE, cardGradient, cardLinks, collectionPath, formatDay, inkOn, numberColour, pictureColours, wash, shortAddress, type AgentCard, type CardColours } from '@/lib/agent-cards';
+import { CARD_CHAINS, SAMPLE, cardGradient, cardLinks, collectionPath, explorerAddress, formatDay, inkOn, numberColour, pictureColours, wash, shortAddress, type AgentCard, type CardColours } from '@/lib/agent-cards';
 import { AgentCardFace, Stars, cardStats, display, figure, mono, type CardCharacter, type CardScores } from './AgentCardFace';
 import { bindingLinks } from '@/components/features/AgentBindingCard';
 import type { Persona } from '@/lib/agent-persona';
+import type { CardWallets } from '@/lib/server/card-wallets';
 import { getAdapterAddress } from '@/lib/contracts/booa-adapter';
 
-export function AgentCardView({ card, art, liveArt, colours: given, scores, character, persona }: {
+export function AgentCardView({ card, art, liveArt, colours: given, scores, character, persona, wallets }: {
   card: AgentCard;
   art: string | null;
   liveArt: boolean;
@@ -19,6 +20,8 @@ export function AgentCardView({ card, art, liveArt, colours: given, scores, char
   scores: CardScores | null;
   character: CardCharacter | null;
   persona: Persona | null;
+  /** The live wallet facts; left out for a BOOA agent registered before the adapter. */
+  wallets?: CardWallets | null;
 }) {
   // The card takes its colours from the picture itself: a soft two-colour gradient (two greys when the
   // picture has no colour), and the picture's own background, which spreads out from its square.
@@ -60,14 +63,38 @@ export function AgentCardView({ card, art, liveArt, colours: given, scores, char
   const adapter = getAdapterAddress(CARD_CHAINS[card.chain].id);
   // An agent registered before the adapter lives on the chain it was registered on, not the NFT's
   const scan = bindingLinks(card.notBound?.chainId ?? CARD_CHAINS[card.chain].id, card.agentId, adapter ?? card.contract);
-  const facts: [string, string, string | null][] = [
-    ['HOLDER', card.holder ? shortAddress(card.holder) : 'Unknown', links.holder],
-    ['AGENT WALLET', card.wallet ? shortAddress(card.wallet) : 'None', links.wallet],
-    ['HOME', chain, links.token],
-    card.notBound
-      ? ['NOT BOUND', [card.notBound.chainName, card.notBound.at && formatDay(card.notBound.at)].filter(Boolean).join(' · '), scan.agent]
-      : ['BOUND', card.boundAt ? formatDay(card.boundAt) : 'Yes', adapter ? scan.contract : null],
+  const at = (a: string) => explorerAddress(card.chain, a);
+  const short = (a: string | null | undefined) => (a ? shortAddress(a) : 'None');
+  const EARLIER = 'Set before this holder got the NFT. It stays with the agent after a sale, so payments and signatures meant for the agent go to it. The holder can change or remove it.';
+  const facts: { k: string; v: string; href: string | null; note?: string; warn?: boolean }[] = [
+    { k: 'HOLDER', v: card.holder ? shortAddress(card.holder) : 'Unknown', href: links.holder },
   ];
+  if (wallets !== undefined) {
+    const by = wallets?.managedBy;
+    facts.push({ k: 'MANAGED BY', v: !by ? 'Could not check' : by.length === 0 ? 'Holder' : `${shortAddress(by[0])}${by.length > 1 ? ` +${by.length - 1}` : ''}`, href: by?.[0] ? at(by[0]) : null,
+      note: by && by.length > 0 ? 'The holder lets this address manage the agent. It ends when the NFT changes hands.' : undefined });
+  }
+  // A wallet whose story could not be read says so; nothing unread reads as fine
+  const CHECK = 'Could not check when it was set.';
+  const originNote = (origin: string | undefined) => (origin === 'earlier-holder' ? EARLIER : wallets === undefined ? undefined : origin === 'this-holder' ? undefined : CHECK);
+  facts.push({ k: 'AGENT WALLET', v: short(card.agentWallet), href: card.agentWallet ? at(card.agentWallet) : null,
+    note: card.agentWallet ? originNote(wallets?.agentWallet?.origin) : undefined, warn: wallets?.agentWallet?.origin === 'earlier-holder' });
+  if (card.operatingWallet) {
+    const o = wallets?.operatingWallet?.origin;
+    const v = card.operatingWallet.verified;
+    facts.push({ k: 'OPERATING WALLET', v: `${shortAddress(card.operatingWallet.address)}${v ? '' : v === false ? ' · not verified' : ' · unchecked'}`, href: at(card.operatingWallet.address),
+      note: [v === false && 'Not verified: this wallet has not pointed back at the agent.', v === null && 'Could not check whether this wallet points back at the agent.', originNote(o)].filter(Boolean).join(' ') || undefined,
+      warn: v !== true || o === 'earlier-holder' });
+  }
+  if (wallets !== undefined) {
+    const a = wallets?.nftAccount;
+    facts.push({ k: 'NFT ACCOUNT', v: a ? `${shortAddress(a.address)} · ${a.active === null ? 'Could not check' : a.active ? 'Active' : 'Not active'}` : 'Could not check', href: a ? at(a.address) : null,
+      note: 'The NFT\u2019s own account (ERC-6551), as Tokenbound opens it. Active means it has been opened on chain, not that anyone uses it. Other account code gives other addresses.' });
+  }
+  facts.push({ k: 'HOME', v: chain, href: links.token });
+  facts.push(card.notBound
+    ? { k: 'NOT BOUND', v: [card.notBound.chainName, card.notBound.at && formatDay(card.notBound.at)].filter(Boolean).join(' · '), href: scan.agent }
+    : { k: 'BOUND', v: card.boundAt ? formatDay(card.boundAt) : 'Yes', href: adapter ? scan.contract : null });
   // Other sites are shown by their logo. Adapterscan publishes none, so it is named in the credit line.
   const elsewhere: { name: string; href: string | null; logo: string; darkLogo?: string; flip: string }[] = [
     { name: 'OpenSea', href: links.opensea, logo: '/openseatransparent.svg', flip: 'invert dark:invert-0' },
@@ -192,12 +219,15 @@ export function AgentCardView({ card, art, liveArt, colours: given, scores, char
         </div>
         <div className="flex-[2] basis-[280px] min-w-0">
           <dl>
-          {facts.map(([k, v, href]) => (
-            <div key={k} className="flex items-baseline justify-between gap-4 py-3.5 border-b border-neutral-200 dark:border-neutral-800">
-              <dt className="text-[10px] tracking-[0.16em] text-muted-foreground">{k}</dt>
-              <dd className="text-sm text-foreground">
-                {href ? <a href={href} target="_blank" rel="noopener noreferrer" className={out}>{v}<ArrowUpRight className="w-3 h-3" aria-hidden /></a> : v}
-              </dd>
+          {facts.map(({ k, v, href, note, warn }) => (
+            <div key={k} className="py-3.5 border-b border-neutral-200 dark:border-neutral-800">
+              <div className="flex items-baseline justify-between gap-4">
+                <dt className="text-[10px] tracking-[0.16em] text-muted-foreground">{k}</dt>
+                <dd className="text-sm text-foreground">
+                  {href ? <a href={href} target="_blank" rel="noopener noreferrer" className={out}>{v}<ArrowUpRight className="w-3 h-3" aria-hidden /></a> : v}
+                </dd>
+              </div>
+              {note && <p className={`pt-1.5 text-[11px] leading-relaxed ${warn ? 'text-[#b88400] dark:text-[#f5b800]' : 'text-muted-foreground/80'}`}>{note}</p>}
             </div>
           ))}
           </dl>

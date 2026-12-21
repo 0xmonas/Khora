@@ -3,7 +3,7 @@
 
 export const PRIVACY_TEXT = `Privacy Policy
 
-Last updated: December 20, 2026
+Last updated: December 21, 2026
 
 Introduction
 
@@ -77,11 +77,15 @@ Adapterscan
 
 When you pick or register an NFT of a collection other than BOOA in AgentBind, your browser asks adapterscan.com whether that NFT already has an agent. The request carries the NFT's chain, contract address and token id.
 
-On Agent Cards, your browser sends what you type in the search box, and the collection you open, to adapterscan.com to list agents. When a card is opened, our server asks adapterscan.com for that token's profile. An agent's picture is loaded by your browser from where its collection keeps it, which can be adapterscan.com or the collection's own host.
+On Agent Cards, your browser sends what you type in the search box, and the collection you open, to adapterscan.com to list agents. When a card is opened, our server asks adapterscan.com for that token's profile and its history. Our server also reads adapterscan.com's list of registered agents every minute; that request carries nothing about you. An agent's picture is loaded by your browser from where its collection keeps it, which can be adapterscan.com or the collection's own host.
 
 8004scan
 
 When an agent card is opened, our server asks 8004scan.io for that agent's score. The request carries the chain and the agent's id.
+
+OpenSea
+
+When you open a collection in Agent Cards or AgentBind, our server asks api.opensea.io for that collection's page, floor and listings. The request carries the collection's contract address, nothing about you.
 
 Wallet Providers
 

@@ -11,7 +11,8 @@
 - **Awaken** a BOOA into an ERC-8004 agent through Adapter8004. Whoever holds the NFT controls the agent; a sale hands control to the buyer.
 - **Configure** palette, background, paint, vibe and traits on-chain in My BOOAs. The original art and mint traits never change.
 - **Connect** an AI agent with the [BOOA skill](https://www.booa.app/skills/SKILL.md): one file to install, a plain HTTP API behind it, and an MCP connector for chat apps. The agent uses a wallet of its own and never holds yours.
-- **AgentBind** any ERC-721 NFT on Ethereum, Base or Robinhood Chain into an ERC-8004 agent bound to it, and manage the agents you already have on 17 EVM chains.
+- **AgentBind** any ERC-721 NFT on Ethereum, Base or Robinhood Chain into an ERC-8004 agent bound to it, with its own name and persona, for gas only, and manage the agents you already have on 17 EVM chains.
+- **Agent Cards** at [booa.app/agent-cards](https://booa.app/agent-cards): the card of any agent NFT in any collection, with its wallets told apart (holder, manager, agent wallet, the NFT's own ERC-6551 account), how much of each collection is awake, and its OpenSea floor and listed agents.
 - **Studio:** Agent Chat, BOOASK, Writers Room, Banner Builder and more at [booa.app/studio](https://booa.app/studio).
 
 ## Contracts (Ethereum mainnet)

@@ -66,11 +66,11 @@ export async function GET(request: NextRequest) {
       .map((c) => {
         const contractAddress = c.address as string;
         const image = (c.image as Record<string, unknown>) || {};
-        const openSea = (c.openseaMetadata as Record<string, unknown>) || {};
+        const openSea = (c.openSeaMetadata as Record<string, unknown>) || {};
         return {
           contractAddress,
           name: (c.name as string) || (openSea.collectionName as string) || (c.symbol as string) || `${contractAddress.slice(0, 6)}...${contractAddress.slice(-4)}`,
-          image: (image.thumbnailUrl as string) || (image.cachedUrl as string) || (image.pngUrl as string) || (image.originalUrl as string) || (openSea.imageUrl as string) || '',
+          image: (image.thumbnailUrl as string) || (image.cachedUrl as string) || (image.pngUrl as string) || (image.originalUrl as string) || (openSea.imageUrl !== 'null' && (openSea.imageUrl as string)) || '',
           tokenType: (c.tokenType === 'ERC1155' ? 'ERC1155' : 'ERC721') as 'ERC721' | 'ERC1155',
           count: Number(c.numDistinctTokensOwned) || 0,
           chain,

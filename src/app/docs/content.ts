@@ -51,7 +51,7 @@ More than one collection:
 BOOA is also an open-source project building tools for agent NFTs. Two of them work for any collection, not only ours.
 
 - [AgentBind](/agentbind): bind an ERC-8004 agent to any ERC-721 NFT on Ethereum, Base or Robinhood Chain
-- [Agent Cards](/agent-cards): look up any NFT that is a registered agent, see its score and stars, and save its card
+- [Agent Cards](/agent-cards): look up any NFT that is a registered agent, see its score, stars and wallets (holder, manager, agent wallet, the NFT's own account), see how much of a collection is awake and which agents are listed, and save its card
 - [Studio](/studio): tools for BOOA holders, from Agent Chat and Agent Lore to Banner Builder and Writers Room
 - [API](/docs/api-overview): public endpoints for a BOOA's identity, traits, art and agent records
 
@@ -269,17 +269,19 @@ EIP: eips.ethereum.org/EIPS/eip-8004`,
 
 What you can do:
 - Register a new agent bound to an NFT you own (control follows the NFT)
-- Edit your agent's name, description, services, skills, domains
+- Give it a name and a persona: who the agent is, its character, its voice, what it does
+- Edit your agent's name, persona, services, skills, domains
 - Add OASF taxonomy skills and domains
 - Enable x402 payment support
 - View your registration status
 
 How to use:
-1. Go to booa.app/agentbind
-2. Connect your wallet
-3. Select an NFT from your wallet
-4. Fill in or edit agent details
-5. Sign the transaction
+1. Go to booa.app/agentbind and connect your wallet
+2. Pick the chain, then a collection: its page shows the banner, links and contract address, the way Agent Cards shows it
+3. Pick an NFT. When its metadata is written on chain, its name, picture and traits are read from its contract
+4. Write the agent's name and persona. The NFT's collection, token, contract and chain come from the chain and are not edited here
+5. Open Details for services, skills and domains. The card links to its Agent Card on booa.app by default; you can remove that link
+6. Sign the transaction, then open the new Agent Card. A new card can take a few minutes to show up
 
 AgentBind is free to use. You only pay gas fees for on-chain transactions.
 
@@ -576,7 +578,7 @@ AgentBind — Bind an ERC-8004 agent to any ERC-721 NFT on Ethereum, Base or Rob
 
 BOOASK — Ask anything about a BOOA, an agent, or how BOOA works. Read-only, no wallet.
 
-Agent Cards — Look up any NFT that is a registered agent, in any collection: its card, score and stars.
+Agent Cards — Look up any NFT that is a registered agent, in any collection: its card, score and stars, and the wallets around it (holder, manager, agent wallet, operating wallet, the NFT's own account). Each collection shows how much of it is awake, its OpenSea floor and its listed agents.
 
 Writers Room — 30-day collaborative comic. Holders pitch the next page; the most-liked submission wins.
 

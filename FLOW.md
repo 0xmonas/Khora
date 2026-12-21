@@ -64,6 +64,14 @@
                     agent_card action links to); …/opengraph-image is the
                     preview a shared link shows. Both use lib/server/card-picture.
                     poster, scores (8004scan), card to download, share image.
+                    Card page rows (lib/server/card-wallets): holder, managed by
+                    (delegate.xyz), agent wallet (ERC-8004; warns when set before
+                    this holder got the NFT), operating wallet, NFT account
+                    (Tokenbound, Active = opened). Lists: awake share and NFT
+                    accounts from the index (crons: full hourly, new agents each
+                    minute, accounts every 10 min; one daily read budget), an
+                    open collection's accounts checked live (1 min), floor and
+                    listed agents from /api/collection-stats (OpenSea, 1 h).
                     /agents and /agent/{chain}/{id} 308 here.
  /booask            BOOASK oracle (see AI)
  /studio            tools (see STUDIO)
@@ -223,16 +231,21 @@
 
  /agentbind (also a Studio card; /bridge 308s here)
 
- 1. select     NFTs tab: collections first (/api/fetch-collections on any
+ 1. select     Chain picker switches the wallet's chain (as the header does)
+               NFTs tab: collections first (/api/fetch-collections on any
                of the 17 chains), then one collection's NFTs
-               (/api/fetch-nfts with contract=)
+               (/api/fetch-nfts with contract=); an opened collection
+               shows Agent Cards' header (/api/collection-info)
+               tiles whose metadata is on chain show /api/nft-image
                Agents tab: /api/discover-agents (existing 8004 agents)
                an NFT that already has a bound agent opens that agent
                (BOOA: /api/awakened/check; other collections: the
                browser asks adapterscan.com, confirmed with
                adapter.bindingOf)
- 2. configure  name, description, services, OASF skills and domains,
-               x402, trust
+ 2. configure  name and persona in the strip (metadata written on chain
+               is read from the contract: /api/nft-token); Details: the
+               NFT (read only), services (a web link to its Agent Card
+               by default), OASF skills and domains, x402, trust
  3. sign       new agent       adapter.register(ERC721, NFT, tokenId,
                                agentURI) on the NFT's own chain, where
                                the adapter is deployed (Ethereum, Base,
@@ -376,7 +389,7 @@
 
 
 ═══════════════════════════════════════════════════════════════════════
-                           API MAP (49 routes)
+                           API MAP (56 routes)
 ═══════════════════════════════════════════════════════════════════════
 
  BOOA data (single source)
@@ -396,6 +409,9 @@
    GET   /api/awakened/check                      one BOOA, checked up to the chain head
    GET   /api/agent-card                          any agent: card + scores
    GET   /api/agent-card/art                    pictures a listed collection's tokens carry onchain now (Agent Cards list)
+   GET   /api/agent-cards/cron/index              cron, hourly: every agent, opened NFT accounts, living supply (Redis)
+   GET   /api/agent-cards/cron/new                cron, every minute: agents bound since, added to the index
+   GET   /api/agent-cards/cron/accounts           cron, every 10 min: every agent's NFT account checked again
    GET   /api/discover-agents                     agents owned by a wallet
    POST  /api/fetch-agent                         raw registration
 
@@ -409,6 +425,10 @@
  Wallet + collection
    GET   /api/fetch-nfts                        NFTs in a wallet (BOOA: chain; others: Alchemy)
    GET   /api/fetch-collections                 NFT collections a wallet holds on one chain (Alchemy)
+   GET   /api/nft-token                         one NFT's metadata from its contract (AgentBind form; only metadata written on chain)
+   GET   /api/nft-image                         the picture an NFT carries on chain (AgentBind tiles; image limit)
+   GET   /api/collection-info                   a collection's OpenSea page, as Agent Cards shows it (AgentBind; 40/min site-wide)
+   GET   /api/collection-stats                  an Agent Cards collection: awake share, opened NFT accounts, OpenSea floor and listed agents (kept an hour; index collections only)
    GET   /api/gallery                           collection via Alchemy; its art can
                                                 lag behind holder edits; booa.app
                                                 no longer calls it

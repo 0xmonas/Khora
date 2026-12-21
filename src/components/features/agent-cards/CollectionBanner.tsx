@@ -5,9 +5,10 @@ import { ExternalLink, Globe } from 'lucide-react';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatDay, fullBanner, type CardCollection, type CollectionInfo } from '@/lib/agent-cards';
 import { DiscordIcon, XIcon } from '@/components/ui/SocialIcons';
+import { CopyMark, useCopy } from '@/components/features/connect/ConnectActions';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
-const OPENSEA_MARK = { WebkitMask: 'url(/openseatransparent.svg) center / contain no-repeat', mask: 'url(/openseatransparent.svg) center / contain no-repeat' };
+export const OPENSEA_MARK = { WebkitMask: 'url(/openseatransparent.svg) center / contain no-repeat', mask: 'url(/openseatransparent.svg) center / contain no-repeat' };
 // Our own site needs no warning
 const ours = (href: string) => URL.canParse(href) && /(^|\.)booa\.app$/.test(new URL(href).hostname);
 const icon = 'inline-flex items-center justify-center w-8 h-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-900 transition-colors';
@@ -15,13 +16,14 @@ const icon = 'inline-flex items-center justify-center w-8 h-8 rounded-md text-mu
 /** The open collection as OpenSea shows it: its banner, its name, its dates and its links. Without an
  *  OpenSea page it is the name and the first agent's day. */
 export function CollectionBanner({ collection, logo, info, firstAgent }: {
-  collection: CardCollection;
+  collection: Pick<CardCollection, 'name' | 'contract'>;
   logo: string | null;
   info: CollectionInfo | undefined;
   firstAgent: number | undefined;
 }) {
   // A collection's own website is not a site we know, so leaving for it is asked first
   const [leaving, setLeaving] = useState<string | null>(null);
+  const { copied, copy } = useCopy(collection.contract);
   const dates = [info?.created ? `Created ${formatDay(info.created)}` : null, firstAgent ? `First agent ${formatDay(firstAgent)}` : null].filter(Boolean).join(' · ');
   const banner = fullBanner(info?.banner ?? null);
   const links = info ? [
@@ -46,6 +48,12 @@ export function CollectionBanner({ collection, logo, info, firstAgent }: {
         <div className="min-w-[12rem] flex-1 space-y-1">
           <h2 className="text-base text-foreground truncate">{collection.name}</h2>
           {dates && <p className="text-[11px] text-muted-foreground">{dates}</p>}
+          <button type="button" onClick={copy} title={collection.contract} aria-label={`Copy contract address ${collection.contract}`}
+            className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors">
+            <span className="tabular-nums">{collection.contract.slice(0, 6)}…{collection.contract.slice(-4)}</span>
+            <CopyMark done={copied} />
+            <span aria-live="polite" className="sr-only">{copied ? 'Copied' : ''}</span>
+          </button>
         </div>
         {links.length > 0 && (
           <nav aria-label={`${collection.name} elsewhere`} className="flex items-center gap-1">

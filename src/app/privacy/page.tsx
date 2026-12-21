@@ -22,7 +22,7 @@ export default function PrivacyPolicyPage() {
               Privacy Policy
             </h1>
             <p className="text-[10px] text-muted-foreground/60" style={font}>
-              Last updated: December 20, 2026
+              Last updated: December 21, 2026
             </p>
           </div>
 
@@ -122,13 +122,19 @@ export default function PrivacyPolicyPage() {
                   When you pick or register an NFT of a collection other than BOOA in AgentBind, your browser asks adapterscan.com whether that NFT already has an agent. The request carries the NFT&apos;s chain, contract address and token id.
                 </p>
                 <p className="mt-2">
-                  On Agent Cards, your browser sends what you type in the search box, and the collection you open, to adapterscan.com to list agents. When a card is opened, our server asks adapterscan.com for that token&apos;s profile. An agent&apos;s picture is loaded by your browser from where its collection keeps it, which can be adapterscan.com or the collection&apos;s own host.
+                  On Agent Cards, your browser sends what you type in the search box, and the collection you open, to adapterscan.com to list agents. When a card is opened, our server asks adapterscan.com for that token&apos;s profile and its history. Our server also reads adapterscan.com&apos;s list of registered agents every minute; that request carries nothing about you. An agent&apos;s picture is loaded by your browser from where its collection keeps it, which can be adapterscan.com or the collection&apos;s own host.
                 </p>
               </div>
               <div>
                 <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">8004scan</h3>
                 <p>
                   When an agent card is opened, our server asks 8004scan.io for that agent&apos;s score. The request carries the chain and the agent&apos;s id.
+                </p>
+              </div>
+              <div>
+                <h3 className="text-[11px] font-bold text-foreground uppercase mb-1">OpenSea</h3>
+                <p>
+                  When you open a collection in Agent Cards or AgentBind, our server asks api.opensea.io for that collection&apos;s page, floor and listings. The request carries the collection&apos;s contract address, nothing about you.
                 </p>
               </div>
               <div>

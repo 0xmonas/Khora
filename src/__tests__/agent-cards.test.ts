@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { agentsUrl, timeAgo, orderFor, toCollections, allCollectionRows, boundPage, collectionStats, fullBanner, toCollectionInfo, cardGradient, toUnbound, tokenUrl, inkOn, numberColour, pickBackground, pictureColours, wash, sortCollections, cardLinks, cardParams, cardPath, collectionFromQuery, collectionPath, collectionsUrl, hitsToCards, tokensToPage, tokensUrl, ownName, pageOfCards, pickAccent, pickAccents, safeImage, toCard } from '@/lib/agent-cards';
+import { agentsUrl, timeAgo, orderFor, toCollections, allCollectionRows, boundPage, collectionStats, fullBanner, toCollectionInfo, cardGradient, toUnbound, tokenUrl, inkOn, numberColour, pickBackground, pictureColours, wash, sortCollections, cardLinks, cardParams, explorerAddress, cardPath, cardRefOn, cardRefOfOrigin, cardService, collectionFromQuery, collectionLogo, collectionPath, collectionsUrl, hitsToCards, tokensToPage, tokensUrl, ownName, pageOfCards, pickAccent, pickAccents, safeImage, toCard } from '@/lib/agent-cards';
 
 const NORMIE = {
   chain: 'mainnet', boundAddress: '0x9eb6e2025b64f340691e424b7fe7022ffde12438', tokenId: '5957', agentId: '57290',
@@ -10,6 +10,24 @@ const NORMIE = {
 };
 
 describe('agent cards', () => {
+  it('finds the card of a freshly bound NFT on the three chains Agent Cards reads', () => {
+    expect(cardRefOn(1, '0xBC48fD45aAaf6549293056606397D351a100b222', '398')).toEqual({ chain: 'mainnet', contract: '0xbc48fd45aaaf6549293056606397d351a100b222', tokenId: '398' });
+    expect(cardRefOn(8453, '0x9eb6E2025B64f340691e424b7fe7022fFDE12438', '7')?.chain).toBe('base');
+    expect(cardRefOn(4663, '0x9eb6E2025B64f340691e424b7fe7022fFDE12438', '7')?.chain).toBe('robinhood');
+    expect(cardRefOn(11155111, '0x9eb6E2025B64f340691e424b7fe7022fFDE12438', '7')).toBeNull();
+    expect(cardRefOn(1, 'not-an-address', '7')).toBeNull();
+  });
+
+  it('finds the card of an updated agent from the origin its registration keeps', () => {
+    expect(cardRefOfOrigin({ contract: 'eip155:8453:0x9eb6E2025B64f340691e424b7fe7022fFDE12438', tokenId: 7 })).toEqual({ chain: 'base', contract: '0x9eb6e2025b64f340691e424b7fe7022ffde12438', tokenId: '7' });
+    expect(cardRefOfOrigin({ contract: '0x9eb6E2025B64f340691e424b7fe7022fFDE12438', tokenId: '7' })).toBeNull();
+    expect(cardRefOfOrigin(null)).toBeNull();
+  });
+
+  it('points the web service of a registration at its Agent Card on booa.app', () => {
+    expect(cardService({ chain: 'base', contract: '0xabc', tokenId: '7' })).toEqual({ name: 'web', endpoint: 'https://booa.app/agent-cards/base/0xabc/7', version: '1' });
+  });
+
   it('shows the agent own name only when it differs from the token name', () => {
     expect(ownName('Normie #5957', 'Normie #5957 - Dinor')).toBe('Dinor');
     expect(ownName('BOOA #398', 'BOOA #398')).toBeNull();
@@ -38,8 +56,18 @@ describe('agent cards', () => {
       chain: 'mainnet', contract: '0x9eb6e2025b64f340691e424b7fe7022ffde12438', tokenId: '5957', agentId: 57290,
       tokenName: 'Normie #5957', ownName: 'Dinor', collection: 'Normies', image: 'https://adapterscan.com/pic/abc.webp',
       about: 'The face that stares back.', services: ['web', 'A2A'], stars: 4,
-      holder: '0xbc820aa15ac023898048d2088ab5269f295ce384', wallet: null, ubid: '0x' + 'ab'.repeat(32), boundAt: null,
+      holder: '0xbc820aa15ac023898048d2088ab5269f295ce384', agentWallet: null, operatingWallet: null, ubid: '0x' + 'ab'.repeat(32), boundAt: null,
     });
+  });
+
+  it('keeps the agent wallet on the ERC-8004 record apart from the operating wallet the explorer names', () => {
+    const card = toCard({ ...NORMIE, registry: { agentWallet: '0x78DB3B4D750CB0BBC7F730F907EA6FAEB45CE8E7' }, agentWallet: '0x509eb8e9c8f3adf5b184a4afac5c5daf8117c749', flags: { walletUnverified: true } })!;
+    expect(card.agentWallet).toBe('0x78db3b4d750cb0bbc7f730f907ea6faeb45ce8e7');
+    expect(card.operatingWallet).toEqual({ address: '0x509eb8e9c8f3adf5b184a4afac5c5daf8117c749', verified: false });
+    expect(toCard({ ...NORMIE, agentWallet: '0x509eb8e9c8f3adf5b184a4afac5c5daf8117c749', flags: { walletUnverified: false } })!.operatingWallet?.verified).toBe(true);
+    expect(toCard({ ...NORMIE, registry: { agentWallet: 'nope' }, agentWallet: 7 })).toMatchObject({ agentWallet: null, operatingWallet: null });
+    // A row that does not say whether the wallet points back is not taken as verified
+    expect(toCard({ ...NORMIE, agentWallet: '0x509eb8e9c8f3adf5b184a4afac5c5daf8117c749' })!.operatingWallet?.verified).toBeNull();
   });
 
   it('makes no card for a profile that is not a registered agent, or is malformed', () => {
@@ -132,20 +160,19 @@ describe('agent cards', () => {
   });
 
   it('links a card to where each fact can be checked', () => {
-    const card = toCard({ ...NORMIE, agentWallet: '0x78db3b4d750cb0bbc7f730f907ea6faeb45ce8e7' })!;
+    const card = toCard(NORMIE)!;
     expect(cardLinks(card)).toEqual({
       collection: 'https://adapterscan.com/collection/mainnet/0x9eb6e2025b64f340691e424b7fe7022ffde12438',
       profile: 'https://adapterscan.com/identity/0x' + 'ab'.repeat(32),
       opensea: 'https://opensea.io/item/ethereum/0x9eb6e2025b64f340691e424b7fe7022ffde12438/5957',
       token: 'https://etherscan.io/nft/0x9eb6e2025b64f340691e424b7fe7022ffde12438/5957',
       holder: 'https://etherscan.io/address/0xbc820aa15ac023898048d2088ab5269f295ce384',
-      wallet: 'https://etherscan.io/address/0x78db3b4d750cb0bbc7f730f907ea6faeb45ce8e7',
     });
+    expect(explorerAddress('base', '0x78db3b4d750cb0bbc7f730f907ea6faeb45ce8e7')).toBe('https://basescan.org/address/0x78db3b4d750cb0bbc7f730f907ea6faeb45ce8e7');
     // OpenSea lists Robinhood Chain too; no link for what the card does not have
-    const other = cardLinks({ ...card, chain: 'robinhood', holder: null, wallet: null, ubid: null });
+    const other = cardLinks({ ...card, chain: 'robinhood', holder: null, ubid: null });
     expect(other.opensea).toBe('https://opensea.io/item/robinhood/0x9eb6e2025b64f340691e424b7fe7022ffde12438/5957');
     expect(other.holder).toBeNull();
-    expect(other.wallet).toBeNull();
     expect(other.profile).toBeNull();
     expect(other.token).toBe('https://robinhoodchain.blockscout.com/token/0x9eb6e2025b64f340691e424b7fe7022ffde12438/instance/5957');
     expect(toCard({ ...NORMIE, ubid: 'javascript:1' })?.ubid).toBeNull();
@@ -214,13 +241,19 @@ describe('agent cards', () => {
     expect(toCard(NORMIE)?.boundAt).toBeNull();
   });
 
+  it('shows a collection the logo kept in public/collection-logos, else the picture it is given', () => {
+    expect(collectionLogo({ chain: 'mainnet', contract: '0xbc48fd45aaaf6549293056606397d351a100b222' }, 'https://x/y.png')).toBe('/collection-logos/mainnet-0xbc48fd45aaaf6549293056606397d351a100b222.webp');
+    expect(collectionLogo({ chain: 'base', contract: '0x0000000000000000000000000000000000000001' }, 'https://x/y.png')).toBe('https://x/y.png');
+    expect(collectionLogo({ chain: 'base', contract: '0x0000000000000000000000000000000000000001' }, null)).toBeNull();
+  });
+
   it('reads a collection from OpenSea: safe links and a real date', () => {
     const detail = {
       collection: 'normies', banner_image_url: 'https://i2c.seadn.io/collection/normies/hero.png', created_date: '2026-02-18',
-      twitter_username: 'normiesART', project_url: 'https://normies.art', discord_url: 'javascript:alert(1)',
+      twitter_username: 'normiesART', project_url: 'https://normies.art', discord_url: 'javascript:alert(1)', image_url: 'https://i2c.seadn.io/collection/normies/logo.png',
     };
     expect(toCollectionInfo(detail)).toEqual({
-      slug: 'normies', banner: 'https://i2c.seadn.io/collection/normies/hero.png', created: Date.UTC(2026, 1, 18) / 1000,
+      slug: 'normies', banner: 'https://i2c.seadn.io/collection/normies/hero.png', logo: 'https://i2c.seadn.io/collection/normies/logo.png', created: Date.UTC(2026, 1, 18) / 1000,
       links: { opensea: 'https://opensea.io/collection/normies', x: 'https://x.com/normiesART', web: 'https://normies.art', discord: null },
     });
     // Someone else's text: anything that is not what it should be is left out
@@ -228,6 +261,7 @@ describe('agent cards', () => {
     expect(odd.links.x).toBeNull();
     expect(odd.created).toBeNull();
     expect(odd.banner).toBeNull();
+    expect(toCollectionInfo({ collection: 'normies', image_url: 'http://x' })?.logo).toBeNull();
     expect(toCollectionInfo({ collection: '../admin' })).toBeNull();
     // OpenSea's picture server is asked for the whole banner; a broken address shows none
     expect(fullBanner('https://i2c.seadn.io/collection/normies/hero.png')).toBe('https://i2c.seadn.io/collection/normies/hero.png?w=2048');

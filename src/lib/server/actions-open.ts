@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { getAddress, parseAbi } from 'viem';
 import { DOCS } from '@/app/docs/content';
-import { agentsUrl, CARD_CHAINS, type CardChain } from '@/lib/agent-cards';
+import { agentsUrl, CARD_CHAINS, cardParams, cardService, type CardChain } from '@/lib/agent-cards';
 import { cardFromForm } from '@/lib/agent-card';
 import { BOOA_ADAPTER_ABI, TOKEN_STANDARD_ERC721, getAdapterAddress } from '@/lib/contracts/booa-adapter';
 import { getBooaConfigAddress } from '@/lib/contracts/booa-config';
@@ -16,12 +16,25 @@ import { getBooaPaintAddress } from '@/lib/contracts/booa-paint';
 import { DELEGATE_REGISTRY } from '@/lib/contracts/delegate-registry';
 import { getRegistryAddress } from '@/lib/contracts/identity-registry';
 import { loadAgentCard } from '@/lib/server/agent-card';
+import { loadCardWallets, type CardWallets } from '@/lib/server/card-wallets';
 import { findAwakening } from '@/lib/server/awakened';
 import { chainClient } from '@/lib/server/chain-clients';
 import { chainBudget, plain, prepared, refusal, CONNECTOR_HOST } from '@/lib/server/connector';
 import { ToolError, type Action, type Schema } from '@/lib/server/action';
 import { TOOLS, shelfOf } from '@/lib/studio-tools';
 import { toAgentDataURI } from '@/utils/helpers/exportFormats';
+
+/** The wallets of a card, for an agent: which is which, in plain words. */
+function walletFacts(holder: string | null, w: CardWallets) {
+  const set = (origin: string) => (origin === 'earlier-holder' ? true : origin === 'this-holder' ? false : null);
+  return {
+    holder,
+    managed_by: w.managedBy === null ? null : w.managedBy.length ? w.managedBy : 'holder',
+    agent_wallet: w.agentWallet && { address: w.agentWallet.address, set_before_this_holder: set(w.agentWallet.origin) },
+    operating_wallet: w.operatingWallet && { address: w.operatingWallet.address, verified: w.operatingWallet.verified, set_before_this_holder: set(w.operatingWallet.origin) },
+    nft_account: w.nftAccount && { address: w.nftAccount.address, active: w.nftAccount.active, kind: 'Tokenbound standard account (ERC-6551); other account code gives other addresses' },
+  };
+}
 
 const SITE = `https://${CONNECTOR_HOST}`;
 
@@ -152,16 +165,18 @@ export const OPEN_ACTIONS: Action[] = [
   },
   {
     name: 'agent_card', title: 'Agent Card of an NFT',
-    description: 'The Agent Card of any NFT that is a registered agent, in any collection: its agent id, names, scores, the link to its card page and the link to a picture of the card (a PNG to open or save). Says so when the NFT is not a registered agent. No sign-in.',
+    description: 'The Agent Card of any NFT that is a registered agent, in any collection: its agent id, names, scores, the link to its card page and the link to a picture of the card (a PNG to open or save), and the wallets around it told apart: the holder, who the holder lets manage the agent, the agent wallet on its ERC-8004 record (and whether it was set before this holder got the NFT), the operating wallet the adapter names, and the NFT\'s own Tokenbound account. Says so when the NFT is not a registered agent. No sign-in.',
     inputSchema: obj({ chain: CHAIN, contract: ADDRESS, token_id: TOKEN }, ['chain', 'contract', 'token_id']),
     annotations: READ,
     run: async (ref: Ref) => {
-      await chainBudget(2);
+      // The card, then its wallets: delegations, the account's code, and two transfer reads when a wallet is set
+      await chainBudget(6);
       const loaded = await loadAgentCard({ chain: ref.chain, contract: ref.contract.toLowerCase(), tokenId: ref.token_id });
       if (loaded === 'down') throw new ToolError('The agent explorer did not answer. Try again in a moment.');
       const page = `${SITE}/agent-cards/${ref.chain}/${ref.contract.toLowerCase()}/${ref.token_id}`;
       if (!loaded) return { registered: false, page: null };
       const { card, scores } = loaded;
+      const w = await loadCardWallets(card).catch(() => null);
       return {
         registered: true,
         agent_id: card.agentId,
@@ -173,6 +188,8 @@ export const OPEN_ACTIONS: Action[] = [
         page,
         // The card itself as a picture, drawn by the server
         picture: `${page}/card.png`,
+        // Null when the wallets could not be read; null inside means that one fact could not be read
+        wallets: w && walletFacts(card.holder, w),
         // A BOOA's name and description are the character on the NFT.
         ...(isBooa(ref) ? { note: 'The name and description are the story of the character on this NFT. Present them as its lore.' } : {}),
       };
@@ -199,7 +216,7 @@ export const OPEN_ACTIONS: Action[] = [
     inputSchema: obj({
       chain: CHAIN, contract: ADDRESS, token_id: TOKEN, from: ADDRESS,
       name: { type: 'string', maxLength: 80 },
-      description: { type: 'string', maxLength: 600 },
+      description: { type: 'string', maxLength: 600, description: 'The persona: who the agent is, its character, its voice, what it does. Agree it with your operator; it is not the collection\'s description.' },
       image: { type: 'string', pattern: '^https://[A-Za-z0-9._~:/?#@!$&()*+,;=%-]+$', maxLength: 300, description: 'A link to the picture. It is written into the card as text and never opened by this connector.' },
     }, ['chain', 'contract', 'token_id', 'from', 'name', 'description']),
     annotations: READ,
@@ -212,7 +229,9 @@ export const OPEN_ACTIONS: Action[] = [
       const agentId = await boundAgent(ref);
       if (agentId === undefined) throw new ToolError('Could not confirm right now whether this NFT already has a bound agent, so nothing was prepared. Try again in a moment.');
       if (agentId !== null) throw new ToolError(`This NFT already has a bound agent, #${agentId}. A second registration would replace the one shown for it, so none is prepared. Its card can be edited at ${SITE}/agentbind.`);
-      const form = { name: name.trim(), description: description.trim(), image: image ?? '', services: [], skills: [], domains: [], x402Support: false, supportedTrust: [] };
+      // The card links to its Agent Card on booa.app, as a registration made on the site does
+      const page = cardParams(ref.chain, ref.contract, ref.token_id);
+      const form = { name: name.trim(), description: description.trim(), image: image ?? '', services: page ? [cardService(page)] : [], skills: [], domains: [], x402Support: false, supportedTrust: [] };
       if (!form.name) throw new ToolError('The agent needs a name.');
       const card = cardFromForm(
         form,
@@ -222,7 +241,7 @@ export const OPEN_ACTIONS: Action[] = [
       return prepared(ref.chain, {
         address: adapter, abi: BOOA_ADAPTER_ABI, functionName: 'register',
         args: [TOKEN_STANDARD_ERC721, getAddress(ref.contract), BigInt(ref.token_id), toAgentDataURI(card)],
-      }, from, `Registers a new agent identity named "${form.name.replace(/[^\p{L}\p{N} #._-]/gu, ' ').slice(0, 80)}" bound to token ${ref.token_id} of ${ref.contract} on ${CARD_CHAINS[ref.chain].name}. Whoever holds the NFT controls the agent. This cannot be undone. Send it once: sent twice, it makes a second agent that replaces the first.`);
+      }, from, `Registers a new agent identity named "${form.name.replace(/[^\p{L}\p{N} #._-]/gu, ' ').slice(0, 80)}" bound to token ${ref.token_id} of ${ref.contract} on ${CARD_CHAINS[ref.chain].name}, with a link to its Agent Card on booa.app. Whoever holds the NFT controls the agent. This cannot be undone. Send it once: sent twice, it makes a second agent that replaces the first.`);
     },
   },
 ];

@@ -10,7 +10,8 @@ import { BOOA_ADAPTER_ABI, getAdapterAddress } from '@/lib/contracts/booa-adapte
 import { registerPlan, type RegisterPlan } from '@/lib/bridge-register';
 import { findBoundAgent, type ReadBinding } from '@/lib/bound-agent';
 import { bindAgent, type BindStep } from '@/lib/bind-agent';
-import { cardFromForm, loadBooaForm, prefillFor, type CardForm } from '@/lib/agent-card';
+import { cardFromForm, loadBooaForm, loadTokenForm, prefillFor, type CardForm } from '@/lib/agent-card';
+import { cardRefOfOrigin, cardRefOn, cardService, type CardRef } from '@/lib/agent-cards';
 import { friendlyError } from '@/utils/helpers/friendlyError';
 import { ensureSmallImageURI } from '@/utils/helpers/ensureSmallImageURI';
 import { toAgentDataURI, traitsToAgent, toERC8004, nftOriginTokenId } from '@/utils/helpers/exportFormats';
@@ -56,6 +57,7 @@ function isBooaOriginContract(caipContract: string): boolean {
 export interface OpenCollection {
   contractAddress: string;
   name: string;
+  image?: string;
 }
 
 export interface LinkPreview {
@@ -91,6 +93,8 @@ interface BridgeContextType {
   plan: RegisterPlan | null;
   // Name of the NFT whose bound agent was opened for editing (null = opened another way)
   openedFor: string | null;
+  // The picked NFT's collection, as its contract names it when it can be read
+  nftCollection: string;
 
   // ERC-8004 config (pre-filled from NFT metadata, user-editable)
   agentName: string;
@@ -115,6 +119,8 @@ interface BridgeContextType {
   note: string;
   registryAgentId: bigint | null;
   registerTxHash: `0x${string}` | null;
+  // The Agent Card of the NFT being registered or updated, on the chains Agent Cards reads
+  card: CardRef | null;
   error: string | null;
   register: () => Promise<void>;
   updateAgent: () => Promise<void>;
@@ -180,6 +186,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
   } | null>(null);
   const [ogDrift, setOgDrift] = useState(false);
   const [openedFor, setOpenedFor] = useState<string | null>(null);
+  const [nftCollection, setNftCollection] = useState('');
   // Bumped on every selection, so a slow lookup for an earlier NFT cannot replace a later one.
   const selectSeq = useRef(0);
   // Runtime (agent) wallet linked onchain via adapter.setAgentWallet
@@ -319,6 +326,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     setError(null);
     setOgDrift(false);
     setOpenedFor(openedForName);
+    setNftCollection('');
 
     setIsExistingAgent(existing);
     setIsAdapterBound(false);
@@ -463,12 +471,22 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
       };
       const form = prefillFor(nft);
       fill(form);
+      const card = cardRefOn(nft.chainId, nft.contractAddress, nft.tokenId);
+      setErc8004Services(card ? [cardService(card)] : []);
       setStep('configure');
 
       // A BOOA's form comes from its live traits, the same source Awaken uses, so both pages
       // write the same card. Until they are in, nothing can be registered from the list's copy.
       const isBooa = nft.chain === 'ethereum' && isBooaContract(nft.contractAddress);
-      setConfigLoading(isBooa);
+      setConfigLoading(isBooa || (!!card && !!nft.onchain));
+      setNftCollection(nft.collection);
+      // Only a token whose metadata is on chain is read again from its contract; the rest keep the list's copy
+      if (!isBooa && card && nft.onchain) {
+        // Metadata written on chain comes from the contract, not from the indexer's copy.
+        void loadTokenForm(nft, card)
+          .then((live) => { if (stale()) return; fill(live.form); setNftCollection(live.collection); })
+          .finally(() => { if (!stale()) setConfigLoading(false); });
+      }
       if (isBooa) {
         void loadBooaForm(nft.tokenId, form.name)
           .then((live) => { if (!stale()) fill(live); })
@@ -524,6 +542,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     setOgDrift(false);
     selectSeq.current++;
     setOpenedFor(null);
+    setNftCollection('');
     setAgentWalletState(null);
     setLinkStatus('idle');
     setLinkError(null);
@@ -963,6 +982,11 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     [selectedNFT, isExistingAgent],
   );
 
+  const card = useMemo(
+    () => (isExistingAgent ? cardRefOfOrigin(preservedNftOrigin) : selectedNFT ? cardRefOn(selectedNFT.chainId, selectedNFT.contractAddress, selectedNFT.tokenId) : null),
+    [isExistingAgent, preservedNftOrigin, selectedNFT],
+  );
+
   const reset = useCallback(() => {
     clearSelection();
     setRegistryAgentId(null);
@@ -973,13 +997,13 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     <BridgeContext.Provider value={{
       collection, openCollection, closeCollection,
       nfts, loading, loadMore, refresh, hasMore, selectedChain,
-      selectedNFT, selectNFT, clearSelection, isExistingAgent, isAdapterBound, configLoading, plan, openedFor,
+      selectedNFT, selectNFT, clearSelection, isExistingAgent, isAdapterBound, configLoading, plan, openedFor, nftCollection,
       agentName, setAgentName, agentDescription, setAgentDescription, agentImage,
       erc8004Services, setErc8004Services,
       selectedSkills, setSelectedSkills, selectedDomains, setSelectedDomains,
       x402Support, setX402Support,
       supportedTrust, setSupportedTrust,
-      step, note, registryAgentId, registerTxHash, error, register, updateAgent, reset,
+      step, note, registryAgentId, registerTxHash, card, error, register, updateAgent, reset,
       ogDrift, canSyncToOG, syncToOG,
       agentWallet, linkStatus, linkError, linkTxHash,
       linkPreview, prepareLink, confirmLink, cancelLink,

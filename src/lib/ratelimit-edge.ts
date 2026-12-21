@@ -46,6 +46,36 @@ export const connectorLimiter = strict(new Ratelimit({
   timeout: 1000,
 }));
 
+/**
+ * OpenSea reads for collections a visitor picks (AgentBind): 40 per 60s for the whole site, so
+ * the key's 120 a minute always leaves room for Agent Cards. One key, not one per address.
+ */
+export const openseaPickLimiter = strict(new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(40, '60 s'),
+  prefix: 'rl:opensea-pick',
+  timeout: 1000,
+}));
+
+/** The same reads by one visitor: 10 per 60s, so nobody can spend the site's share alone. */
+export const openseaPickIpLimiter = strict(new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(10, '60 s'),
+  prefix: 'rl:opensea-pick-ip',
+  timeout: 1000,
+}));
+
+/**
+ * Agent Cards market reads (floor and listings of one collection, up to seven OpenSea calls each, kept an
+ * hour): 8 per 60s for the whole site, so with AgentBind's 40 the key stays under its 120 a minute.
+ */
+export const openseaMarketLimiter = strict(new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(8, '60 s'),
+  prefix: 'rl:opensea-market',
+  timeout: 1000,
+}));
+
 const MEMORY_WINDOW_MS = 60_000;
 const memoryHits = new Map<string, number[]>();
 

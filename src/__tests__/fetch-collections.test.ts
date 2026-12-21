@@ -25,7 +25,7 @@ describe('collections a wallet holds', () => {
     upstream.mockImplementation(async () => new Response(JSON.stringify({
       contracts: [
         { address: '0xAAA0000000000000000000000000000000000001', name: 'Apes', tokenType: 'ERC721', numDistinctTokensOwned: '3', image: { thumbnailUrl: 'https://img/apes-thumb.png', cachedUrl: 'https://img/apes.png' } },
-        { address: '0xAAA0000000000000000000000000000000000002', name: '', symbol: 'CAT', tokenType: 'ERC1155', numDistinctTokensOwned: 2, openseaMetadata: { collectionName: 'Cats', imageUrl: 'https://os/cats.png' } },
+        { address: '0xAAA0000000000000000000000000000000000002', name: '', symbol: 'CAT', tokenType: 'ERC1155', numDistinctTokensOwned: 2, openSeaMetadata: { collectionName: 'Cats', imageUrl: 'https://os/cats.png', collectionSlug: 'cats', bannerImageUrl: 'null', twitterUsername: 'null' } },
         { address: '0xAAA0000000000000000000000000000000000003', tokenType: 'ERC721', numDistinctTokensOwned: '1' },
       ],
       pageKey: 'next-page',

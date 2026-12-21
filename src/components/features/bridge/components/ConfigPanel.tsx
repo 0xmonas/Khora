@@ -11,6 +11,8 @@ import { getAdapterAddress } from '@/lib/contracts/booa-adapter';
 import { AgentBindingCard } from '@/components/features/AgentBindingCard';
 import { PickList, type PickCategory } from '@/components/features/PickList';
 import { getExplorerUrl } from '@/utils/constants/explorers';
+import { CARD_CHAINS } from '@/lib/agent-cards';
+import { Picker } from '@/components/features/agent-cards/ListParts';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
 
@@ -60,14 +62,31 @@ function Card({ title, aside, children }: { title: string; aside?: string; child
   );
 }
 
+/** The agent's own name and persona: the first thing set, so it sits above the details. */
+export function AgentFields() {
+  const { agentName, setAgentName, agentDescription, setAgentDescription, step, configLoading } = useBridge();
+  return (
+    <div className={`grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3 ${step === 'registering' || configLoading ? 'opacity-50 pointer-events-none' : ''}`}>
+      <label className="block space-y-1">
+        <span className="text-[10px] uppercase tracking-wider text-muted-foreground" style={font}>Name</span>
+        <input type="text" value={agentName} onChange={(e) => setAgentName(e.target.value)} placeholder="Agent name" className={field} style={font} />
+      </label>
+      <label className="block space-y-1">
+        <span className="text-[10px] uppercase tracking-wider text-muted-foreground" style={font}>Persona</span>
+        <textarea value={agentDescription} onChange={(e) => setAgentDescription(e.target.value)}
+          placeholder="Who this agent is: its character, its voice, what it does."
+          rows={2} className={`${field} resize-y leading-relaxed`} style={font} />
+      </label>
+    </div>
+  );
+}
+
 /** The details of an agent's card, shown inside the strip of the picked NFT or agent. */
 export function ConfigPanel() {
   const {
-    selectedNFT, isExistingAgent, isAdapterBound, configLoading,
+    selectedNFT, isExistingAgent, isAdapterBound, configLoading, nftCollection, card,
     ogDrift, canSyncToOG, syncToOG,
     agentWallet, linkStatus, linkError, linkTxHash, prepareLink, pendingLinkBlob,
-    agentName, setAgentName,
-    agentDescription, setAgentDescription,
     erc8004Services, setErc8004Services,
     selectedSkills, setSelectedSkills,
     selectedDomains, setSelectedDomains,
@@ -87,6 +106,10 @@ export function ConfigPanel() {
   const agentChainId = CHAIN_CONFIG[selectedNFT.chain as SupportedChain]?.chainId;
   const adapterAddress = agentChainId ? getAdapterAddress(agentChainId) : null;
   const bound = isExistingAgent && isAdapterBound;
+  // The NFT the agent belongs to: the picked one, or for an agent, the one its registration names
+  const nft = isExistingAgent
+    ? card && { collection: '', tokenId: card.tokenId, contract: card.contract, chain: CARD_CHAINS[card.chain].name }
+    : { collection: nftCollection || selectedNFT.collection, tokenId: selectedNFT.tokenId, contract: selectedNFT.contractAddress, chain: CHAIN_CONFIG[selectedNFT.chain as SupportedChain]?.name ?? selectedNFT.chain };
 
   const addService = () => {
     setErc8004Services([...erc8004Services, { name: 'web', endpoint: '', version: '1' }]);
@@ -103,26 +126,20 @@ export function ConfigPanel() {
 
   return (
     <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${isBusy || configLoading ? 'opacity-50 pointer-events-none' : ''}`}>
-      <Card title="Identity">
-        <input
-          type="text"
-          value={agentName}
-          onChange={(e) => setAgentName(e.target.value)}
-          placeholder="Agent name"
-          aria-label="Agent name"
-          className={field}
-          style={font}
-        />
-        <textarea
-          value={agentDescription}
-          onChange={(e) => setAgentDescription(e.target.value)}
-          placeholder="Description"
-          aria-label="Description"
-          rows={4}
-          className={`${field} resize-none leading-relaxed`}
-          style={font}
-        />
-      </Card>
+      {nft && (
+        <Card title="NFT" aside="read from the chain">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-[11px]" style={font}>
+            {nft.collection && <><dt className="text-muted-foreground">Collection</dt><dd className="text-foreground truncate text-right">{nft.collection}</dd></>}
+            <dt className="text-muted-foreground">Token</dt><dd className="text-foreground truncate text-right">#{nft.tokenId}</dd>
+            <dt className="text-muted-foreground">Contract</dt><dd className="text-foreground truncate text-right" title={nft.contract}>{nft.contract.slice(0, 6)}…{nft.contract.slice(-4)}</dd>
+            <dt className="text-muted-foreground">Chain</dt><dd className="text-foreground truncate text-right">{nft.chain}</dd>
+          </dl>
+          <p className="text-[10px] text-muted-foreground/60 leading-relaxed" style={font}>
+            The agent is bound to this NFT. These details come from its contract and cannot be changed here.
+          </p>
+        </Card>
+      )}
+
 
       <Card title="Services" aside={`${erc8004Services.length} added`}>
         {erc8004Services.length === 0 && (
@@ -133,17 +150,10 @@ export function ConfigPanel() {
         {erc8004Services.map((svc, idx) => (
           <div key={idx} className="space-y-1">
             <div className="flex items-center gap-1">
-              <select
-                value={svc.name}
-                onChange={(e) => updateService(idx, { name: e.target.value })}
-                aria-label="Service type"
-                className={`${field} !w-[76px] shrink-0 bg-background cursor-pointer`}
-                style={font}
-              >
-                {SERVICE_TYPES.map((t) => (
-                  <option key={t} value={t}>{t}</option>
-                ))}
-              </select>
+              {/* An agent read from the chain can carry a service type that is not in the list: it stays a choice */}
+              <Picker label="Service type" value={svc.name} onChange={(name) => updateService(idx, { name })}
+                options={[...SERVICE_TYPES, ...(SERVICE_TYPES.includes(svc.name as (typeof SERVICE_TYPES)[number]) ? [] : [svc.name])].map((t) => ({ value: t, label: t }))}
+                className={`${field} !w-[76px] shrink-0 bg-background`} />
               <input
                 type="text"
                 value={svc.endpoint}

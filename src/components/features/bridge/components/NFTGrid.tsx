@@ -1,7 +1,8 @@
 'use client';
 
 import { Fragment, useEffect, useRef, useState, useMemo, useCallback } from 'react';
-import { useAccount } from 'wagmi';
+import Link from 'next/link';
+import { useAccount, useSwitchChain } from 'wagmi';
 import { ArrowLeft, ArrowUpRight, Check, RefreshCw } from 'lucide-react';
 import { useBridge } from '../BridgeContext';
 import { BridgeStrip } from './BridgeStrip';
@@ -12,6 +13,9 @@ import { CHAIN_CONFIG } from '@/types/agent';
 import type { DiscoveredAgent } from '@/types/agent';
 import { VISIBLE_CHAIN_OPTIONS } from '@/utils/constants/chains';
 import { getExplorerUrl } from '@/utils/constants/explorers';
+import { cardPath, cardRefOn, collectionLogo, type CollectionInfo } from '@/lib/agent-cards';
+import { CollectionBanner } from '@/components/features/agent-cards/CollectionBanner';
+import { CollectionFace, Picker, RowFace, SearchField, box, rowClass, tileClass } from '@/components/features/agent-cards/ListParts';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
 
@@ -54,10 +58,13 @@ export function NFTGrid() {
     nfts, loading, loadMore, refresh, hasMore,
     selectedChain,
     selectedNFT, selectNFT, clearSelection, isExistingAgent,
-    agentName, step, registryAgentId, registerTxHash, reset, error,
+    step, registryAgentId, registerTxHash, card, reset, error,
   } = useBridge();
 
   const { address, isConnected } = useAccount();
+  const { switchChainAsync } = useSwitchChain();
+  // The open collection's OpenSea page, read the way Agent Cards reads it
+  const [header, setHeader] = useState<{ info: CollectionInfo | null; logo: string | null } | null>(null);
 
   const [tab, setTab] = useState<Tab>('nfts');
   const [agents, setAgents] = useState<DiscoveredAgent[]>([]);
@@ -186,6 +193,25 @@ export function NFTGrid() {
     return () => observer.disconnect();
   }, [tab, collection, collectionsKey, collectionsLoading, loadCollections, hasMore, loading, loadMore, agentHasMore, agentsLoading, loadMoreAgents]);
 
+  // A collection on a chain Agent Cards reads, as Agent Cards names it
+  const cardOf = useCallback((contract: string) => cardRefOn(CHAIN_CONFIG[selectedChain]?.chainId ?? 0, contract, '0'), [selectedChain]);
+  const logoOf = (contract: string, fallback?: string) => {
+    const ref = cardOf(contract);
+    return ref ? collectionLogo(ref, fallback || null) : fallback || null;
+  };
+
+  useEffect(() => {
+    setHeader(null);
+    const ref = collection ? cardOf(collection.contractAddress) : null;
+    if (!ref) return;
+    const ctl = new AbortController();
+    fetch(`/api/collection-info?chain=${ref.chain}&contract=${ref.contract}`, { signal: ctl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d) setHeader({ info: d.info ?? null, logo: d.logo ?? null }); })
+      .catch(() => {});
+    return () => ctl.abort();
+  }, [collection, cardOf]);
+
   const close = useCallback(() => {
     setOpenKey(null);
     clearSelection();
@@ -224,43 +250,26 @@ export function NFTGrid() {
       (nft.collection && nft.collection.toLowerCase().includes(q))
     );
   }, [rawItems, searchQuery, tab, openKey]);
-  const isEmpty = !isLoading && items.length === 0;
   const showSentinel = listing ? !!collectionsKey : tab === 'nfts' ? hasMore : agentHasMore;
   const chainLabel = CHAIN_OPTIONS.find(c => c.value === selectedChain)?.label || selectedChain;
   // The strip never disappears with its tile: if the tile leaves the list, the strip moves above it.
   const anchorShown = !!openKey && items.some((nft) => keyOf(tab, nft) === openKey);
   const stripKey = selectedNFT ? `${selectedNFT.contractAddress}:${selectedNFT.tokenId}` : '';
 
-  const tabClass = (active: boolean) =>
-    `text-[11px] px-3 py-1.5 rounded-md transition-colors uppercase tracking-wider disabled:opacity-30 ${
-      active
-        ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black'
-        : 'text-muted-foreground hover:text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800'
-    }`;
-
   const done = step === 'complete' && selectedNFT;
   const doneAgentId = done ? (isExistingAgent ? selectedNFT.tokenId : registryAgentId?.toString() ?? '') : '';
   const doneChainId = done ? CHAIN_IDS[selectedNFT.chain] || 0 : 0;
 
-  return (
-    <div className="w-full rounded-lg border border-neutral-200 dark:border-neutral-800 bg-background shadow-sm overflow-hidden">
+  // What the list shows right now, in words: the same line Agent Cards keeps under its search
+  const status = error && !selectedNFT ? error
+    : isLoading && (listing ? collections.length === 0 : items.length === 0) ? (listing ? 'Loading your collections' : tab === 'nfts' ? 'Loading your NFTs' : 'Loading your agents')
+    : listing ? (collectionsError && collections.length === 0 ? '' : `${shownCollections.length} ${shownCollections.length === 1 ? 'collection' : 'collections'} on ${chainLabel}`)
+    : `${items.length}${(tab === 'nfts' ? hasMore : agentHasMore) ? '+' : ''} ${tab === 'nfts' ? (items.length === 1 ? 'NFT' : 'NFTs') : (items.length === 1 ? 'agent' : 'agents')}${tab === 'nfts' && boundAgentByToken.size > 0 ? ` · ${boundAgentByToken.size} already ${boundAgentByToken.size === 1 ? 'has' : 'have'} an agent` : ''}`;
+  const searchLabel = listing ? 'Search your collections' : tab === 'nfts' && collection ? `Search in ${collection.name}` : 'Search your agents';
 
-      {/* Card header */}
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-neutral-100 dark:border-neutral-800">
-        <span className="text-xs text-foreground truncate" style={font}>
-          {done
-            ? (isExistingAgent ? 'Updated' : 'Registered')
-            : selectedNFT ? (agentName || selectedNFT.name || `#${selectedNFT.tokenId}`) : listing ? 'Select a collection' : tab === 'nfts' ? 'Select an NFT' : 'Select an agent'}
-        </span>
-        {!done && (
-          <button onClick={reload} disabled={isLoading || busy}
-            className="p-1.5 rounded-md text-muted-foreground/60 hover:text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors disabled:opacity-30" title="Refresh">
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-          </button>
-        )}
-      </div>
-
-      {done ? (
+  if (done) {
+    return (
+      <div className={`${box} bg-background`}>
         <div className="px-4 py-10 flex flex-col items-center text-center gap-3">
           <div className="w-10 h-10 rounded-full bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black flex items-center justify-center">
             <Check className="w-5 h-5" />
@@ -273,6 +282,16 @@ export function NFTGrid() {
           <p className="text-xs text-muted-foreground max-w-xs leading-relaxed" style={font}>
             {isExistingAgent ? 'The new details are onchain.' : 'Bound onchain to your NFT. Whoever holds it controls the agent.'}
           </p>
+          {card && (
+            <>
+              <Link href={cardPath(card)} className="mt-1 text-[11px] px-4 py-2 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black hover:opacity-90 transition-opacity uppercase tracking-wider" style={font}>
+                Open its Agent Card
+              </Link>
+              <p className="text-[10px] text-muted-foreground/60 max-w-xs leading-relaxed" style={font}>
+                A new card can take a few minutes to show up.
+              </p>
+            </>
+          )}
           <div className="flex items-center gap-3 pt-1">
             {registerTxHash && (
               <a href={getExplorerUrl(doneChainId, registerTxHash)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors" style={font}>
@@ -290,184 +309,114 @@ export function NFTGrid() {
             </button>
           </div>
         </div>
-      ) : (
-        <>
-          {/* Tabs, search, chain */}
-          <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 border-b border-neutral-100 dark:border-neutral-800">
-            <div className="flex items-center gap-1">
-              <button type="button" onClick={() => switchTab('nfts')} disabled={busy} className={tabClass(tab === 'nfts')} style={font}>NFTs</button>
-              <button type="button" onClick={() => switchTab('agents')} disabled={busy} className={tabClass(tab === 'agents')} style={font}>Agents</button>
-            </div>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={listing ? 'Search collections' : 'Search by name or id'}
-              aria-label={listing ? 'Search collections' : 'Search by name or id'}
-              className="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-800 bg-transparent text-[11px] text-foreground placeholder:text-muted-foreground/50 outline-none"
-              style={font}
-            />
-            {tab === 'agents' && (
-              <select
-                value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value as SortOrder)}
-                className="px-2 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-800 bg-background text-foreground text-[10px] cursor-pointer outline-none"
-                style={font}
-              >
-                <option value="latest">Latest</option>
-                <option value="oldest">Oldest</option>
-              </select>
-            )}
-            <span className="text-[10px] text-muted-foreground" style={font}>{chainLabel}</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6" style={font}>
+      {tab === 'nfts' && collection && (
+        <div className="space-y-3">
+          <button type="button" onClick={() => { setOpenKey(null); setSearchQuery(''); closeCollection(); }} disabled={busy}
+            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30">
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden /> All collections
+          </button>
+          <CollectionBanner collection={{ name: collection.name, contract: collection.contractAddress }} logo={header?.logo ?? logoOf(collection.contractAddress, collection.image)} info={header?.info ?? undefined} firstAgent={undefined} />
+        </div>
+      )}
+
+      <SearchField id="bind-search" label={searchLabel} value={searchQuery} onChange={setSearchQuery}
+        placeholder={listing ? 'Collection name or address' : 'Name or token number'} />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 min-h-8">
+        <p role="status" aria-live="polite" className={`text-xs ${error && !selectedNFT ? 'text-red-400' : 'text-muted-foreground'}`}>{status}</p>
+        <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+          <div className="flex items-center gap-1" role="group" aria-label="Show">
+            {(['nfts', 'agents'] as const).map((t) => (
+              <button key={t} type="button" aria-pressed={tab === t} onClick={() => switchTab(t)} disabled={busy}
+                className={`h-8 px-2.5 rounded-md border text-xs transition-colors disabled:opacity-30 ${tab === t ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black border-transparent' : 'border-neutral-200 dark:border-neutral-800 text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-900'}`}>
+                {t === 'nfts' ? 'NFTs' : 'Agents'}
+              </button>
+            ))}
           </div>
-
-          {/* Body */}
-          <div className="px-4 py-4 min-h-[220px]">
-            {selectedNFT && !anchorShown && (
-              <div className="mb-3"><BridgeStrip key={stripKey} onClose={close} /></div>
-            )}
-            {tab === 'nfts' && collection && (
-              <div className="flex items-center gap-3 mb-3">
-                <button onClick={() => { setOpenKey(null); setSearchQuery(''); closeCollection(); }} disabled={busy}
-                  className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30" style={font}>
-                  <ArrowLeft className="w-3 h-3" /> Collections
-                </button>
-                <span className="text-[11px] text-foreground truncate" style={font}>{collection.name}</span>
-              </div>
-            )}
-            {listing ? (
-              collectionsLoading && collections.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-16 gap-3">
-                  <div className="w-5 h-5 border-2 border-neutral-300 dark:border-neutral-700 border-t-transparent rounded-full animate-spin" />
-                  <p className="text-xs text-muted-foreground" style={font}>Loading your collections</p>
-                </div>
-              ) : collectionsError && collections.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-16 gap-3 text-center px-6">
-                  <p className="text-xs text-foreground" style={font}>Could not load your collections right now.</p>
-                  <button onClick={() => void loadCollections(null)} className="mt-1 text-[11px] px-4 py-2 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black hover:opacity-90 transition-opacity uppercase tracking-wider" style={font}>
-                    Try again
-                  </button>
-                </div>
-              ) : shownCollections.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-16 gap-3 text-center px-6">
-                  <p className="text-xs text-muted-foreground" style={font}>
-                    {searchQuery.trim() ? 'Nothing matches that search.' : `No NFTs found on ${chainLabel}.`}
-                  </p>
-                  {!searchQuery.trim() && (
-                    <p className="text-[11px] text-muted-foreground/60 max-w-xs leading-relaxed" style={font}>
-                      The list follows the chain your wallet is on. Switch chains in your wallet to see what you hold elsewhere.
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-x-3 gap-y-4">
-                  {shownCollections.map((c) => (
-                    <button key={c.contractAddress} onClick={() => { setSearchQuery(''); openCollection({ contractAddress: c.contractAddress, name: c.name }); }}
-                      className="group text-left" title={c.name}>
-                      <div className="relative aspect-square rounded-lg overflow-hidden ring-1 ring-neutral-200 dark:ring-neutral-800 group-hover:ring-neutral-400 dark:group-hover:ring-neutral-600 transition-all">
-                        <div className="absolute inset-0 flex items-center justify-center bg-neutral-50 dark:bg-neutral-900 text-[10px] text-muted-foreground/50 px-1 text-center" style={font}>{c.name.slice(0, 14)}</div>
-                        {c.image && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={c.image} alt="" className="absolute inset-0 w-full h-full object-cover" loading="lazy"
-                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                        )}
-                      </div>
-                      <div className="mt-2 space-y-0.5">
-                        <p className="text-[11px] text-foreground truncate" style={font}>{c.name}</p>
-                        <p className="text-[10px] text-muted-foreground" style={font}>{c.count} {c.count === 1 ? 'NFT' : 'NFTs'}</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )
-            ) : isLoading && items.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-16 gap-3">
-                <div className="w-5 h-5 border-2 border-neutral-300 dark:border-neutral-700 border-t-transparent rounded-full animate-spin" />
-                <p className="text-xs text-muted-foreground" style={font}>{tab === 'nfts' ? 'Loading your NFTs' : 'Loading your agents'}</p>
-              </div>
-            ) : isEmpty ? (
-              <div className="flex flex-col items-center justify-center py-16 gap-3 text-center px-6">
-                <p className="text-xs text-muted-foreground" style={font}>
-                  {searchQuery.trim()
-                    ? 'Nothing matches that search.'
-                    : tab === 'nfts' ? `No NFTs found on ${chainLabel}.` : `No registered agents on ${chainLabel}.`}
-                </p>
-                {!searchQuery.trim() && (
-                  <p className="text-[11px] text-muted-foreground/60 max-w-xs leading-relaxed" style={font}>
-                    The list follows the chain your wallet is on. Switch chains in your wallet to see what you hold elsewhere.
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="grid grid-flow-row-dense grid-cols-5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-2">
-                {items.map((nft) => {
-                  const key = keyOf(tab, nft);
-                  const isOpen = openKey === key && !!selectedNFT;
-                  const boundId = tab === 'nfts' ? boundAgentByToken.get(`${nft.contractAddress.toLowerCase()}:${nft.tokenId}`) : undefined;
-                  const badge = tab === 'agents' ? `#${nft.tokenId}` : boundId !== undefined ? `#${boundId}` : undefined;
-                  const label = nft.name || `${nft.collection} #${nft.tokenId}`;
-                  return (
-                    <Fragment key={key}>
-                      <button
-                        onClick={() => { if (busy || isOpen) return; setOpenKey(key); selectNFT(nft); }}
-                        disabled={busy}
-                        className={`group relative aspect-square rounded-md overflow-hidden transition-all disabled:cursor-not-allowed ${
-                          isOpen ? `ring-2 ${badge ? 'ring-[#f5b800]' : 'ring-neutral-900 dark:ring-neutral-100'} ring-offset-2 ring-offset-background` : 'ring-1 ring-neutral-200 dark:ring-neutral-800 hover:ring-neutral-400 dark:hover:ring-neutral-600'
-                        } ${selectedNFT && anchorShown && !isOpen ? 'opacity-40 hover:opacity-100' : ''}`}
-                        title={label}
-                      >
-                        {/* Shown when there is no picture, or when it fails to load */}
-                        <div className="absolute inset-0 flex items-center justify-center bg-neutral-50 dark:bg-neutral-900 text-[9px] text-muted-foreground/50" style={font}>#{nft.tokenId}</div>
-                        {nft.image && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={nft.image}
-                            alt={label}
-                            className="absolute inset-0 w-full h-full object-cover"
-                            loading="lazy"
-                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                          />
-                        )}
-                        <span className="absolute inset-x-0 bottom-0 bg-black/70 px-1 py-0.5 text-[10px] text-white text-center truncate opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" style={font}>
-                          #{nft.tokenId}{nft.name && !nft.name.startsWith('#') ? ` ${nft.name}` : ''}
-                        </span>
-                        {badge && (
-                          <span className="absolute bottom-0.5 left-0.5 px-1 py-px rounded-sm bg-[#f5b800] text-[#1a1400] text-[7px] leading-none transition-[bottom] group-hover:bottom-[22px] group-focus-visible:bottom-[22px]" style={font}>
-                            {badge}
-                          </span>
-                        )}
-                      </button>
-                      {/* Opens right under the row of the tile that was picked: the dense grid lets the tiles after it finish that row. */}
-                      {isOpen && <BridgeStrip key={stripKey} onClose={close} />}
-                    </Fragment>
-                  );
-                })}
-              </div>
-            )}
-
-            {!listing && !isLoading && items.length > 0 && tab === 'nfts' && boundAgentByToken.size > 0 && (
-              <p className="mt-3 text-[10px] text-muted-foreground/70 text-center" style={font}>
-                {boundAgentByToken.size} already {boundAgentByToken.size === 1 ? 'has' : 'have'} an agent on {chainLabel}, tagged with its number
-              </p>
-            )}
-
-            {/* Infinite scroll sentinel (both tabs) */}
-            {showSentinel && <div ref={sentinelRef} className="h-4" />}
-          </div>
-
-          {!selectedNFT && (listing ? shownCollections.length > 0 : items.length > 0) && (
-            <div className="px-4 py-3 border-t border-neutral-100 dark:border-neutral-800">
-              {error ? (
-                <span className="text-[11px] text-red-400 block break-words" role="status" style={font}>{error}</span>
-              ) : (
-                <span className="text-[11px] text-muted-foreground/70" style={font}>
-                  {listing ? 'Pick a collection above' : tab === 'nfts' ? 'Pick an NFT above' : 'Pick an agent above'}
-                </span>
-              )}
+          {tab === 'agents' && (
+            <div className="flex items-center gap-2">Sort
+              <Picker label="Sort" value={sortOrder} onChange={setSortOrder} options={[{ value: 'latest', label: 'Newest' }, { value: 'oldest', label: 'Oldest' }]} />
             </div>
           )}
-        </>
+          {/* The same switch as the header's: it moves the wallet to that chain, and the list follows */}
+          <div className="flex items-center gap-2">Chain
+            <Picker label="Chain" value={selectedChain} disabled={busy} options={CHAIN_OPTIONS}
+              onChange={(v) => { close(); void switchChainAsync({ chainId: CHAIN_CONFIG[v].chainId }).catch(() => {}); }} />
+          </div>
+          <button type="button" onClick={reload} disabled={isLoading || busy} aria-label="Refresh" title="Refresh"
+            className="h-8 w-8 inline-flex items-center justify-center rounded-md border border-neutral-200 dark:border-neutral-800 text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-900 transition-colors disabled:opacity-30">
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
+      </div>
+
+      {selectedNFT && !anchorShown && <BridgeStrip key={stripKey} onClose={close} />}
+
+      {listing ? (
+        collectionsError && collections.length === 0 ? (
+          <div className="space-y-3">
+            <p className="text-xs text-foreground">Could not load your collections right now.</p>
+            <button onClick={() => void loadCollections(null)} className="text-[11px] px-4 py-2 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black hover:opacity-90 transition-opacity uppercase tracking-wider">
+              Try again
+            </button>
+          </div>
+        ) : !collectionsLoading && shownCollections.length === 0 ? (
+          <Empty searched={!!searchQuery.trim()} what={`No NFTs found on ${chainLabel}.`} />
+        ) : (
+          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3">
+            {shownCollections.map((c) => (
+              <li key={c.contractAddress}>
+                <button type="button" onClick={() => { setSearchQuery(''); openCollection({ contractAddress: c.contractAddress, name: c.name, image: c.image }); }} className={tileClass}>
+                  <CollectionFace name={c.name} logo={logoOf(c.contractAddress, c.image)} lines={[`${c.count} ${c.count === 1 ? 'NFT' : 'NFTs'} · ${chainLabel}`]} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : !isLoading && items.length === 0 ? (
+        <Empty searched={!!searchQuery.trim()} what={tab === 'nfts' ? `No NFTs found on ${chainLabel}.` : `No registered agents on ${chainLabel}.`} />
+      ) : (
+        <ul className="grid grid-flow-row-dense grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+          {items.map((nft) => {
+            const key = keyOf(tab, nft);
+            const isOpen = openKey === key && !!selectedNFT;
+            const boundId = tab === 'nfts' ? boundAgentByToken.get(`${nft.contractAddress.toLowerCase()}:${nft.tokenId}`) : undefined;
+            const label = nft.name || `${nft.collection} #${nft.tokenId}`;
+            return (
+              <Fragment key={key}>
+                <li className={selectedNFT && anchorShown && !isOpen ? 'opacity-40 hover:opacity-100 transition-opacity' : ''}>
+                  <button type="button" onClick={() => { if (busy || isOpen) return; setOpenKey(key); selectNFT(nft); }} disabled={busy} aria-pressed={isOpen}
+                    className={`${rowClass} disabled:cursor-not-allowed ${isOpen ? '!border-neutral-900 dark:!border-neutral-100' : ''}`}>
+                    <RowFace image={nft.image || null} title={label}
+                      subtitle={tab === 'agents' ? `Agent #${nft.tokenId} · ${chainLabel}` : `${nft.collection} · #${nft.tokenId}`}
+                      aside={boundId !== undefined && <span className="shrink-0 text-xs text-[#b88400] dark:text-[#f5b800]">Agent #{boundId}</span>} />
+                  </button>
+                </li>
+                {/* Opens right under the row that was picked: the dense grid lets the rows after it fill in. */}
+                {isOpen && <li className="col-span-full"><BridgeStrip key={stripKey} onClose={close} /></li>}
+              </Fragment>
+            );
+          })}
+        </ul>
       )}
+
+      {/* Infinite scroll sentinel (both tabs) */}
+      {showSentinel && <div ref={sentinelRef} className="h-4" />}
+    </div>
+  );
+}
+
+function Empty({ searched, what }: { searched: boolean; what: string }) {
+  return (
+    <div className="space-y-1">
+      <p className="text-xs text-muted-foreground">{searched ? 'Nothing matches that search.' : what}</p>
+      {!searched && <p className="text-[11px] text-muted-foreground/60 max-w-md leading-relaxed">The list follows the chain your wallet is on. Switch chains in your wallet to see what you hold elsewhere.</p>}
     </div>
   );
 }

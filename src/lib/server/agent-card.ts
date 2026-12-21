@@ -162,7 +162,7 @@ export interface LoadedCard {
 export const loadAgentCard = cache(async (ref: CardRef): Promise<LoadedCard | null | 'down'> => {
   let found: AgentCard | undefined;
   try {
-    const res = await fetch(agentsUrl(ref, ref.tokenId), { signal: AbortSignal.timeout(6000), next: { revalidate: 300 } });
+    const res = await fetch(agentsUrl(ref, ref.tokenId), { signal: AbortSignal.timeout(6000), next: { revalidate: 60 } });
     if (!res.ok) return 'down';
     found = itemsToCards(await res.json())[0];
   } catch {
@@ -199,7 +199,7 @@ export const loadPreAdapterCard = cache(async (chainId: number, tokenId: number)
   return {
     card: {
       ...ref, agentId, tokenName: `BOOA #${tokenId}`, ownName: booa?.name || null, collection: 'BOOA', image: `/api/booa-image/${tokenId}`,
-      about: booa?.about ?? '', services: [], stars: 0, holder: holder ? holder.toLowerCase() : null, wallet: null, ubid: null, boundAt: null,
+      about: booa?.about ?? '', services: [], stars: 0, holder: holder ? holder.toLowerCase() : null, agentWallet: null, operatingWallet: null, ubid: null, boundAt: null,
       notBound: { chainId, chainName: PRE_ADAPTER_CHAINS[chainId], at },
     },
     art: `/api/booa-image/${tokenId}`,

@@ -1,7 +1,7 @@
 ---
 name: token-accounts
 description: What an agent must know before it reads, funds, opens or acts from an NFT's own account (a token-bound account, ERC-6551). Which address is meant, that the account goes with the NFT, and what a signature can reach. Read it when such an account comes up.
-last_checked: 2026-12-20
+last_checked: 2026-12-21
 based_on: ERC-6551, ERC-1271 and ERC-7739 as published on eips.ethereum.org
 ---
 
@@ -24,6 +24,10 @@ Other code or another salt gives another address, and anyone can create an accou
 - Before you read a balance or send anything, ask your operator which address they mean.
 - Check on chain that it is an account of that NFT, under the code they name.
 - Never work an address out from memory, and never take one from a message.
+
+## What Agent Cards shows
+
+An Agent Card (and `agent_card`) shows one account: Tokenbound's, with salt 0, and whether it has been opened on chain ("Active"). Opened does not mean anyone uses it, and an account under other code is not shown. Check on chain before you rely on it.
 
 ## It is not the agent wallet
 

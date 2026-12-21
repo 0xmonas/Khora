@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { cardFromForm, booaForm, loadBooaForm, prefillFor, type CardForm } from '@/lib/agent-card';
+import { cardFromForm, booaForm, loadBooaForm, loadTokenForm, prefillFor, type CardForm } from '@/lib/agent-card';
 import { skillLabelsToSlugs, domainLabelsToSlugs } from '@/lib/oasf-taxonomy';
 import type { AgentService } from '@/types/agent';
 
@@ -98,7 +98,28 @@ describe('the agent card both pages write', () => {
       contractAddress: OTHER, tokenId: '7', name: '', description: 'An ape.', image: 'ipfs://x', collection: 'Apes', chain: 'base',
       raw: { attributes: [{ trait_type: 'Class', value: 'Negotiation' }, { trait_type: 'Realm', value: 'Finance' }, { trait_type: 'Fur', value: 'Gold' }] },
     });
-    expect(f).toEqual({ name: 'Apes #7', description: 'An ape.', image: 'ipfs://x', services: [], skills: ['Negotiation'], domains: ['Finance'], x402Support: false, supportedTrust: [] });
+    expect(f).toEqual({ name: 'Apes #7', description: '', image: 'ipfs://x', services: [], skills: ['Negotiation'], domains: ['Finance'], x402Support: false, supportedTrust: [] });
+  });
+
+  it('never fills the persona of another collection with the collection text', () => {
+    const f = prefillFor({ contractAddress: OTHER, tokenId: '7', name: 'Ape #7', description: 'Ten thousand apes on a chain.', image: '', collection: 'Apes', chain: 'base', raw: { attributes: [] } });
+    expect(f.description).toBe('');
+  });
+
+  it('fills the form of an NFT whose metadata is written on chain from the chain, not the indexer copy', async () => {
+    const listed = { contractAddress: OTHER, tokenId: '942', name: 'The Manings', description: 'Collection text', image: 'https://res.cloudinary.com/blank', collection: 'The Manings', chain: 'ethereum', raw: { attributes: [] } };
+    const live = vi.fn(async (_url: string | URL | Request) => new Response(JSON.stringify({ onchain: true, collection: 'The Manings', name: 'The Manings #942', description: 'Collection text', image: 'data:image/svg+xml;base64,AAAA', attributes: [{ trait_type: 'Class', value: 'Explorer' }] })));
+    const out = await loadTokenForm(listed, { chain: 'mainnet', contract: OTHER.toLowerCase(), tokenId: '942' }, live as unknown as typeof fetch);
+    expect(String(live.mock.calls[0][0])).toBe(`/api/nft-token?chain=mainnet&contract=${OTHER.toLowerCase()}&tokenId=942`);
+    expect(out.collection).toBe('The Manings');
+    expect(out.form).toMatchObject({ name: 'The Manings #942', description: '', image: 'data:image/svg+xml;base64,AAAA', skills: ['Explorer'] });
+
+    const elsewhere = vi.fn(async () => new Response(JSON.stringify({ onchain: false, collection: 'Apes' })));
+    const kept = await loadTokenForm(listed, { chain: 'mainnet', contract: OTHER.toLowerCase(), tokenId: '942' }, elsewhere as unknown as typeof fetch);
+    expect(kept).toEqual({ form: prefillFor(listed), collection: 'Apes' });
+
+    const down = vi.fn(async () => new Response('{}', { status: 502 }));
+    expect(await loadTokenForm(listed, { chain: 'mainnet', contract: OTHER.toLowerCase(), tokenId: '942' }, down as unknown as typeof fetch)).toEqual({ form: prefillFor(listed), collection: 'The Manings' });
   });
 
   it('writes a semver OASF version on every page, as Awaken always did', () => {

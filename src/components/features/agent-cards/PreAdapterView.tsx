@@ -6,9 +6,9 @@ import { ArrowLeft, Search } from 'lucide-react';
 import { formatDay, type CardCollection, type CollectionInfo } from '@/lib/agent-cards';
 import { preAdapterPath, PRE_ADAPTER_CHAINS, type PreAdapterRecord } from '@/lib/pre-adapter';
 import { CollectionBanner } from './CollectionBanner';
+import { Picker } from './ListParts';
 
 const box = 'rounded-lg border border-neutral-200 dark:border-neutral-800';
-const pick = 'h-8 px-2 rounded-md border border-neutral-200 dark:border-neutral-800 bg-background text-xs text-foreground';
 const PAGE = 48;
 
 /** One chain's BOOA agents from before the adapter, oldest first, each leading to its own Agent Card. */
@@ -56,11 +56,10 @@ export function PreAdapterView({ chainId, collection, records, info, logo, onBac
         <p role="status" aria-live="polite" className="text-xs text-muted-foreground">
           {list.length ? `${Math.min(shown, list.length).toLocaleString('en-US')} of ${list.length.toLocaleString('en-US')} agents` : 'No agent found.'}
         </p>
-        <label className="flex items-center gap-2 text-xs text-muted-foreground">Sort
-          <select value={order} onChange={(e) => { setOrder(e.target.value as 'oldest' | 'newest'); setShown(PAGE); }} className={pick}>
-            <option value="oldest">Oldest registered</option><option value="newest">Newest registered</option>
-          </select>
-        </label>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">Sort
+          <Picker label="Sort" value={order} onChange={(v) => { setOrder(v); setShown(PAGE); }}
+            options={[{ value: 'oldest', label: 'Oldest registered' }, { value: 'newest', label: 'Newest registered' }]} />
+        </div>
       </div>
 
       {list.length > 0 && (

@@ -1,9 +1,9 @@
 ---
 name: booa
-version: 2.2.0
+version: 2.2.1
 description: Work with BOOA, 3,333 agent NFTs on Ethereum. Connect to a BOOA and set up its character, read any BOOA and the docs, look up Agent Cards, bind an agent to any NFT (AgentBind), and prepare awaken, look and paint for an agent that has its own wallet. It reads and prepares; it never signs or sends.
 homepage: https://www.booa.app
-last_checked: 2026-12-20
+last_checked: 2026-12-21
 ---
 
 # BOOA
@@ -99,7 +99,7 @@ The answer is `{"ok": true, "result": …}` or `{"ok": false, "error": "…"}`. 
 | `booa_agent_records` | no | Every agent record it has, and which is current |
 | `booa_access` | no | Whether an address holds it, has access, or neither |
 | `booa_canvas` | no | What is needed to paint it |
-| `agent_card` | no | The Agent Card of any NFT that is a registered agent, with a link to its picture (PNG) |
+| `agent_card` | no | The Agent Card of any NFT that is a registered agent, with a link to its picture (PNG) and its wallets told apart |
 | `nft_agent` | no | Whether an NFT has a bound agent (AgentBind) |
 | `prepare_bind` | no | The registration that binds an agent to an NFT (AgentBind) |
 | `prepare_awaken` | no | The transaction that awakens a BOOA |

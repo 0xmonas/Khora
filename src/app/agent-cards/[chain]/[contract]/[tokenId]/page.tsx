@@ -7,9 +7,10 @@ import { NotAnAgent } from '@/components/features/agent-cards/NotAnAgent';
 import { CARD_CHAINS, cardParams } from '@/lib/agent-cards';
 import { barlow } from '@/lib/fonts';
 import { isBooa, loadAgentCard, loadUnbound, outsideColours } from '@/lib/server/agent-card';
+import { loadCardWallets } from '@/lib/server/card-wallets';
 
-// One render per card every five minutes, however many people open it
-export const revalidate = 300;
+// One render per card a minute, however many people open it
+export const revalidate = 60;
 export const generateStaticParams = () => [];
 
 
@@ -42,8 +43,8 @@ export default async function AgentCardPage({ params }: Params) {
   );
   if (loaded && loaded !== 'down') {
     const { card, art, liveArt, scores, character, persona } = loaded;
-    const colours = art?.startsWith('https://') ? await outsideColours(art) : null;
-    body = <AgentCardView card={card} art={art} liveArt={liveArt} colours={colours} scores={scores} character={character} persona={persona} />;
+    const [colours, wallets] = await Promise.all([art?.startsWith('https://') ? outsideColours(art) : null, loadCardWallets(card).catch(() => null)]);
+    body = <AgentCardView card={card} art={art} liveArt={liveArt} colours={colours} scores={scores} character={character} persona={persona} wallets={wallets} />;
   }
 
   return (

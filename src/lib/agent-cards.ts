@@ -2,6 +2,8 @@
 // adapter is on. Profiles are read from Adapterscan's public API (no key, CORS open). Everything
 // that comes back is someone else's text, so it is validated here before a page shows it.
 
+import logos from '@/lib/collection-logos.json';
+
 const API = 'https://adapterscan.com/api';
 
 export const CARD_CHAINS = {
@@ -23,7 +25,11 @@ export interface AgentCard extends CardRef {
   services: string[];
   stars: number;
   holder: string | null;
-  wallet: string | null;
+  /** The agent wallet on the ERC-8004 record, set with that wallet's own signature. */
+  agentWallet: string | null;
+  /** The wallet the adapter's lighter record names (Adapterscan calls it the operating wallet); verified
+   *  once that wallet points back at the agent. */
+  operatingWallet: { address: string; verified: boolean | null } | null;
   /** The profile's id on Adapterscan. */
   ubid: string | null;
   /** When the agent was bound to the NFT (unix seconds). */
@@ -45,6 +51,21 @@ export function cardParams(chain: string, contract: string, tokenId: string): Ca
 }
 
 export const cardPath = (ref: { chain: string; contract: string; tokenId: string }) => `/agent-cards/${ref.chain}/${ref.contract}/${ref.tokenId}`;
+
+/** The card of an NFT on a chain given by id, or null on a chain Agent Cards does not read. */
+export function cardRefOn(chainId: number, contract: string, tokenId: string): CardRef | null {
+  const chain = (Object.keys(CARD_CHAINS) as CardChain[]).find((c) => CARD_CHAINS[c].id === chainId);
+  return chain ? cardParams(chain, contract, tokenId) : null;
+}
+
+/** The card of the NFT a registration's `nftOrigin` names (`eip155:<chain>:<contract>`). */
+export function cardRefOfOrigin(origin: { contract: string; tokenId: string | number } | null): CardRef | null {
+  const m = origin ? /^eip155:(\d+):(0x[0-9a-fA-F]{40})$/.exec(origin.contract) : null;
+  return m && origin ? cardRefOn(Number(m[1]), m[2], String(origin.tokenId)) : null;
+}
+
+/** The service that points a registration at its Agent Card on booa.app. */
+export const cardService = (ref: CardRef) => ({ name: 'web', endpoint: `https://booa.app${cardPath(ref)}`, version: '1' });
 
 export function ownName(tokenName: string, agentName: string): string | null {
   const name = agentName.trim();
@@ -74,6 +95,8 @@ export function toCard(identity: unknown): AgentCard | null {
   const services = Array.isArray(card.services) ? card.services : [];
   const stars = Number((p.reputation as { stars?: unknown } | null)?.stars);
   const boundAt = Number((p.created as { timestamp?: unknown } | null)?.timestamp);
+  const operating = address(p.agentWallet);
+  const unverified = (p.flags as { walletUnverified?: unknown } | null)?.walletUnverified;
   return {
     chain: p.chain, contract, tokenId: p.tokenId, agentId, tokenName,
     // The collection's name is not a name of the agent's own either
@@ -85,7 +108,9 @@ export function toCard(identity: unknown): AgentCard | null {
     services: [...new Set(services.map((s) => text((s as { name?: unknown } | null)?.name, 24)).filter(Boolean))].slice(0, 6),
     stars: Number.isSafeInteger(stars) && stars > 0 ? stars : 0,
     holder: address(p.currentControllerHolder),
-    wallet: address(p.agentWallet),
+    agentWallet: address((p.registry as { agentWallet?: unknown } | null)?.agentWallet),
+    // Verified only when the explorer says so; a row that does not say is unknown, never verified
+    operatingWallet: operating ? { address: operating, verified: unverified === false ? true : unverified === true ? false : null } : null,
     ubid: typeof p.ubid === 'string' && /^0x[0-9a-f]{64}$/.test(p.ubid) ? p.ubid : null,
     boundAt: Number.isSafeInteger(boundAt) && boundAt > 0 ? boundAt : null,
   };
@@ -145,6 +170,12 @@ export async function allCollectionRows(get: (url: string) => Promise<unknown>):
 export const firstBoundUrl = (c: { chain: string; address: string; identities: number }) =>
   `${API}/identities?chain=${c.chain}&bound=${c.address}&limit=1&offset=${Math.max(0, c.identities - 1)}`;
 export const collectionKey = (c: { chain: string; contract: string }) => `${c.chain}:${c.contract}`;
+
+// Collections whose own OpenSea logo is kept in public/collection-logos (fetched once)
+const LOGOS = new Set<string>(logos);
+/** A collection's logo: the one kept in public/collection-logos when there is one, else `fallback`. */
+export const collectionLogo = (c: { chain: string; contract: string }, fallback: string | null) =>
+  (LOGOS.has(collectionKey(c)) ? `/collection-logos/${c.chain}-${c.contract}.webp` : fallback);
 /** 'recent' is the order the list arrives in (latest binding first). Newest and oldest go by when a
  *  collection's first NFT was bound (unix seconds, by `collectionKey`); one with no date yet comes last. */
 export function sortCollections(list: CardCollection[], sort: CollectionSort, firstBound: Record<string, number>): CardCollection[] {
@@ -175,6 +206,8 @@ export function collectionStats(list: CardCollection[], firstBound: Record<strin
 export interface CollectionInfo {
   slug: string;
   banner: string | null;
+  /** The collection's own picture on OpenSea. */
+  logo: string | null;
   /** When the collection was made (unix seconds, day only). */
   created: number | null;
   links: { opensea: string; x: string | null; web: string | null; discord: string | null };
@@ -196,6 +229,7 @@ export function toCollectionInfo(detail: unknown): CollectionInfo | null {
   return {
     slug: d.collection,
     banner: https(d.banner_image_url),
+    logo: https(d.image_url),
     created: Number.isFinite(day) ? day : null,
     links: { opensea: `https://opensea.io/collection/${d.collection}`, x, web: https(d.project_url), discord: https(d.discord_url) },
   };
@@ -373,17 +407,19 @@ const SITES: Record<CardChain, { explorer: string; token: (contract: string, id:
 
 export const openseaChain = (chain: CardChain) => SITES[chain].opensea;
 
+/** An address on the chain's explorer. */
+export const explorerAddress = (chain: CardChain, a: string) => `${SITES[chain].explorer}/address/${a}`;
+
 /** Where each fact on a card can be checked. Built from validated parts only. */
-export function cardLinks(card: AgentCard) {
+export function cardLinks(card: Pick<AgentCard, 'chain' | 'contract' | 'tokenId' | 'holder' | 'ubid'>) {
   const site = SITES[card.chain];
-  const at = (a: string | null) => (a ? `${site.explorer}/address/${a}` : null);
+  const at = (a: string | null) => (a ? explorerAddress(card.chain, a) : null);
   return {
     collection: `https://adapterscan.com/collection/${card.chain}/${card.contract}`,
     profile: card.ubid ? `https://adapterscan.com/identity/${card.ubid}` : null,
     opensea: site.opensea ? `https://opensea.io/item/${site.opensea}/${card.contract}/${card.tokenId}` : null,
     token: site.explorer + site.token(card.contract, card.tokenId),
     holder: at(card.holder),
-    wallet: at(card.wallet),
   };
 }
 
@@ -408,5 +444,7 @@ export function timeAgo(unix: number, now: number): string {
   const s = Math.max(0, now - unix);
   return s < 60 ? 'now' : s < 3600 ? `${Math.floor(s / 60)}m` : s < 86_400 ? `${Math.floor(s / 3600)}h` : `${Math.floor(s / 86_400)}d`;
 }
+/** One page of every registered agent in any collection, newest first, 200 at most. */
+export const registeredUrl = (offset: number) => `${API}/identities?registration=registered&limit=200&offset=${offset}`;
 /** The latest bindings in any collection, newest first. */
 export const latestUrl = (n: number) => `${API}/identities?registration=registered&limit=${n}`;

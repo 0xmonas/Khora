@@ -12,6 +12,8 @@ const connector = vi.hoisted(() => ({
 }));
 const cards = vi.hoisted(() => ({ loadAgentCard: vi.fn() }));
 vi.mock('@/lib/server/agent-card', () => cards);
+const wallets = vi.hoisted(() => ({ loadCardWallets: vi.fn() }));
+vi.mock('@/lib/server/card-wallets', () => wallets);
 vi.mock('@/lib/server/connector', () => connector);
 const chain = vi.hoisted(() => ({ readContract: vi.fn() }));
 vi.mock('@/lib/server/chain-clients', () => ({ chainClient: () => chain }));
@@ -34,6 +36,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetched);
   connector.prepared.mockImplementation(async (c: string, call: unknown, from: string, does: string) => ({ chain: c, call, from, does }));
   chain.readContract.mockResolvedValue(HOLDER);
+  wallets.loadCardWallets.mockResolvedValue(null);
   explorer({ items: [] });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -62,6 +65,12 @@ describe('AgentBind connector: prepare_bind', () => {
     expect(out.from).toBe(HOLDER);
     expect(cardOf(out)).toMatchObject({ name: 'Dinor', description: 'A small one.', image: 'https://example.com/a.png', nftOrigin: { contract: `eip155:1:${NFT}`, tokenId: 7, originalOwner: HOLDER } });
     expect(out.does).toMatch(/cannot be undone/);
+  });
+
+  it('links the registration to its Agent Card on booa.app, as AgentBind on the site does', async () => {
+    const out = await run('prepare_bind', ask) as Prepared;
+    expect(cardOf(out).services).toEqual([{ name: 'web', endpoint: `https://booa.app/agent-cards/mainnet/${NFT.toLowerCase()}/7`, version: '1' }]);
+    expect(out.does).toMatch(/Agent Card/);
   });
 
   it('never opens the picture link it was given', async () => {
@@ -187,6 +196,21 @@ describe('open actions: collection, docs and Agent Cards', () => {
     expect(await run('agent_card', ask)).toEqual({ registered: false, page: null });
     cards.loadAgentCard.mockResolvedValue('down');
     await expect(run('agent_card', ask)).rejects.toBeInstanceOf(ToolError);
+  });
+
+  it('tells the wallets around an agent NFT apart, and says when its agent wallet came from an earlier holder', async () => {
+    const W = '0x78db3b4d750cb0bbc7f730f907ea6faeb45ce8e7';
+    cards.loadAgentCard.mockResolvedValue({ card: { agentId: 1, tokenName: 'Normie #7', ownName: null, about: '', holder: HOLDER.toLowerCase(), agentWallet: W, operatingWallet: null }, scores: null });
+    wallets.loadCardWallets.mockResolvedValue({ managedBy: [], agentWallet: { address: W, origin: 'earlier-holder' }, operatingWallet: null, nftAccount: { address: '0xe089', active: false } });
+    const out = await run('agent_card', ask) as { wallets: Record<string, unknown> };
+    expect(out.wallets).toEqual({
+      holder: HOLDER.toLowerCase(), managed_by: 'holder',
+      agent_wallet: { address: W, set_before_this_holder: true },
+      operating_wallet: null,
+      nft_account: { address: '0xe089', active: false, kind: 'Tokenbound standard account (ERC-6551); other account code gives other addresses' },
+    });
+    wallets.loadCardWallets.mockRejectedValue(new Error('down'));
+    expect((await run('agent_card', ask) as { wallets: unknown }).wallets).toBeNull();
   });
 });
 

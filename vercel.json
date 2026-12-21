@@ -3,6 +3,18 @@
     {
       "path": "/api/writers-room/cron/auto-publish",
       "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/agent-cards/cron/index",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/agent-cards/cron/accounts",
+      "schedule": "5,15,25,35,45,55 * * * *"
+    },
+    {
+      "path": "/api/agent-cards/cron/new",
+      "schedule": "* * * * *"
     }
   ]
 }

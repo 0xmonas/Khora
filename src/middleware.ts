@@ -16,6 +16,9 @@ const AUTH_PATHS = [
   '/api/writers-room/admin/seed',
   '/api/writers-room/admin/reset',
   '/api/writers-room/cron/auto-publish',
+  '/api/agent-cards/cron/index',
+  '/api/agent-cards/cron/new',
+  '/api/agent-cards/cron/accounts',
 ];
 
 // Prefix-matched routes that work both authenticated and unauthenticated:
@@ -29,6 +32,10 @@ const SOFT_AUTH_PREFIXES = [
 const PUBLIC_READ_PATHS = [
   '/api/fetch-nfts',
   '/api/fetch-collections',
+  '/api/nft-token',
+  '/api/nft-image',
+  '/api/collection-info',
+  '/api/collection-stats',
   '/api/discover-agents',
   '/api/fetch-agent',
   '/api/gallery',
@@ -118,7 +125,7 @@ export async function middleware(request: NextRequest) {
 
   // ── Rate limiting (applied to ALL API routes, no exceptions) ──
   const isWrite = request.method !== 'GET';
-  const isImage = !isWrite && pathname.startsWith('/api/booa-image/');
+  const isImage = !isWrite && (pathname.startsWith('/api/booa-image/') || pathname === '/api/nft-image');
   let rl: Awaited<ReturnType<typeof generalLimiter.limit>> | null = null;
   try {
     rl = await (pathname === '/api/mcp' ? connectorLimiter : isWrite ? writeLimiter : isImage ? imageLimiter : generalLimiter).limit(ip);

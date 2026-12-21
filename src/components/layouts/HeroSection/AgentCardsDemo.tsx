@@ -13,7 +13,7 @@ import './scenes.css';
 // component the card page draws, shown small). A snapshot of 2026-12-20: names, texts, stars and scores
 // as Adapterscan and 8004scan had them. Pictures: public/landing and our own image route. Nothing is sent.
 
-const none = { holder: null, wallet: null, ubid: null, image: null, boundAt: null };
+const none = { holder: null, agentWallet: null, operatingWallet: null, ubid: null, image: null, boundAt: null };
 const AGENTS: { art: string; card: AgentCard; colours: CardColours; scores: CardScores; character: CardCharacter | null }[] = [
   {
     art: '/api/booa-image/398',

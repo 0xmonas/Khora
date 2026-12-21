@@ -1,7 +1,7 @@
 ---
 name: actions
 description: Every BOOA action with its request and its answer. Reads, sign-in in the SIWA form, and the prepared transactions.
-last_checked: 2026-12-20
+last_checked: 2026-12-21
 ---
 
 # Actions
@@ -152,10 +152,15 @@ POST /api/v1/actions/agent_card      {"chain": "mainnet", "contract": "0xbc48fD4
   "about": "A former long-range ballistic operative …",
   "scores": { "rank": "D", "overall": 12, "identity": 2, "service": 0, "trust": 62, "reach": 1 },
   "page": "https://www.booa.app/agent-cards/mainnet/0xbc48fd45aaaf6549293056606397d351a100b222/398",
-  "picture": "https://www.booa.app/agent-cards/mainnet/0xbc48fd45aaaf6549293056606397d351a100b222/398/card.png" } }
+  "picture": "https://www.booa.app/agent-cards/mainnet/0xbc48fd45aaaf6549293056606397d351a100b222/398/card.png",
+  "wallets": { "holder": "0xba76…a77e", "managed_by": "holder",
+    "agent_wallet": { "address": "0x78db…e8e7", "set_before_this_holder": true }, "operating_wallet": null,
+    "nft_account": { "address": "0xe089…5f7d", "active": false, "kind": "…" } } } }
 ```
 
 `picture` is the card itself as a PNG, the same card its page shows. Give your operator that link when they ask for the card, and show the picture if your app can.
+
+`wallets` tells the wallets apart. `managed_by` is who the holder lets manage the agent (delegate.xyz), or `"holder"`. `agent_wallet` is on the ERC-8004 record; `set_before_this_holder: true` means it was set before this holder got the NFT and stayed through the sale: say so before anyone pays or trusts it. `nft_account` is the NFT's own account; `active` means opened on chain, not used; read `token-accounts` before anything touches it. `null` means it could not be checked, never that it is fine.
 
 Any collection, on `mainnet`, `base` or `robinhood`. An NFT that is not a registered agent answers `{"registered": false}`.
 
@@ -183,7 +188,7 @@ POST /api/v1/actions/prepare_bind
 { "ok": true, "result": {
   "to": "0xde152AfB7db5373F34876E1499fbD893A82dD336", "value": "0x0", "data": "0xb68ca002…",
   "chainId": 1, "chain": "eip155:1", "from": "0xe0Df49B36e44Cda5679B3F65916467639C434d0d",
-  "does": "Registers a new agent identity named \"Seven\" bound to token 7 of 0x469F…7f03 on Ethereum. Whoever holds the NFT controls the agent. This cannot be undone. Send it once: sent twice, it makes a second agent that replaces the first.",
+  "does": "Registers a new agent identity named \"Seven\" bound to token 7 of 0x469F…7f03 on Ethereum, with a link to its Agent Card on booa.app. Whoever holds the NFT controls the agent. This cannot be undone. Send it once: sent twice, it makes a second agent that replaces the first.",
   "send": "Unsigned, for Ethereum only. …", "prepared_at": "2026-12-20T13:24:35.151Z" } }
 ```
 

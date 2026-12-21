@@ -82,6 +82,14 @@ const nextConfig = {
           },
         ],
       },
+      // Someone else's SVG, read from the chain: opened on its own it may run nothing.
+      // The last header with the same key wins, so this one replaces the site policy above.
+      {
+        source: '/api/nft-image',
+        headers: [
+          { key: 'Content-Security-Policy', value: "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox" },
+        ],
+      },
     ];
   },
 }

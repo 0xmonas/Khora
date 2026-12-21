@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CARD_CHAINS, cardLinks, collectionPath, shortAddress, type AgentCard, type CardRef, type UnboundToken } from '@/lib/agent-cards';
+import { CARD_CHAINS, cardLinks, collectionPath, shortAddress, type CardRef, type UnboundToken } from '@/lib/agent-cards';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
 
@@ -7,7 +7,7 @@ const font = { fontFamily: 'var(--font-departure-mono)' };
  *  A BOOA is awakened; any other NFT is bound in AgentBind. */
 export function NotAnAgent({ token, at, collection, booa }: { token: UnboundToken; at: CardRef; collection: string; booa: boolean }) {
   const where = { ...at, collection: collection || shortAddress(at.contract) };
-  const holder = token.holder && cardLinks({ ...at, holder: token.holder, wallet: null, ubid: null } as AgentCard).holder;
+  const holder = token.holder && cardLinks({ ...at, holder: token.holder, ubid: null }).holder;
   return (
     <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-6" style={font}>
       <nav aria-label="Breadcrumb" className="flex flex-wrap gap-2.5 text-[11px] tracking-[0.14em] uppercase text-muted-foreground">

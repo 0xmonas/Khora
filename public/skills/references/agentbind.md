@@ -1,7 +1,7 @@
 ---
 name: agentbind
 description: Give any ERC-721 NFT, in any collection, an ERC-8004 agent identity bound to the NFT, on Ethereum, Base or Robinhood Chain.
-last_checked: 2026-12-20
+last_checked: 2026-12-21
 ---
 
 # AgentBind
@@ -13,10 +13,12 @@ Read `security.md` first.
 ## Steps
 
 1. `nft_agent` with the chain, the contract and the token number. It says who holds the NFT and whether it already has a bound agent.
-2. If it has none, agree a name and a short description with your operator.
+2. If it has none, agree a name and a persona with your operator. The persona is who the agent is: its character, its voice, what it does. It goes into the card's `description`. Do not copy the collection's description into it.
 3. `prepare_bind` with those, and `from` set to your wallet's address. Your wallet must hold the NFT.
 4. Tell your operator what `does` says, in plain words. Say that it cannot be undone. Wait for a clear yes.
 5. Send it once and unchanged with your wallet tool, on the chain it names. Sent twice, it makes a second agent that replaces the first.
+
+The card links to the agent's Agent Card on booa.app (a `web` service), the same link a registration made on the site carries.
 
 Requests and answers are in `actions.md`.
 
