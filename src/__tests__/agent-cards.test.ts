@@ -243,10 +243,10 @@ describe('agent cards', () => {
       { chain: 'base' as const, contract: '0x3', name: 'c', image: null, agents: 1 },
     ];
     const first = { 'mainnet:0x1': now - 86_400, 'base:0x2': now - 30 * 86_400, 'base:0x3': now - 40 * 86_400 };
-    expect(collectionStats(list, first, now)).toEqual({ collections: 3, agents: 16, chains: 2, thisWeek: 1 });
-    // While a collection's first-agent day is not read yet, the week cannot be counted
+    expect(collectionStats(list, first, now)).toEqual({ collections: 3, agents: 16, chains: 2, thisWeek: 1, weekComplete: true });
+    // While a collection's first-agent day is not read yet, the week is counted from the days read so far
     const { 'base:0x3': _, ...partial } = first;
-    expect(collectionStats(list, partial, now).thisWeek).toBeNull();
+    expect(collectionStats(list, partial, now)).toMatchObject({ thisWeek: 1, weekComplete: false });
   });
 
   it('always makes a soft two-colour gradient: toward the second colour, a shade of one colour, or greys', () => {

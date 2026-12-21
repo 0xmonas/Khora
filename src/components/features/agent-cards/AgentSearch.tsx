@@ -187,10 +187,10 @@ export function AgentSearch({ collections, firstBound, info, stats, preAdapter }
         </div>
       ) : stats.collections > 0 && (
         <dl className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-px bg-neutral-200 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 rounded-lg overflow-hidden">
-          {([['Collections', stats.collections], ['Agents', stats.agents], ['Chains', stats.chains], ['New this week', stats.thisWeek]] as const).map(([label, n]) => (
+          {([['Collections', stats.collections, ''], ['Agents', stats.agents, ''], ['Chains', stats.chains, ''], ['New this week', stats.thisWeek, stats.weekComplete ? '' : '+']] as const).map(([label, n, more]) => (
             <div key={label} className="flex flex-col bg-background p-4 md:p-5">
               <dt className="order-2 mt-1 text-[10px] uppercase tracking-wider text-muted-foreground">{label}</dt>
-              <dd className="text-xl sm:text-2xl text-foreground tabular-nums">{n === null ? '—' : n.toLocaleString('en-US')}</dd>
+              <dd className="text-xl sm:text-2xl text-foreground tabular-nums">{n.toLocaleString('en-US')}{more}</dd>
             </div>
           ))}
           <JustBound className="col-span-2 sm:col-span-4 lg:col-span-2" />

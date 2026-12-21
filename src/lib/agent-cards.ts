@@ -158,14 +158,16 @@ export function sortCollections(list: CardCollection[], sort: CollectionSort, fi
   });
 }
 
-/** The strip over the list: collections, their agents, chains, and collections first bound in the last week,
- *  which is null until every collection's first-agent day has been read. */
+/** The strip over the list: collections, their agents, chains, and collections first bound in the last week.
+ *  The week is counted from the first-agent days read so far; `weekComplete` says whether every one was. The
+ *  days are read latest-bound first, so the collections new this week are among the first read. */
 export function collectionStats(list: CardCollection[], firstBound: Record<string, number>, now: number) {
   return {
     collections: list.length,
     agents: list.reduce((n, c) => n + c.agents, 0),
     chains: new Set(list.map((c) => c.chain)).size,
-    thisWeek: list.every((c) => firstBound[collectionKey(c)]) ? list.filter((c) => firstBound[collectionKey(c)] > now - 7 * 86_400).length : null,
+    thisWeek: list.filter((c) => firstBound[collectionKey(c)] > now - 7 * 86_400).length,
+    weekComplete: list.every((c) => firstBound[collectionKey(c)]),
   };
 }
 
