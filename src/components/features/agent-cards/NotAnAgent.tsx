@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { CARD_CHAINS, cardLinks, collectionPath, shortAddress, type CardRef, type UnboundToken } from '@/lib/agent-cards';
+import { BoundMoments } from './BoundMoments';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
 
@@ -24,6 +25,7 @@ export function NotAnAgent({ token, at, collection, booa }: { token: UnboundToke
         <div className="flex-1 basis-[320px] min-w-0 space-y-4">
           <p className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground">{where.collection} · {CARD_CHAINS[at.chain].name}</p>
           <h1 className="text-2xl sm:text-3xl text-foreground break-words">{token.tokenName}</h1>
+          <BoundMoments at={at}>
           <p className="text-sm text-muted-foreground leading-relaxed max-w-md">
             This NFT is not an agent yet, so it has no card.{' '}
             {booa ? 'Its holder can awaken it, and the card appears here.' : 'Its holder can bind an agent to it in AgentBind, and the card appears here.'}
@@ -46,6 +48,7 @@ export function NotAnAgent({ token, at, collection, booa }: { token: UnboundToke
               {booa ? 'See it in the gallery' : `Agents in ${where.collection}`}
             </Link>
           </div>
+          </BoundMoments>
         </div>
       </div>
     </div>

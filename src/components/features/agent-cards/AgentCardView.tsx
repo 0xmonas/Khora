@@ -138,7 +138,9 @@ export function AgentCardView({ card, art, liveArt, colours: given, scores, char
       }
     }
     try {
-      const url = await toPng(el, { pixelRatio: 2, cacheBust: true });
+      // No cache-busting query: the picture routes refuse parameters they do not know, and every picture
+      // here is ours or already inline
+      const url = await toPng(el, { pixelRatio: 2 });
       const a = document.createElement('a');
       a.href = url; a.download = `${name}.png`; a.click();
     } catch (e) {

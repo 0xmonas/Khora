@@ -391,7 +391,7 @@
 
 
 ═══════════════════════════════════════════════════════════════════════
-                           API MAP (56 routes)
+                           API MAP (57 routes)
 ═══════════════════════════════════════════════════════════════════════
 
  BOOA data (single source)
@@ -411,6 +411,7 @@
    GET   /api/awakened/check                      one BOOA, checked up to the chain head
    GET   /api/agent-card                          any agent: card + scores
    GET   /api/agent-card/art                    pictures a listed collection's tokens carry onchain now (Agent Cards list)
+   GET   /api/agent-binding                       which NFT an agent is bound to, from the adapter (a card page before the explorer reads a new agent)
    GET   /api/agent-cards/cron/index              cron, hourly: every agent, opened NFT accounts, living supply (Redis)
    GET   /api/agent-cards/cron/new                cron, every minute: agents bound since, added to the index
    GET   /api/agent-cards/cron/accounts           cron, every 10 min: every agent's NFT account checked again

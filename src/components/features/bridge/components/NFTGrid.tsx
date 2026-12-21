@@ -284,7 +284,7 @@ export function NFTGrid() {
           </p>
           {card && (
             <>
-              <Link href={cardPath(card)} className="mt-1 text-[11px] px-4 py-2 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black hover:opacity-90 transition-opacity uppercase tracking-wider" style={font}>
+              <Link href={doneAgentId ? `${cardPath(card)}?agent=${doneAgentId}` : cardPath(card)} className="mt-1 text-[11px] px-4 py-2 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black hover:opacity-90 transition-opacity uppercase tracking-wider" style={font}>
                 Open its Agent Card
               </Link>
               <p className="text-[10px] text-muted-foreground/60 max-w-xs leading-relaxed" style={font}>

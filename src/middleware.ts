@@ -36,6 +36,7 @@ const PUBLIC_READ_PATHS = [
   '/api/nft-image',
   '/api/collection-info',
   '/api/collection-stats',
+  '/api/agent-binding',
   '/api/discover-agents',
   '/api/fetch-agent',
   '/api/gallery',

@@ -26,6 +26,14 @@ export const isBooa = (ref: CardRef) => ref.chain === 'mainnet' && ref.contract 
  *  in a production build. A holder's change in My BOOAs reaches the card within those five minutes. */
 const booaTraits = unstable_cache(async (id: number) => (await getBooaCurrent(id)).attributes, ['agent-card-booa-traits'], { revalidate: 300 });
 
+/** A BOOA's live picture written into the page, kept a minute: a paint or a new look shows within that minute,
+ *  and saving the card needs no request for it. The picture route is the fallback when the chain does not answer. */
+const booaArt = unstable_cache(async (id: number) => {
+  const { svg } = await readArt(id, 'live');
+  if (!svg.startsWith('<svg')) throw new Error('no svg');
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+}, ['agent-card-booa-art'], { revalidate: 60 });
+
 /** A BOOA carries a character on its own contract: the card's short form of it, and the whole of it. */
 async function booaCharacter(ref: CardRef): Promise<{ name: string; about: string; character: CardCharacter; persona: Persona | null } | null> {
   if (!isBooa(ref)) return null;
@@ -170,14 +178,15 @@ export const loadAgentCard = cache(async (ref: CardRef): Promise<LoadedCard | nu
   }
   if (!found) return null;
   const own = isBooa(ref);
-  const [booa, live, chain] = await Promise.all([
+  const [booa, live, chain, booaPicture] = await Promise.all([
     booaCharacter(ref),
     fetch8004ScanScore(CARD_CHAINS[ref.chain].id, found.agentId),
     own ? null : onchain(ref.chain, ref.contract, ref.tokenId, found.agentId).catch(() => null),
+    own ? booaArt(Number(ref.tokenId)).catch(() => null) : null,
   ]);
   return {
     card: booa ? { ...found, ownName: booa.name || found.ownName, about: booa.about || found.about } : found,
-    art: own ? `/api/booa-image/${ref.tokenId}` : chain?.art ?? found.image,
+    art: own ? booaPicture ?? `/api/booa-image/${ref.tokenId}` : chain?.art ?? found.image,
     liveArt: own || !!chain?.art,
     scores: live && { rank: live.rank, overall: live.overall, identity: live.identity, service: live.service, trust: live.trust, reach: live.reach },
     character: booa?.character ?? null,
