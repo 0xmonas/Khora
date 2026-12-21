@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getIronSession } from 'iron-session';
 import { sessionOptions, type SessionData } from '@/lib/session';
 import { cardParams } from '@/lib/agent-cards';
+import { preAdapterChain } from '@/lib/pre-adapter';
 import { generalLimiter, writeLimiter, imageLimiter, connectorLimiter, memoryLimit, getIP, rateLimitHeaders } from '@/lib/ratelimit-edge';
 
 // Routes that skip SIWE session but ARE rate-limited.
@@ -90,7 +91,9 @@ export async function middleware(request: NextRequest) {
   // One that cannot be a card stops here; the rest are held to a per-visitor pace.
   if (pathname.startsWith('/agent-cards/')) {
     const [chain = '', contract = '', tokenId = ''] = pathname.split('/').slice(2);
-    if (!cardParams(chain, contract, tokenId)) return NextResponse.rewrite(new URL('/__booa-not-found', request.url), { status: 404 });
+    // Besides a card by chain, contract and token: a BOOA agent from before the adapter, by chain name and BOOA number
+    const preAdapter = chain === 'pre-adapter' && preAdapterChain(contract) !== null && /^\d{1,4}$/.test(tokenId) && Number(tokenId) >= 1 && Number(tokenId) <= 3333;
+    if (!preAdapter && !cardParams(chain, contract, tokenId)) return NextResponse.rewrite(new URL('/__booa-not-found', request.url), { status: 404 });
     let cardOk = true;
     try {
       cardOk = (await generalLimiter.limit(`cards:${ip}`)).success;

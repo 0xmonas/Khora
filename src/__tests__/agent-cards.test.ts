@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { agentsUrl, orderFor, toCollections, allCollectionRows, boundPage, collectionStats, fullBanner, toCollectionInfo, cardGradient, toUnbound, tokenUrl, inkOn, numberColour, pickBackground, pictureColours, wash, sortCollections, cardLinks, cardParams, cardPath, collectionFromQuery, collectionPath, collectionsUrl, hitsToCards, tokensToPage, tokensUrl, ownName, pageOfCards, pickAccent, pickAccents, safeImage, toCard } from '@/lib/agent-cards';
+import { agentsUrl, timeAgo, orderFor, toCollections, allCollectionRows, boundPage, collectionStats, fullBanner, toCollectionInfo, cardGradient, toUnbound, tokenUrl, inkOn, numberColour, pickBackground, pictureColours, wash, sortCollections, cardLinks, cardParams, cardPath, collectionFromQuery, collectionPath, collectionsUrl, hitsToCards, tokensToPage, tokensUrl, ownName, pageOfCards, pickAccent, pickAccents, safeImage, toCard } from '@/lib/agent-cards';
 
 const NORMIE = {
   chain: 'mainnet', boundAddress: '0x9eb6e2025b64f340691e424b7fe7022ffde12438', tokenId: '5957', agentId: '57290',
@@ -198,6 +198,16 @@ describe('agent cards', () => {
     expect(orderFor(normies, 'stars')).toBe('stars');
   });
 
+  it('says how long ago something happened, in the largest whole unit', () => {
+    const now = 1_800_000_000;
+    expect(timeAgo(now - 20, now)).toBe('now');
+    expect(timeAgo(now - 119, now)).toBe('1m');
+    expect(timeAgo(now - 3 * 3600, now)).toBe('3h');
+    expect(timeAgo(now - 2 * 86_400 - 5, now)).toBe('2d');
+    // A clock that runs a little behind the chain is not the future
+    expect(timeAgo(now + 30, now)).toBe('now');
+  });
+
   it('keeps the day an agent was bound to its NFT', () => {
     expect(toCard({ ...NORMIE, created: { timestamp: 1797693707 } })?.boundAt).toBe(1797693707);
     expect(toCard({ ...NORMIE, created: { timestamp: 'soon' } })?.boundAt).toBeNull();
@@ -232,8 +242,11 @@ describe('agent cards', () => {
       { chain: 'base' as const, contract: '0x2', name: 'b', image: null, agents: 5 },
       { chain: 'base' as const, contract: '0x3', name: 'c', image: null, agents: 1 },
     ];
-    const first = { 'mainnet:0x1': now - 86_400, 'base:0x2': now - 30 * 86_400 };
+    const first = { 'mainnet:0x1': now - 86_400, 'base:0x2': now - 30 * 86_400, 'base:0x3': now - 40 * 86_400 };
     expect(collectionStats(list, first, now)).toEqual({ collections: 3, agents: 16, chains: 2, thisWeek: 1 });
+    // While a collection's first-agent day is not read yet, the week cannot be counted
+    const { 'base:0x3': _, ...partial } = first;
+    expect(collectionStats(list, partial, now).thisWeek).toBeNull();
   });
 
   it('always makes a soft two-colour gradient: toward the second colour, a shade of one colour, or greys', () => {

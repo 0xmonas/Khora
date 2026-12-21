@@ -307,4 +307,17 @@ describe('Middleware', () => {
     vi.mocked(ratelimit.generalLimiter.limit).mockResolvedValueOnce({ success: false, limit: 60, remaining: 0, reset: Date.now() + 1000 } as never);
     expect((await middleware(makeRequest(path))).status).toBe(429);
   });
+
+  it('lets through the card of a BOOA agent registered before the adapter, at the same pace', async () => {
+    const { middleware } = await import('@/middleware');
+    const ratelimit = await import('@/lib/ratelimit-edge');
+    const before = vi.mocked(ratelimit.generalLimiter.limit).mock.calls.length;
+    expect((await middleware(makeRequest('/agent-cards/pre-adapter/shape/3'))).status).toBe(200);
+    expect(vi.mocked(ratelimit.generalLimiter.limit).mock.calls.at(-1)?.[0]).toMatch(/^cards:/);
+    // Only the chains BOOA's agents were registered on, and a BOOA's number
+    for (const path of ['/agent-cards/pre-adapter/polygon/3', '/agent-cards/pre-adapter/shape/4000', '/agent-cards/pre-adapter/shape/0x1']) {
+      expect((await middleware(makeRequest(path))).status, path).toBe(404);
+    }
+    expect(vi.mocked(ratelimit.generalLimiter.limit).mock.calls.length).toBe(before + 1);
+  });
 });

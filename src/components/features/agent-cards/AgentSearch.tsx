@@ -2,13 +2,17 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft, Info, Search } from 'lucide-react';
 import {
   CARD_CHAINS, agentsUrl, cardPath, collectionFromQuery, boundPage, orderFor, collectionKey, collectionStats, formatMonth, hitsToCards, sortCollections, pageOfCards, searchUrl, tokensToPage, tokensUrl,
   type AgentCard, type CardChain, type CardCollection, type CollectionInfo, type CollectionSort, type TokenSort,
 } from '@/lib/agent-cards';
 import { useLiveArt } from '@/hooks/useLiveArt';
 import { CollectionBanner } from './CollectionBanner';
+import { JustBound } from './JustBound';
+import { PreAdapterView } from './PreAdapterView';
+import { PRE_ADAPTER_CHAINS, type PreAdapter } from '@/lib/pre-adapter';
+import { BOOA_ETH_ADDRESS } from '@/lib/contracts/booa-eth';
 
 import logos from '@/lib/collection-logos.json';
 
@@ -52,11 +56,15 @@ async function listPage(c: CardCollection, order: TokenSort, read: number, known
 }
 
 /** Find an agent in any collection: by name, token number or address, or by opening a collection first. */
-export function AgentSearch({ collections, firstBound, info, stats }: {
+const PRE_ADAPTER_NOTE = 'BOOA agents registered with ERC-8004 before Adapter8004. Each names its BOOA but belongs to a wallet, so it does not follow the NFT.';
+const BOOA = { chain: 'mainnet' as const, contract: BOOA_ETH_ADDRESS.toLowerCase() };
+
+export function AgentSearch({ collections, firstBound, info, stats, preAdapter }: {
   collections: CardCollection[];
   firstBound: Record<string, number>;
   info: Record<string, CollectionInfo>;
   stats: ReturnType<typeof collectionStats>;
+  preAdapter: PreAdapter;
 }) {
   const [q, setQ] = useState('');
   const [collection, setCollection] = useState<CardCollection | null>(null);
@@ -70,6 +78,13 @@ export function AgentSearch({ collections, firstBound, info, stats }: {
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'failed'>('idle');
   const more = useRef<AbortController | null>(null);
   const live = useLiveArt(results);
+  // BOOA's own filter: its agents from before the adapter, one collection per chain they were registered on
+  const [pre, setPre] = useState(false);
+  const [preOpen, setPreOpen] = useState<number | null>(null);
+  const preCollections = Object.entries(preAdapter).filter(([, list]) => list.length).map(([chainId, list]) => ({
+    chainId: Number(chainId), records: list, first: list.find(([, , at]) => at)?.[2] ?? null,
+    collection: { ...BOOA, name: `BOOA · ${PRE_ADAPTER_CHAINS[Number(chainId)]}`, image: null, agents: list.length } as CardCollection,
+  })).sort((a, b) => (a.first ?? Infinity) - (b.first ?? Infinity));
 
   // The day each collection was made, from its OpenSea page
   const made = useMemo(() => {
@@ -146,6 +161,15 @@ export function AgentSearch({ collections, firstBound, info, stats }: {
     : state === 'done' ? (results.length ? (hasMore ? `${results.length} of ${(agents || total).toLocaleString('en-US')} agents` : `${results.length} ${results.length === 1 ? 'agent' : 'agents'}`) : 'No agent found. Only NFTs registered as agents have a card.')
     : '';
 
+  const openPre = preCollections.find((c) => c.chainId === preOpen);
+  if (openPre) {
+    return (
+      <div style={font}>
+        <PreAdapterView chainId={openPre.chainId} collection={openPre.collection} records={openPre.records} info={info[collectionKey(BOOA)]} logo={logoOf(openPre.collection)} onBack={() => setPreOpen(null)} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6" style={font}>
       {collection ? (
@@ -162,13 +186,14 @@ export function AgentSearch({ collections, firstBound, info, stats }: {
           />
         </div>
       ) : stats.collections > 0 && (
-        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-neutral-200 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 rounded-lg overflow-hidden">
+        <dl className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-px bg-neutral-200 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 rounded-lg overflow-hidden">
           {([['Collections', stats.collections], ['Agents', stats.agents], ['Chains', stats.chains], ['New this week', stats.thisWeek]] as const).map(([label, n]) => (
             <div key={label} className="flex flex-col bg-background p-4 md:p-5">
               <dt className="order-2 mt-1 text-[10px] uppercase tracking-wider text-muted-foreground">{label}</dt>
-              <dd className="text-xl sm:text-2xl text-foreground tabular-nums">{n.toLocaleString('en-US')}</dd>
+              <dd className="text-xl sm:text-2xl text-foreground tabular-nums">{n === null ? '—' : n.toLocaleString('en-US')}</dd>
             </div>
           ))}
+          <JustBound className="col-span-2 sm:col-span-4 lg:col-span-2" />
         </dl>
       )}
 
@@ -229,6 +254,13 @@ export function AgentSearch({ collections, firstBound, info, stats }: {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="agent-collections" className="text-xs text-muted-foreground">Or open a collection</h2>
             <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+              {preCollections.length > 0 && (
+                <button type="button" aria-pressed={pre} onClick={() => setPre((v) => !v)} title={PRE_ADAPTER_NOTE}
+                  className={`h-8 px-2.5 inline-flex items-center gap-1.5 rounded-md border text-xs transition-colors ${pre ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black border-transparent' : 'border-neutral-200 dark:border-neutral-800 text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-900'}`}>
+                  Not bound <Info className="w-3.5 h-3.5 opacity-70" aria-hidden />
+                </button>
+              )}
+              {!pre && <>
               <label className="flex items-center gap-2">Chain
                 <select value={chain} onChange={(e) => setChain(e.target.value as CardChain | 'all')} className={pick}>
                   <option value="all">All</option>
@@ -240,10 +272,28 @@ export function AgentSearch({ collections, firstBound, info, stats }: {
                   {ORDERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
+              </>}
             </div>
           </div>
+          {pre && <p className="text-xs text-muted-foreground leading-relaxed max-w-2xl">{PRE_ADAPTER_NOTE}</p>}
           <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3">
-            {sortCollections(collections, listSort, byAgents ? firstBound : made).filter((c) => chain === 'all' || c.chain === chain).map((c) => (
+            {pre && preCollections.map((c) => (
+              <li key={c.chainId}>
+                <button type="button" onClick={() => setPreOpen(c.chainId)}
+                  className={`w-full flex items-center gap-3 p-2.5 text-left ${box} hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors`}>
+                  <span className="w-10 h-10 shrink-0 rounded-md overflow-hidden bg-neutral-100 dark:bg-neutral-900">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {logoOf(c.collection) && <img src={logoOf(c.collection)!} alt="" loading="lazy" className="w-full h-full object-cover" />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-xs text-foreground truncate">{c.collection.name}</span>
+                    <span className="block text-[10px] text-muted-foreground truncate">{c.records.length.toLocaleString('en-US')} agents · Not bound</span>
+                    {c.first && <span className="block text-[10px] text-muted-foreground/70 truncate">First agent {formatMonth(c.first)}</span>}
+                  </span>
+                </button>
+              </li>
+            ))}
+            {!pre && sortCollections(collections, listSort, byAgents ? firstBound : made).filter((c) => chain === 'all' || c.chain === chain).map((c) => (
               <li key={`${c.chain}:${c.contract}`}>
                 <button type="button" onClick={() => { setCollection(c); setQ(''); }}
                   className={`w-full flex items-center gap-3 p-2.5 text-left ${box} hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors`}>

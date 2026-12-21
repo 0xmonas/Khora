@@ -28,6 +28,8 @@ export interface AgentCard extends CardRef {
   ubid: string | null;
   /** When the agent was bound to the NFT (unix seconds). */
   boundAt: number | null;
+  /** Set for a BOOA agent registered before the adapter: it names the BOOA but does not follow it. */
+  notBound?: { chainId: number; chainName: string; at: number | null };
 }
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -156,13 +158,14 @@ export function sortCollections(list: CardCollection[], sort: CollectionSort, fi
   });
 }
 
-/** The strip over the list: collections, their agents, chains, and collections first bound in the last week. */
+/** The strip over the list: collections, their agents, chains, and collections first bound in the last week,
+ *  which is null until every collection's first-agent day has been read. */
 export function collectionStats(list: CardCollection[], firstBound: Record<string, number>, now: number) {
   return {
     collections: list.length,
     agents: list.reduce((n, c) => n + c.agents, 0),
     chains: new Set(list.map((c) => c.chain)).size,
-    thisWeek: list.filter((c) => firstBound[collectionKey(c)] > now - 7 * 86_400).length,
+    thisWeek: list.every((c) => firstBound[collectionKey(c)]) ? list.filter((c) => firstBound[collectionKey(c)] > now - 7 * 86_400).length : null,
   };
 }
 
@@ -398,3 +401,10 @@ export const shortAddress = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 export const formatDay = (unix: number) => new Date(unix * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 /** A month, for where a whole day does not fit: "Feb 2026". */
 export const formatMonth = (unix: number) => new Date(unix * 1000).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+/** How long ago, in the largest whole unit: "now", "4m", "3h", "2d". */
+export function timeAgo(unix: number, now: number): string {
+  const s = Math.max(0, now - unix);
+  return s < 60 ? 'now' : s < 3600 ? `${Math.floor(s / 60)}m` : s < 86_400 ? `${Math.floor(s / 3600)}h` : `${Math.floor(s / 86_400)}d`;
+}
+/** The latest bindings in any collection, newest first. */
+export const latestUrl = (n: number) => `${API}/identities?registration=registered&limit=${n}`;

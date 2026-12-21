@@ -53,7 +53,7 @@ export const AgentCardFace = forwardRef<HTMLDivElement, { card: AgentCard; art: 
           <div className="flex flex-col gap-1"><span className={label}>NAME</span><span className="text-[44px] leading-[0.92] break-words" style={display}>{card.tokenName}</span>
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               {card.ownName && <span className="px-2.5 py-0.5 text-lg leading-none" style={{ ...display, background: fill }}>{card.ownName}</span>}
-              <span className="inline-flex items-center gap-1.5 text-[9px] tracking-[0.14em] text-neutral-300"><span className="w-1.5 h-1.5 rounded-full bg-green-500" />AGENT #{card.agentId}</span>
+              <span className="inline-flex items-center gap-1.5 text-[9px] tracking-[0.14em] text-neutral-300"><span className={`w-1.5 h-1.5 rounded-full ${card.notBound ? 'bg-neutral-500' : 'bg-green-500'}`} />{card.notBound ? 'NOT BOUND · ' : ''}AGENT #{card.agentId}</span>
             </span>
           </div>
           {character ? (
@@ -83,8 +83,10 @@ export const AgentCardFace = forwardRef<HTMLDivElement, { card: AgentCard; art: 
         )}
         <div className="flex items-center justify-between h-10 px-6 border-t [border-top-style:solid] border-neutral-800 text-[9px] tracking-[0.12em] text-neutral-200">
           <span><span className="text-neutral-500">TOKEN</span> #{card.tokenId}</span>
-          <span><span className="text-neutral-500">CHAIN</span> {chain.toUpperCase()}</span>
-          <span><span className="text-neutral-500">BOUND</span> {card.boundAt ? formatDay(card.boundAt).toUpperCase() : 'YES'}</span>
+          <span><span className="text-neutral-500">CHAIN</span> {(card.notBound?.chainName ?? chain).toUpperCase()}</span>
+          {card.notBound
+            ? <span><span className="text-neutral-500">REGISTERED</span> {card.notBound.at ? formatDay(card.notBound.at).toUpperCase() : '—'}</span>
+            : <span><span className="text-neutral-500">BOUND</span> {card.boundAt ? formatDay(card.boundAt).toUpperCase() : 'YES'}</span>}
         </div>
       </div>
     );

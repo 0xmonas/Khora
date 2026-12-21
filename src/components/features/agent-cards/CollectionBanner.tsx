@@ -8,6 +8,8 @@ import { DiscordIcon, XIcon } from '@/components/ui/SocialIcons';
 
 const font = { fontFamily: 'var(--font-departure-mono)' };
 const OPENSEA_MARK = { WebkitMask: 'url(/openseatransparent.svg) center / contain no-repeat', mask: 'url(/openseatransparent.svg) center / contain no-repeat' };
+// Our own site needs no warning
+const ours = (href: string) => URL.canParse(href) && /(^|\.)booa\.app$/.test(new URL(href).hostname);
 const icon = 'inline-flex items-center justify-center w-8 h-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-900 transition-colors';
 
 /** The open collection as OpenSea shows it: its banner, its name, its dates and its links. Without an
@@ -47,7 +49,7 @@ export function CollectionBanner({ collection, logo, info, firstAgent }: {
         </div>
         {links.length > 0 && (
           <nav aria-label={`${collection.name} elsewhere`} className="flex items-center gap-1">
-            {links.map((l) => (l.label === 'Website'
+            {links.map((l) => (l.label === 'Website' && !ours(l.href!)
               ? <button key={l.label} type="button" onClick={() => setLeaving(l.href)} aria-label={l.label} title={l.label} className={icon}>{l.mark}</button>
               : <a key={l.label} href={l.href!} target="_blank" rel="noopener noreferrer" aria-label={l.label} title={l.label} className={icon}>{l.mark}</a>
             ))}

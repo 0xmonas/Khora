@@ -11,6 +11,8 @@ import { BOOA_ETH_ADDRESS } from '@/lib/contracts/booa-eth';
 import { getBooaCurrent, isTokenId, readArt } from '@/lib/server/booa';
 import { getRedis } from '@/lib/server/redis';
 import { fetch8004ScanScore } from '@/utils/agent-score';
+import { preAdapterRecords } from '@/lib/server/pre-adapter';
+import { PRE_ADAPTER_CHAINS } from '@/lib/pre-adapter';
 
 // What a card page and its share image are made from. Outside text and pictures arrive validated by
 // `agent-cards.ts`; the only address fetched from here besides the two APIs is the explorer's picture path.
@@ -180,6 +182,31 @@ export const loadAgentCard = cache(async (ref: CardRef): Promise<LoadedCard | nu
     scores: live && { rank: live.rank, overall: live.overall, identity: live.identity, service: live.service, trust: live.trust, reach: live.reach },
     character: booa?.character ?? null,
     persona: booa?.persona ?? chain?.persona ?? null,
+  };
+});
+
+/** A BOOA's owner, kept five minutes like its traits. */
+const booaOwner = unstable_cache(async (id: number) => (await getBooaCurrent(id)).owner, ['agent-card-booa-owner'], { revalidate: 300 });
+
+/** The card of a BOOA agent registered on `chainId` before the adapter, from the saved registration; null
+ *  when no such registration was saved. Everything else is read as a bound BOOA's card reads it. */
+export const loadPreAdapterCard = cache(async (chainId: number, tokenId: number): Promise<LoadedCard | null> => {
+  const record = (await preAdapterRecords())[chainId]?.find(([id]) => id === tokenId);
+  if (!record) return null;
+  const [, agentId, at] = record;
+  const ref: CardRef = { chain: 'mainnet', contract: BOOA_ETH_ADDRESS.toLowerCase(), tokenId: String(tokenId) };
+  const [booa, live, holder] = await Promise.all([booaCharacter(ref), fetch8004ScanScore(chainId, agentId), booaOwner(tokenId).catch(() => null)]);
+  return {
+    card: {
+      ...ref, agentId, tokenName: `BOOA #${tokenId}`, ownName: booa?.name || null, collection: 'BOOA', image: `/api/booa-image/${tokenId}`,
+      about: booa?.about ?? '', services: [], stars: 0, holder: holder ? holder.toLowerCase() : null, wallet: null, ubid: null, boundAt: null,
+      notBound: { chainId, chainName: PRE_ADAPTER_CHAINS[chainId], at },
+    },
+    art: `/api/booa-image/${tokenId}`,
+    liveArt: true,
+    scores: live && { rank: live.rank, overall: live.overall, identity: live.identity, service: live.service, trust: live.trust, reach: live.reach },
+    character: booa?.character ?? null,
+    persona: booa?.persona ?? null,
   };
 });
 

@@ -25,14 +25,14 @@ describe('how an agent record reads on screen', () => {
     const r: AgentRecord = { ...base, chainId: 8453, agentId: 77, kind: 'wallet-owned', current: false, owner: ME, controller: ME };
     expect(recordLine(r, ME.toUpperCase().replace('0X', '0x'))).toEqual({
       title: 'Agent #77 on Base',
-      detail: 'Older type. Belongs to 0x0000…00a1. That is your wallet.',
+      detail: 'Not bound. Belongs to 0x0000…00a1. That is your wallet.',
     });
   });
 
   it('a wallet-owned record that belongs to someone else', () => {
     const r: AgentRecord = { ...base, chainId: 137, agentId: 9, kind: 'wallet-owned', current: false, owner: OTHER, controller: OTHER };
-    expect(recordLine(r, ME).detail).toBe('Older type. Belongs to 0x1234…abcd. It does not follow the NFT.');
-    expect(recordLine(r, null).detail).toBe('Older type. Belongs to 0x1234…abcd. It does not follow the NFT.');
+    expect(recordLine(r, ME).detail).toBe('Not bound. Belongs to 0x1234…abcd. It does not follow the NFT.');
+    expect(recordLine(r, null).detail).toBe('Not bound. Belongs to 0x1234…abcd. It does not follow the NFT.');
   });
 
   it('links to the agent on 8004scan by chain', () => {

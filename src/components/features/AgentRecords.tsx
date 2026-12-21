@@ -22,7 +22,7 @@ export function recordLine(r: AgentRecord, viewer: string | null): { title: stri
   const mine = !!viewer && !!r.owner && r.owner.toLowerCase() === viewer.toLowerCase();
   return {
     title,
-    detail: `Older type. Belongs to ${r.owner ? short(r.owner) : 'an unknown wallet'}. ${mine ? 'That is your wallet.' : 'It does not follow the NFT.'}`,
+    detail: `Not bound. Belongs to ${r.owner ? short(r.owner) : 'an unknown wallet'}. ${mine ? 'That is your wallet.' : 'It does not follow the NFT.'}`,
   };
 }
 

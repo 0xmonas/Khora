@@ -5,6 +5,7 @@ import { Footer } from '@/components/layouts/Footer';
 import { AgentSearch } from '@/components/features/agent-cards/AgentSearch';
 import { allCollectionRows, collectionKey, collectionStats, firstBoundUrl, toCollections, type CollectionInfo } from '@/lib/agent-cards';
 import { collectionInfo } from '@/lib/server/opensea-collections';
+import { preAdapterRecords } from '@/lib/server/pre-adapter';
 
 export const metadata: Metadata = { title: 'Agent Cards', description: 'A card for any NFT that is a registered agent. Search every collection.' };
 
@@ -30,7 +31,8 @@ async function within<T>(list: T[], each: (item: T) => Promise<void>, workers = 
   const queue = [...list];
   const deadline = Date.now() + 20_000;
   const worker = async () => {
-    for (let item = queue.pop(); item && Date.now() < deadline; item = queue.pop()) {
+    // In the list's order: the explorer lists the collection bound to most recently first
+    for (let item = queue.shift(); item && Date.now() < deadline; item = queue.shift()) {
       try { await each(item); } catch { /* not this time */ }
     }
   };
@@ -60,7 +62,7 @@ async function collectionsWithDates() {
 }
 
 export default async function AgentCardsPage() {
-  const { collections, firstBound, info } = await collectionsWithDates();
+  const [{ collections, firstBound, info }, preAdapter] = await Promise.all([collectionsWithDates(), preAdapterRecords().catch(() => ({}))]);
   const stats = collectionStats(collections, firstBound, Math.floor(Date.now() / 1000));
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -81,7 +83,7 @@ export default async function AgentCardsPage() {
                 <a href="https://opensea.io" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">OpenSea</a>.
               </p>
             </div>
-            <AgentSearch collections={collections} firstBound={firstBound} info={info} stats={stats} />
+            <AgentSearch collections={collections} firstBound={firstBound} info={info} stats={stats} preAdapter={preAdapter} />
           </div>
           <div className="hidden lg:block lg:col-span-1" />
         </div>

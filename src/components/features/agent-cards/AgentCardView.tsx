@@ -58,12 +58,15 @@ export function AgentCardView({ card, art, liveArt, colours: given, scores, char
   // Each fact with the place it can be checked: the chain's explorer, the adapter that holds the binding
   const links = cardLinks(card);
   const adapter = getAdapterAddress(CARD_CHAINS[card.chain].id);
-  const scan = bindingLinks(CARD_CHAINS[card.chain].id, card.agentId, adapter ?? card.contract);
+  // An agent registered before the adapter lives on the chain it was registered on, not the NFT's
+  const scan = bindingLinks(card.notBound?.chainId ?? CARD_CHAINS[card.chain].id, card.agentId, adapter ?? card.contract);
   const facts: [string, string, string | null][] = [
     ['HOLDER', card.holder ? shortAddress(card.holder) : 'Unknown', links.holder],
     ['AGENT WALLET', card.wallet ? shortAddress(card.wallet) : 'None', links.wallet],
     ['HOME', chain, links.token],
-    ['BOUND', card.boundAt ? formatDay(card.boundAt) : 'Yes', adapter ? scan.contract : null],
+    card.notBound
+      ? ['NOT BOUND', [card.notBound.chainName, card.notBound.at && formatDay(card.notBound.at)].filter(Boolean).join(' · '), scan.agent]
+      : ['BOUND', card.boundAt ? formatDay(card.boundAt) : 'Yes', adapter ? scan.contract : null],
   ];
   // Other sites are shown by their logo. Adapterscan publishes none, so it is named in the credit line.
   const elsewhere: { name: string; href: string | null; logo: string; darkLogo?: string; flip: string }[] = [
@@ -126,7 +129,7 @@ export function AgentCardView({ card, art, liveArt, colours: given, scores, char
               <h1 className="text-6xl sm:text-8xl lg:text-[132px] leading-[0.86] break-words" style={display}>{card.tokenName}</h1>
               {card.ownName && <span className="self-start px-3 py-1 text-2xl sm:text-3xl leading-none text-white" style={{ ...display, background: fill }}>{card.ownName}</span>}
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3 mt-2 text-[11px] tracking-[0.12em] uppercase">
-                <span className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-md ${dark ? 'bg-[#0a0a0a] text-white' : 'bg-white text-black'}`}><span className="w-1.5 h-1.5 rounded-full bg-green-500" />Awake · Agent #{card.agentId}</span>
+                <span className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-md ${dark ? 'bg-[#0a0a0a] text-white' : 'bg-white text-black'}`}><span className={`w-1.5 h-1.5 rounded-full ${card.notBound ? 'bg-neutral-400' : 'bg-green-500'}`} />{card.notBound ? 'Not bound' : 'Awake'} · Agent #{card.agentId}</span>
                 <Stars count={card.stars} size={30} dim={quiet} onLight={dark} />
               </div>
             </div>
@@ -208,7 +211,9 @@ export function AgentCardView({ card, art, liveArt, colours: given, scores, char
             ))}
           </div>
           <p className="pt-5 text-[11px] leading-relaxed text-muted-foreground/80">
-            Profile and stars from <a href={profile} target="_blank" rel="noopener noreferrer" className={out}>Adapterscan</a>. Scores from 8004scan. {liveArt ? 'Picture read from the NFT\u2019s own contract.' : 'Picture as Adapterscan keeps it.'}
+            {card.notBound
+              ? <>Registered with ERC-8004 on {card.notBound.chainName} before Adapter8004: it names this BOOA but belongs to a wallet and does not follow the NFT. Scores from 8004scan. Picture read from the NFT&apos;s own contract.</>
+              : <>Profile and stars from <a href={profile} target="_blank" rel="noopener noreferrer" className={out}>Adapterscan</a>. Scores from 8004scan. {liveArt ? 'Picture read from the NFT\u2019s own contract.' : 'Picture as Adapterscan keeps it.'}</>}
           </p>
         </div>
       </div>
