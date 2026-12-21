@@ -280,6 +280,10 @@ export async function readIndexSummary(): Promise<IndexSummary | null> {
   return getRedis().get<IndexSummary>(SUMMARY).catch(() => null);
 }
 
+/** The summary for a page that is built once and reused: a Redis read may only happen there inside a cache of
+ *  its own, or the page answers 500 the first time it is rebuilt. Kept a minute, like the index's freshest run. */
+export const pageIndexSummary = unstable_cache(readIndexSummary, ['agent-cards-index-summary'], { revalidate: 60 });
+
 export async function readCollectionTokens(c: { chain: CardChain; contract: string }): Promise<CollectionTokens | null> {
   return getRedis().get<CollectionTokens>(tokensKey(`${c.chain}:${c.contract}`)).catch(() => null);
 }

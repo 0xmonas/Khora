@@ -6,7 +6,7 @@ import { cache } from 'react';
 import { allCollectionRows, collectionKey, collectionStats, firstBoundUrl, toCollections, type CardChain, type CollectionInfo } from '@/lib/agent-cards';
 import { collectionInfo } from '@/lib/server/opensea-collections';
 import { preAdapterRecords } from '@/lib/server/pre-adapter';
-import { readIndexSummary } from '@/lib/server/agent-index';
+import { pageIndexSummary } from '@/lib/server/agent-index';
 
 
 
@@ -62,7 +62,7 @@ export const collectionsWithDates = cache(async () => {
 
 /** The Agent Cards page, on its own or with one collection open (`initial`, from the collection's address). */
 export async function AgentCardsView({ initial }: { initial?: { chain: CardChain; contract: string } }) {
-  const [{ collections, firstBound, info }, preAdapter, index] = await Promise.all([collectionsWithDates(), preAdapterRecords().catch(() => ({})), readIndexSummary()]);
+  const [{ collections, firstBound, info }, preAdapter, index] = await Promise.all([collectionsWithDates(), preAdapterRecords().catch(() => ({})), pageIndexSummary()]);
   const stats = collectionStats(collections, firstBound, Math.floor(Date.now() / 1000));
   return (
     <div className="min-h-screen flex flex-col bg-background">
