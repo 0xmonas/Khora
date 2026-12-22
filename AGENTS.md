@@ -25,6 +25,7 @@ cd contracts && ~/.foundry/bin/forge test     # Run tests
 
 ## Key Conventions
 - Turkish language for user communication
+- Ask before every commit and every push, showing the files and the results first; a yes covers that one time only. Unfinished work has reached production this way before.
 - AgentBind (`/agentbind`) is the public name of the tool that binds an agent to any NFT; it was Bridge, `/bridge` redirects to it, and in code it is still `bridge` (`components/features/bridge`, `bridge-register.ts`).
 - Nav label: "Agent Cards" (`/agent-cards`), a card for any NFT that is a registered agent, in any collection. Ident Cards is gone.
 - `renounceOwnership()` disabled on all contracts: `revert("Cannot renounce")`
@@ -35,24 +36,6 @@ cd contracts && ~/.foundry/bin/forge test     # Run tests
 - One source for BOOA data: `src/lib/server/booa.ts` (live identity, art, owner, agent link), served at `/api/v1/booas/{id}`. Read from it instead of adding another copy.
 - User flows and the full API map: `FLOW.md`. `npm test` fails when a route is missing from that map, or when code or a doc names a route that does not exist.
 - Removing a feature or route: in the same commit, search README, FLOW.md, `public/`, `src/app/docs`, `src/app/blog` and `src/lib/booask` for its name and fix the text.
-
-## Structure
-```
-src/
-  app/           # Pages + API routes
-  components/
-    features/    # Gallery (generator/), BOOA (My BOOAs), Bridge, Migrate, Studio
-    layouts/     # Header, Footer, hero sections
-    providers/   # Web3, Theme, SIWE
-    ui/          # Primitives (shadcn-style)
-  lib/
-    contracts/   # ABIs, addresses
-    server/      # Server-side utils (booa.ts is the BOOA source)
-  types/         # TypeScript types
-  utils/         # Helpers, scoring, constants
-  hooks/         # Custom React hooks
-contracts/       # Foundry project (local only)
-```
 
 ## ERC-8004 Registry
 - Mainnet: `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`
