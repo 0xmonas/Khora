@@ -46,7 +46,7 @@ contracts/lib/
 contracts/broadcast/
 
 # docs
-docs/
+/docs/
 
 # editor / agent configs
 .agent/
@@ -56,7 +56,7 @@ docs/
 .vscode/
 
 # data
-data/
+/data/
 
 # contracts (Foundry project at repo root only — keep src/lib/contracts/ tracked)
 /contracts/
