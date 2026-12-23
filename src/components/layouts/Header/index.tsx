@@ -160,7 +160,7 @@ export function Header() {
               </button>
 
               <div
-                style={{ width: '98px', height: '28px', position: 'relative' }}
+                style={{ width: '94px', height: '24px', position: 'relative' }}
                 onClick={() => router.replace('/')}
                 className="cursor-pointer shrink-0"
               >
@@ -168,7 +168,7 @@ export function Header() {
                   src="/booalogo.svg"
                   alt="Logo"
                   fill
-                  sizes="98px"
+                  sizes="94px"
                   loading="eager"
                   className="object-contain block dark:hidden"
                 />
@@ -176,7 +176,7 @@ export function Header() {
                   src="/booalogo-dark.svg"
                   alt="Logo"
                   fill
-                  sizes="98px"
+                  sizes="94px"
                   loading="eager"
                   className="object-contain hidden dark:block"
                 />

@@ -17,13 +17,16 @@ export type Slot = { x: number; y: number; w: number; h: number };
 /** Departure Mono's capitals are 8 of its 11 pixels tall. */
 export const CAP = 8 / 11;
 
-/** `ink` is the height of the logo and of the capitals in the line above: one size, so the two bands match. */
+/** The logo is 47 by 12 cells. */
+export const LOGO_RATIO = 47 / 12;
+
+/** `ink` is the height of the logo and of the capitals in the line above: one size, so the two bands match. A multiple of twelve keeps the logo's cells on whole pixels. */
 const METRICS: Record<SizeId, { m: number; ink: number }> = {
-  square: { m: 80, ink: 28 },
+  square: { m: 80, ink: 24 },
   x: { m: 80, ink: 24 },
   header: { m: 80, ink: 24 },
   og: { m: 80, ink: 24 },
-  story: { m: 96, ink: 32 },
+  story: { m: 96, ink: 36 },
 };
 
 /** A tile's corners are rounded a little, enough to tell one picture from the next. */

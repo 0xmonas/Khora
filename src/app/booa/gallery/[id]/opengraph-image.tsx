@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { isTokenId, readArt } from '@/lib/server/booa';
+import { logoUri } from '@/lib/server/logo';
 
 export const revalidate = 3600;
 export const contentType = 'image/png';
@@ -23,6 +24,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
     } catch { /* render the plain card below */ }
   }
 
+  const logo = await logoUri();
+
   return new ImageResponse(
     (
       <div style={{ display: 'flex', width: '100%', height: '100%', backgroundColor: '#0a0a0a', color: '#fff', fontFamily: 'monospace', padding: 55, alignItems: 'center' }}>
@@ -38,7 +41,11 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           <span style={{ fontSize: 56, fontWeight: 'bold', lineHeight: 1.1 }}>{name || 'BOOA'}</span>
           {isTokenId(id) && <span style={{ fontSize: 28, color: '#a3a3a3', marginTop: 16 }}>BOOA #{id}</span>}
           {line && <span style={{ fontSize: 24, color: '#737373', marginTop: 28, lineHeight: 1.35 }}>{line}</span>}
-          <span style={{ fontSize: 22, color: '#525252', marginTop: 48 }}>booa.app</span>
+          <div style={{ display: 'flex', alignItems: 'center', marginTop: 48 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={logo} alt="BOOA" width={141} height={36} />
+            <span style={{ fontSize: 22, color: '#737373', marginLeft: 20 }}>booa.app</span>
+          </div>
         </div>
       </div>
     ),

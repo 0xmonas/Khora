@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CAP, SIZES, bannerCaption, gridPlan, reorder, sheetLayout, tileLine, tileRadius, type SizeId } from '@/lib/banner';
+import { CAP, LOGO_RATIO, SIZES, bannerCaption, gridPlan, reorder, sheetLayout, tileLine, tileRadius, type SizeId } from '@/lib/banner';
 
 const overlap = (a: { x: number; y: number; w: number; h: number }, b: typeof a) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -150,5 +151,18 @@ describe('bannerCaption', () => {
 
   it('counts and lists several', () => {
     expect(bannerCaption([12, 398, 981])).toBe('My 3 BOOAs: #12, #398, #981. booa.app');
+  });
+});
+
+describe('the logo', () => {
+  it.each(['booalogo.svg', 'booalogo-dark.svg'])('%s has the shape the drawings give it', (file) => {
+    const [, w, h] = readFileSync(`public/${file}`, 'utf8').match(/viewBox="0 0 (\d+) (\d+)"/)!.map(Number);
+    expect(w / h).toBe(LOGO_RATIO);
+  });
+
+  it('is drawn on whole pixels on every card: it is twelve cells high', () => {
+    for (const size of Object.keys(SIZES) as SizeId[]) {
+      expect(sheetLayout(4, size, { eyebrow: false, brand: true }).ink % 12).toBe(0);
+    }
   });
 });

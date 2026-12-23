@@ -1,5 +1,5 @@
 import { inkOn } from './agent-cards';
-import { SIZES, sheetLayout, tileLine, tileRadius, type SizeId, type Slot } from './banner';
+import { LOGO_RATIO, SIZES, sheetLayout, tileLine, tileRadius, type SizeId, type Slot } from './banner';
 
 export const GROUNDS = {
   black: { label: 'Black', bg: '#000000' },
@@ -40,7 +40,6 @@ export const labelRoom = (ink: number) => Math.round(ink * 0.8);
 
 /** The canvas holds twice the card's pixels; every number below is in card pixels. */
 export const BANNER_SCALE = 2;
-const LOGO_RATIO = 98 / 28;
 
 function clip(ctx: CanvasRenderingContext2D, text: string, max: number): string {
   if (ctx.measureText(text).width <= max) return text;

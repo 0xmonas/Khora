@@ -5,6 +5,7 @@ import { useReadContract } from 'wagmi';
 import { mainnet } from 'wagmi/chains';
 import { useGalleryTokens, booaImageUrl } from '@/hooks/useGalleryTokens';
 import { Eye, EyeOff, ExternalLink, RefreshCw, ChevronDown, Copy, Check, Download } from 'lucide-react';
+import { LOGO_RATIO } from '@/lib/banner';
 import { sfx } from '@/lib/sounds';
 import {
   getV2Address,
@@ -282,8 +283,8 @@ export function AgentLore() {
     const ink = inkFor(cardColor);
     const logoEl = logoRef.current;
     const ctaEl = ctaRef.current;
-    const LOGO_H = (logoEl?.getBoundingClientRect().height || 28) * k;
-    const LOGO_W = LOGO_H * (98 / 28);
+    const LOGO_H = (logoEl?.getBoundingClientRect().height || 24) * k;
+    const LOGO_W = LOGO_H * LOGO_RATIO;
     const ctaPx = (ctaEl ? parseFloat(getComputedStyle(ctaEl).fontSize) : 14) * k;
     const footerGap = ctaEl ? parseFloat(getComputedStyle(ctaEl).marginTop || '8') * k : 8 * k;
     const footerPad = 24 * k;
@@ -570,7 +571,7 @@ export function AgentLore() {
                       ref={logoRef}
                       src="/booalogo.svg"
                       alt="BOOA"
-                      className="h-5 w-auto"
+                      className="h-6 w-auto"
                       style={{ filter: ink === '#000000' ? 'brightness(0)' : 'brightness(0) invert(1)' }}
                     />
                     <p ref={ctaRef} className="text-[11px]" style={{ ...font, color: ink, opacity: 0.75 }}>

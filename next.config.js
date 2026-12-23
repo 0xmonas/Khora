@@ -6,6 +6,7 @@ const nextConfig = {
     '/api/mcp': ['./public/skills/**/*.md'],
     '/api/v1/actions/[name]': ['./public/skills/**/*.md'],
     '/api/booask': ['./public/skills/SKILL.md', './public/skills/references/security.md'],
+    '/booa/gallery/[id]/opengraph-image': ['./public/booalogo-dark.svg'],
     '/agent-cards/[chain]/[contract]/[tokenId]/opengraph-image': ['./public/fonts/DepartureMono-Regular.woff', './public/fonts/BarlowCondensed-ExtraBold.ttf', './public/fonts/BarlowCondensed-ExtraBoldItalic.ttf'],
     '/agent-cards/[chain]/[contract]/[tokenId]/card.png': ['./public/fonts/DepartureMono-Regular.woff', './public/fonts/BarlowCondensed-ExtraBold.ttf', './public/fonts/BarlowCondensed-ExtraBoldItalic.ttf'],
   },
