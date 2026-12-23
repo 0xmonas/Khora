@@ -469,7 +469,7 @@ No app's store lists the connector, so each app is set up by pasting the address
 
 # Limits
 
-One address on the network can call 30 actions a minute over HTTP, and 300 a minute through the connector, which many people share. Open actions, sign-ins and signed-in work each stop for the day after a fixed number of calls and chain reads, shared by everyone. A signed-in address can ask for 100 transactions a day, counting refused ones. The connector keeps a list of what a signed-in address asked for and whether it was prepared, for thirty days, and shows it to that address only. When a limit is reached the answer says so and it opens again the next day (UTC).`,
+One address on the network can call 30 actions a minute over HTTP, and 300 a minute through the connector, which many people share. Open actions, sign-ins and signed-in work each stop for the day after a fixed number of calls and chain reads, shared by everyone. One address on the network can use at most half of what is open to everyone. A signed-in address can ask for 100 transactions a day, counting refused ones. The connector keeps a list of what a signed-in address asked for and whether it was prepared, for thirty days, and shows it to that address only. When a limit is reached the answer says so and it opens again the next day (UTC).`,
       },
       {
         slug: 'skill-md',

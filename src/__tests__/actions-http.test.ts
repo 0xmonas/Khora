@@ -149,6 +149,17 @@ describe('the MCP connector on the official SDK', () => {
     expect(ran.echo).not.toHaveBeenCalled();
   });
 
+  it('takes one message in a request, so every call is counted by the limit for its address', async () => {
+    const message = (id: number) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'echo', arguments: { id } } });
+    for (const list of [[message(1), message(2)], [message(1)], []]) {
+      const { status, body } = await rpc(list);
+      expect(status).toBe(400);
+      expect(body.error.message).toMatch(/one message/i);
+    }
+    expect(ran.gate).not.toHaveBeenCalled();
+    expect(ran.echo).not.toHaveBeenCalled();
+  });
+
   it('reads only a body sent as JSON', async () => {
     const res = await mcp(new Request('https://www.booa.app/api/mcp', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: '{}' }));
     expect(res.status).toBe(415);

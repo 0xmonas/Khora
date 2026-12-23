@@ -157,7 +157,7 @@ It needs no key. Add it where the app takes a custom connector by URL.
 
 ## Limits
 
-One address on the network can call 30 actions a minute over HTTP (300 a minute through the connector, which many people share). Open actions, sign-ins and signed-in work each stop for the day after a fixed number of calls and chain reads, shared by everyone. A signed-in address can ask for 100 transactions a day, counting refused ones. When a limit is reached the answer says so; a daily one opens again the next day (UTC).
+One address on the network can call 30 actions a minute over HTTP (300 a minute through the connector, which many people share). Open actions, sign-ins and signed-in work each stop for the day after a fixed number of calls and chain reads, shared by everyone. One address on the network can use at most half of what is open to everyone. A signed-in address can ask for 100 transactions a day, counting refused ones. When a limit is reached the answer says so; a daily one opens again the next day (UTC).
 
 ## Contracts (Ethereum, chain id 1)
 

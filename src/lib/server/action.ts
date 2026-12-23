@@ -2,6 +2,11 @@
 // transaction. Each has a name, a JSON Schema for what it takes and a function. The same list is
 // served twice: over plain HTTP for skills, and as tools of the MCP connector for chat apps.
 
+import { AsyncLocalStorage } from 'node:async_hooks';
+
+/** The network address an action is running for. Set here once, so no action can forget to pass it to the ceilings. */
+export const callerIp = new AsyncLocalStorage<string>();
+
 type Json = Record<string, unknown>;
 
 export interface Schema {
@@ -82,9 +87,11 @@ export async function runAction(action: Action, args: unknown, ctx: { ip: string
   const bad = mismatch(action.inputSchema, args ?? {});
   if (bad) return { ok: false, message: bad };
   try {
-    const closed = gate ? await gate(action) : null;
-    if (closed) return { ok: false, message: closed };
-    return { ok: true, result: await action.run(args ?? {}, ctx) };
+    return await callerIp.run(ctx.ip, async (): Promise<Outcome> => {
+      const closed = gate ? await gate(action) : null;
+      if (closed) return { ok: false, message: closed };
+      return { ok: true, result: await action.run(args ?? {}, ctx) };
+    });
   } catch (e) {
     if (e instanceof ToolError) return { ok: false, message: e.message };
     // The message of an outside error can carry a keyed URL, so only its kind is kept.

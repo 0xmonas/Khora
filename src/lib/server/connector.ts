@@ -12,7 +12,7 @@ import { BOOA_ETH_ADDRESS } from '@/lib/contracts/booa-eth';
 import { DELEGATE_REGISTRY, DELEGATE_REGISTRY_ABI, MANAGE_RIGHTS } from '@/lib/contracts/delegate-registry';
 import { getRegistryAddress } from '@/lib/contracts/identity-registry';
 import { chainClient } from '@/lib/server/chain-clients';
-import { ToolError } from '@/lib/server/action';
+import { ToolError, callerIp } from '@/lib/server/action';
 import { getRedis } from '@/lib/server/redis';
 
 export const CONNECTOR_HOST = 'www.booa.app';
@@ -20,7 +20,8 @@ export const CONNECTOR_HOST = 'www.booa.app';
 /**
  * A day's ceilings. Calls and chain reads are counted in three shares that cannot use each other up:
  * open actions, signing in, and signed-in work. A flood of open calls then stops neither a sign-in
- * nor a holder who is signed in. One address may ask for a fixed number of transactions a day.
+ * nor a holder who is signed in. One network address may use half of the open and sign-in ceilings,
+ * so it cannot close them for everyone. One wallet may ask for a fixed number of transactions a day.
  */
 export type Share = 'open' | 'signin' | 'in';
 const DAILY_CALLS = 20_000;
@@ -40,11 +41,31 @@ async function count(key: string, by = 1): Promise<number> {
   return n;
 }
 
+const reached = new Set<string>();
+
+/** Whether `by` more fits under a day's ceiling. One that is reached stays reached for its day, so it is not counted again. */
+async function fits(key: string, by: number, ceiling: number): Promise<boolean> {
+  if (reached.has(key)) return false;
+  if ((await count(key, by)) <= ceiling) return true;
+  if (reached.size >= 1_000) reached.clear();
+  reached.add(key);
+  return false;
+}
+
+const TOMORROW = 'It opens again tomorrow (UTC).';
+
+/** Why a shared ceiling has no room, or null. The caller's own half is asked first, so what it is refused costs the others nothing. */
+async function shared(key: string, by: number, ceiling: number, full: string): Promise<string | null> {
+  const ip = callerIp.getStore();
+  if (ip !== undefined && !(await fits(`${key}:${ip}`, by, ceiling / 2))) return `This network address has used its part of today's limit. People who use the same chat app can share one. ${TOMORROW}`;
+  return (await fits(key, by, ceiling)) ? null : `${full} ${TOMORROW}`;
+}
+
 /** Counts a tool call. A string is why it will not run; without the counter nothing runs. */
 export async function gate(share: 'open' | 'signin' = 'open'): Promise<string | null> {
   try {
-    const over = share === 'signin' ? (await count(`mcp:calls:signin:${today()}`)) > DAILY_SIGN_INS : (await count(`mcp:calls:${today()}`)) > DAILY_CALLS;
-    return over ? 'This has reached its limit for today. It opens again tomorrow (UTC).' : null;
+    const full = 'This has reached its limit for today.';
+    return share === 'signin' ? await shared(`mcp:calls:signin:${today()}`, 1, DAILY_SIGN_INS, full) : await shared(`mcp:calls:${today()}`, 1, DAILY_CALLS, full);
   } catch {
     return 'The connector cannot count its work right now, so it is closed for a moment. Try again shortly.';
   }
@@ -52,11 +73,14 @@ export async function gate(share: 'open' | 'signin' = 'open'): Promise<string | 
 
 /** Counted before any chain read. */
 export async function chainBudget(reads: number, share: Share = 'open'): Promise<void> {
-  if ((await count(`mcp:chain:${share === 'open' ? '' : `${share}:`}${today()}`, reads)) > DAILY_CHAIN) throw new ToolError('The connector has read the chain as much as it may today. It opens again tomorrow (UTC).');
+  const full = 'The connector has read the chain as much as it may today.';
+  const key = `mcp:chain:${share === 'open' ? '' : `${share}:`}${today()}`;
+  const closed = share === 'in' ? ((await fits(key, reads, DAILY_CHAIN)) ? null : `${full} ${TOMORROW}`) : await shared(key, reads, DAILY_CHAIN, full);
+  if (closed) throw new ToolError(closed);
 }
 
 export async function preparedBudget(address: string): Promise<void> {
-  if ((await count(`mcp:prepared:${today()}:${address.toLowerCase()}`)) > DAILY_PREPARED) throw new ToolError('This address has prepared as many transactions as it may today. It opens again tomorrow (UTC).');
+  if (!(await fits(`mcp:prepared:${today()}:${address.toLowerCase()}`, 1, DAILY_PREPARED))) throw new ToolError(`This address has prepared as many transactions as it may today. ${TOMORROW}`);
 }
 
 const client = (chain: CardChain) => {

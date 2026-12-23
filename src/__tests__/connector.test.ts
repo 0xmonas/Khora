@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
 import { ContractFunctionRevertedError, ContractFunctionExecutionError, decodeFunctionData, encodeErrorResult } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
 const store = new Map<string, unknown>();
 let redisDown = false;
+let writes = 0;
 const redis = {
   get: async (k: string) => { if (redisDown) throw new Error('down'); return store.get(k) ?? null; },
   del: async (k: string) => { store.delete(k); return 1; },
@@ -13,7 +14,7 @@ const redis = {
   pipeline: () => {
     const ops: (() => unknown)[] = [];
     const p = {
-      incrby: (k: string, n: number) => { ops.push(() => { const v = Number(store.get(k) ?? 0) + n; store.set(k, v); return v; }); return p; },
+      incrby: (k: string, n: number) => { ops.push(() => { writes++; const v = Number(store.get(k) ?? 0) + n; store.set(k, v); return v; }); return p; },
       expire: () => { ops.push(() => 1); return p; },
       lpush: (k: string, v: unknown) => { ops.push(() => { const l = [v, ...((store.get(k) as unknown[]) ?? [])]; store.set(k, l); return l.length; }); return p; },
       ltrim: (k: string, a: number, b: number) => { ops.push(() => { store.set(k, ((store.get(k) as unknown[]) ?? []).slice(a, b + 1)); return 'OK'; }); return p; },
@@ -28,17 +29,24 @@ const chain = { readContract: vi.fn(), simulateContract: vi.fn(), verifyMessage:
 vi.mock('@/lib/server/chain-clients', () => ({ chainClient: () => chain }));
 
 import { activity, booaAccess, chainBudget, closeSession, gate, note, openSession, plain, prepared, preparedBudget, sessionAddress, signInFinish, signInStart } from '@/lib/server/connector';
-import { ToolError } from '@/lib/server/action';
+import { ToolError, runAction, type Action } from '@/lib/server/action';
 import { grantCall } from '@/lib/agent-access';
 import { DELEGATE_REGISTRY, DELEGATE_REGISTRY_ABI } from '@/lib/contracts/delegate-registry';
 
 const BOOA = '0xbc48fD45aAaf6549293056606397D351a100b222';
 const MANAGE = `0x${'00'.repeat(32)}` as const;
-const DAY = new Date().toISOString().slice(0, 10);
+let DAY = '';
+let days = 0;
 const account = privateKeyToAccount(generatePrivateKey());
 const other = privateKeyToAccount(generatePrivateKey());
 
-beforeEach(() => { store.clear(); redisDown = false; vi.clearAllMocks(); });
+// A ceiling once reached is remembered for its day, so each test has a day of its own.
+beforeEach(() => {
+  store.clear(); redisDown = false; writes = 0; vi.clearAllMocks();
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2027, 0, 1 + days++, 12) });
+  DAY = new Date().toISOString().slice(0, 10);
+});
+afterAll(() => { vi.useRealTimers(); });
 
 const BOOA_TOKEN = { standard: 0, tokenContract: BOOA, tokenId: 398n };
 const controls = (binding: unknown = BOOA_TOKEN, yes = true) => chain.readContract.mockImplementation(async ({ functionName }: { functionName: string }) => (functionName === 'bindingOf' ? binding : yes));
@@ -178,6 +186,52 @@ describe('ceilings', () => {
     chain.verifyMessage.mockResolvedValue(false);
     await expect(signInFinish(again, await other.signMessage({ message: again }))).rejects.toBeInstanceOf(ToolError);
     expect(chain.readContract).not.toHaveBeenCalled();
+  });
+
+  const from = (ip: string, run: () => Promise<unknown>, share?: 'signin') => runAction(
+    { name: 'read', title: 'Read', description: '', inputSchema: { type: 'object' }, annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, run } as Action,
+    {}, { ip }, () => gate(share),
+  );
+  const part = { ok: false, message: expect.stringMatching(/network address.*tomorrow/) };
+
+  it('leaves half of the open chain reads to everyone else when one network address keeps asking', async () => {
+    const read = () => chainBudget(6);
+    let done = 0;
+    for (let i = 0; i < 600; i++) if ((await from('1.1.1.1', read)).ok) done++;
+    expect(done).toBe(250);
+    expect(await from('1.1.1.1', read)).toEqual(part);
+    expect(store.get(`mcp:chain:${DAY}`)).toBe(1_500);
+    expect((await from('2.2.2.2', read)).ok).toBe(true);
+  });
+
+  it('leaves half of the open calls and of the sign-in calls to everyone else', async () => {
+    store.set(`mcp:calls:${DAY}:1.1.1.1`, 10_000);
+    store.set(`mcp:calls:signin:${DAY}:1.1.1.1`, 2_500);
+    const nothing = async () => null;
+    for (const share of [undefined, 'signin'] as const) {
+      expect(await from('1.1.1.1', nothing, share)).toEqual(part);
+      expect((await from('2.2.2.2', nothing, share)).ok).toBe(true);
+    }
+    expect(store.get(`mcp:calls:${DAY}`)).toBe(1);
+    expect(store.get(`mcp:calls:signin:${DAY}`)).toBe(1);
+  });
+
+  it('holds one network address to half of the chain reads for signing in, and leaves signed-in work alone', async () => {
+    store.set(`mcp:chain:signin:${DAY}:1.1.1.1`, 1_500);
+    store.set(`mcp:chain:in:${DAY}:1.1.1.1`, 9_999);
+    expect(await from('1.1.1.1', () => chainBudget(2, 'signin'))).toEqual(part);
+    expect((await from('1.1.1.1', () => chainBudget(2, 'in'))).ok).toBe(true);
+  });
+
+  it('writes nothing more for a ceiling that is already reached, and opens again the next day', async () => {
+    store.set(`mcp:calls:${DAY}`, 20_000);
+    expect(await gate()).toMatch(/tomorrow/);
+    const before = writes;
+    for (let i = 0; i < 50; i++) expect(await gate()).toMatch(/tomorrow/);
+    expect(writes).toBe(before);
+    vi.setSystemTime(Date.now() + 86_400_000);
+    expect(await gate()).toBeNull();
+    vi.setSystemTime(Date.now() - 86_400_000);
   });
 
   it('stops one address past its own day ceiling', async () => {
