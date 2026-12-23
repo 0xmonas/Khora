@@ -19,6 +19,8 @@ export function friendlyError(raw: string): string {
     return 'Transaction cancelled — no worries, nothing was charged.';
 
   // Network / RPC — only match very specific network errors
+  if (lower.includes('rpc endpoint not found or unavailable'))
+    return 'Your wallet could not reach this network. In your wallet\'s network settings, switch it to another RPC URL, then try again.';
   if (lower.includes('network request failed') || lower.includes('wrong network') || lower.includes('chain mismatch'))
     return 'Network issue — please check your connection and make sure you\'re on the right network.';
   if (lower.includes('insufficient funds') || lower.includes('insufficient balance'))

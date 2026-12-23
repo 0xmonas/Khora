@@ -9,6 +9,7 @@ import {
   ETH_MAINNET_CHAIN_ID, SHAPE_MAINNET_CHAIN_ID,
 } from '@/lib/contracts/booa-eth';
 import { pollTickets } from '@/lib/migrate-poll';
+import { friendlyError } from '@/utils/helpers/friendlyError';
 
 export type MigrateStep =
   | 'idle' | 'approving' | 'burning' | 'awaiting_tickets' | 'switching' | 'claiming' | 'done' | 'error';
@@ -273,7 +274,8 @@ export function MigrateProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Migration failed.';
       // Surface the common wallet rejection cleanly.
-      fail(/user rejected|denied/i.test(msg) ? 'Transaction rejected in wallet.' : msg);
+      console.error(e);
+      fail(/user rejected|denied/i.test(msg) ? 'Transaction rejected in wallet.' : friendlyError(msg));
     }
   }, [address, status, selected, chainId, shapeClient, ethClient, switchChainAsync, writeContractAsync, refreshHoldings, refreshPending, fail]);
 
@@ -321,7 +323,8 @@ export function MigrateProvider({ children }: { children: ReactNode }) {
       void refreshPending();
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Claim failed.';
-      fail(/user rejected|denied/i.test(msg) ? 'Transaction rejected in wallet.' : msg);
+      console.error(e);
+      fail(/user rejected|denied/i.test(msg) ? 'Transaction rejected in wallet.' : friendlyError(msg));
     }
   }, [address, status, ethClient, pending, switchChainAsync, writeContractAsync, refreshHoldings, refreshPending, fail]);
 
