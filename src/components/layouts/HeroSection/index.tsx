@@ -302,7 +302,7 @@ export function HeroSection() {
             </ul>
           </div>
 
-          <a href="https://github.com/0xmonas/Khora" target="_blank" rel="noreferrer" className={`${tile} lg:col-span-2`}>
+          <a href="https://github.com/0xmonas/BOOA" target="_blank" rel="noreferrer" className={`${tile} lg:col-span-2`}>
             <h3 className="flex items-center justify-between text-lg text-foreground" style={font}>GitHub <ArrowUpRight className={arrow} /></h3>
             <p className="mt-2 text-sm text-muted-foreground" style={font}>The whole site, open source under MIT.</p>
           </a>

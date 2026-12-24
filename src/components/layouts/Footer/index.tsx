@@ -95,7 +95,7 @@ export function Footer() {
                   <DiscordIcon />
                 </a>
                 <a
-                  href="https://github.com/0xmonas/Khora"
+                  href="https://github.com/0xmonas/BOOA"
                   target="_blank"
                   rel="noreferrer"
                   aria-label="GitHub"

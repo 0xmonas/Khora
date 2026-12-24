@@ -11,9 +11,9 @@ const OUT_DIR = path.join(__dirname, '..', 'public');
 const W = 7;
 const H = 12;
 const GAP = 1;
-// [face, edge] for each O: the logo's own colours on light and on dark
-const TAB = [['#8f9a4a', '#697234'], ['#5cab5e', '#3b7f3d']];
-const HOME = [['#c9d487', '#8f9a4a'], ['#9ae29b', '#5cab5e']];
+// [face, edge] for each O: the logo in colour for the tab, in white on the dark home screen icon
+const TAB = [['#c9d487', '#8f9a4a'], ['#5cab5e', '#3b7f3d']];
+const HOME = [['#ffffff', '#7d7d7d'], ['#ffffff', '#7d7d7d']];
 
 const inO = (x, y) =>
   x >= 0 && x < W && y >= 0 && y < H &&

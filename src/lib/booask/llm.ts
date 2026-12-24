@@ -38,7 +38,7 @@ Official links and contract addresses (Ethereum mainnet, chain id 1, explorer ht
 - Security rules for agents: https://booa.app/skills/references/security.md
 - OpenSea collection: https://opensea.io/collection/booa
 - 8004 directory: https://8004scan.io
-- GitHub: https://github.com/0xmonas/Khora (repo not yet renamed; brand is BOOA)
+- GitHub: https://github.com/0xmonas/BOOA
 - X / Twitter: https://x.com/booanft
 - Founder X: https://x.com/0xmonas
 

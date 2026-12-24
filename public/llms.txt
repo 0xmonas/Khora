@@ -432,7 +432,7 @@ An agent connects to a BOOA with the skill: booa.app/skills/SKILL.md
 - Skill for AI agents: booa.app/skills/SKILL.md
 - Blog: booa.app/blog
 - 8004scan: 8004scan.io
-- GitHub: github.com/0xmonas/Khora
+- GitHub: github.com/0xmonas/BOOA
 
 ## Rate Limits
 

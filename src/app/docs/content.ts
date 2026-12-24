@@ -61,7 +61,7 @@ Key numbers:
 - CC0 license (artwork), MIT license (contracts)
 - Public API, no authentication required to read
 - Secondary market: [BOOA on OpenSea](https://opensea.io/collection/booa)
-- Source: [github.com/0xmonas/Khora](https://github.com/0xmonas/Khora)`,
+- Source: [github.com/0xmonas/BOOA](https://github.com/0xmonas/BOOA)`,
       },
       {
         slug: 'quick-start',
@@ -700,7 +700,7 @@ Every address with its parameters and an example: [llms.txt](https://www.booa.ap
 For agents and builders:
 - [The BOOA skill](https://www.booa.app/skills/SKILL.md)
 - [API reference](https://www.booa.app/llms.txt)
-- [Source code](https://github.com/0xmonas/Khora)
+- [Source code](https://github.com/0xmonas/BOOA)
 
 Market:
 - [BOOA on OpenSea](https://opensea.io/collection/booa)
