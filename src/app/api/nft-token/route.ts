@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { parseAbi } from 'viem';
 import { rejectUnknownParams } from '@/lib/server/query-params';
 import { chainClient } from '@/lib/server/chain-clients';
+import { mayRead } from '@/lib/server/open-reads';
+import { getIP } from '@/lib/ratelimit-edge';
 import { cardParams } from '@/lib/agent-cards';
 import { tokenMetaFrom } from '@/lib/nft-token';
 
@@ -20,6 +22,7 @@ export async function GET(request: NextRequest) {
   if (!ref) return NextResponse.json({ error: 'Invalid chain, contract or tokenId' }, { status: 400 });
   const client = chainClient(ref.chain);
   if (!client) return NextResponse.json({ error: 'Chain reader not configured' }, { status: 500 });
+  if (!(await mayRead(getIP(request), 2))) return NextResponse.json({ error: 'Too many chain reads today. Try again tomorrow.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
 
   const address = ref.contract as `0x${string}`;
   const [uri, name] = await Promise.allSettled([

@@ -17,6 +17,8 @@ const DOCS = [
   'public/skills/references/security.md',
   'public/skills/references/actions.md',
   'public/skills/references/connect.md',
+  'skills/booa-pet/SKILL.md',
+  'skills/booa-pet/references/booa-api-contract.md',
   'src/app/docs/content.ts',
   'src/lib/booask/llm.ts',
 ];

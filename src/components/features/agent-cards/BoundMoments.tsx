@@ -17,10 +17,15 @@ export function BoundMoments({ at, children }: { at: { chain: string; contract: 
     const id = new URLSearchParams(window.location.search).get('agent');
     if (!id || !/^\d{1,18}$/.test(id)) return;
     const ctl = new AbortController();
-    fetch(`/api/agent-binding?chain=${at.chain}&agentId=${id}`, { signal: ctl.signal })
-      .then((res) => (res.ok ? res.json() : null))
+    let timer: ReturnType<typeof setTimeout>;
+    const ask = (left: number) => fetch(`/api/agent-binding?chain=${at.chain}&agentId=${id}`, { signal: ctl.signal })
+      .then((res) => {
+        if (res.status === 502 && left && !ctl.signal.aborted) timer = setTimeout(() => ask(left - 1), 5_000);
+        return res.ok ? res.json() : null;
+      })
       .then((b) => { if (b && b.contract === at.contract && b.tokenId === at.tokenId) setAgent(Number(id)); }, () => {});
-    return () => ctl.abort();
+    ask(3);
+    return () => { ctl.abort(); clearTimeout(timer); };
   }, [at.chain, at.contract, at.tokenId]);
   useEffect(() => {
     if (agent === null) return;

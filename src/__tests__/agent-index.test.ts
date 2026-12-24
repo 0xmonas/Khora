@@ -126,6 +126,18 @@ describe('the index job', () => {
     chainMock.client = null;
   });
 
+  it('counts what a visitor opens apart from what the jobs need', async () => {
+    redis.incrby.mockResolvedValue(26);
+    const { spendReads } = await import('@/lib/server/agent-index');
+    await spendReads(1);
+    await spendReads(1, 'visitors');
+    const [jobs, visitors] = redis.incrby.mock.calls.map(([key]) => key);
+    expect(visitors).not.toBe(jobs);
+    redis.incrby.mockResolvedValue(150_000);
+    expect(await spendReads(1)).toBe(true);
+    expect(await spendReads(1, 'visitors')).toBe(false);
+  });
+
   it('adds new agents while the hourly read runs, reading and writing only the collections that changed', async () => {
     redis.set.mockImplementation(async (key: string) => (key.endsWith(':full') ? null : 'OK'));
     redis.get.mockResolvedValue({ at: 1, collections: { [`mainnet:${A}`]: { awake: 1, supply: 10, accounts: 0 }, [`base:${B}`]: { awake: 5, supply: null, accounts: 0 } } });

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AgentCardsView, collectionsWithDates } from '../../view';
+import { pageIndexSummary } from '@/lib/server/agent-index';
 import { cardParams, collectionKey, shortAddress } from '@/lib/agent-cards';
 
 export const revalidate = 900;
@@ -24,5 +25,9 @@ export default async function CollectionPage({ params }: Params) {
   const p = await params;
   const ref = cardParams(p.chain, p.contract, '0');
   if (!ref) notFound();
+  // An empty list is one that could not be read, which says nothing about this address
+  const [{ collections }, index] = await Promise.all([collectionsWithDates(), pageIndexSummary()]);
+  const key = collectionKey(ref);
+  if (collections.length && !collections.some((c) => collectionKey(c) === key) && !index?.collections[key]) notFound();
   return <AgentCardsView initial={{ chain: ref.chain, contract: ref.contract }} />;
 }

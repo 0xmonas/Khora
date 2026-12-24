@@ -98,7 +98,8 @@ export async function middleware(request: NextRequest) {
   // A card page reads outside services and renders on our side, and its addresses have no end.
   // One that cannot be a card stops here; the rest are held to a per-visitor pace.
   if (pathname.startsWith('/agent-cards/')) {
-    const [chain = '', contract = '', tokenId = ''] = pathname.split('/').slice(2);
+    // Without a token it is the collection's own page
+    const [chain = '', contract = '', tokenId = '0'] = pathname.replace(/\/$/, '').split('/').slice(2);
     // Besides a card by chain, contract and token: a BOOA agent from before the adapter, by chain name and BOOA number
     const preAdapter = chain === 'pre-adapter' && preAdapterChain(contract) !== null && /^\d{1,4}$/.test(tokenId) && Number(tokenId) >= 1 && Number(tokenId) <= 3333;
     if (!preAdapter && !cardParams(chain, contract, tokenId)) return NextResponse.rewrite(new URL('/__booa-not-found', request.url), { status: 404 });
@@ -227,5 +228,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/api/:path*', '/_next/image', '/booa/gallery/:id', '/agent-cards/:chain/:contract/:tokenId/:rest*'],
+  matcher: ['/api/:path*', '/_next/image', '/booa/gallery/:id', '/agent-cards/:chain/:contract', '/agent-cards/:chain/:contract/:tokenId/:rest*'],
 };

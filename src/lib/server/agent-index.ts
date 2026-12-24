@@ -65,18 +65,19 @@ const keyOf = (raw: unknown) => {
     ? { chain: p.chain as CardChain, contract: p.boundAddress.toLowerCase(), tokenId: p.tokenId } : null;
 };
 
-// Chain reads (eth_call, 26 CU) all these jobs and the live checks may make in a day, site-wide: 400,000
-// CU, 40% of the free month at most. Past it they stop until tomorrow and the pages show the last read.
-const DAILY_CU = 400_000;
+// Chain reads (eth_call, 26 CU) the jobs may make in a day, and what visitors opening a collection may, counted
+// apart so visitors cannot stop the jobs. Past it they stop until tomorrow and the pages show the last read.
+const DAILY_CU = { jobs: 400_000, visitors: 100_000 };
+type Budget = keyof typeof DAILY_CU;
 const CALL_CU = 26;
 const PER_READ = 500;
-export async function spendReads(calls: number): Promise<boolean> {
-  const key = `agent-cards:cu:${new Date().toISOString().slice(0, 10)}`;
+export async function spendReads(calls: number, budget: Budget = 'jobs'): Promise<boolean> {
+  const key = `agent-cards:cu:${budget === 'jobs' ? '' : `${budget}:`}${new Date().toISOString().slice(0, 10)}`;
   try {
     const redis = getRedis();
     const used = await redis.incrby(key, calls * CALL_CU);
     if (used === calls * CALL_CU) await redis.expire(key, 172_800);
-    return used <= DAILY_CU;
+    return used <= DAILY_CU[budget];
   } catch {
     return false;
   }
@@ -91,13 +92,13 @@ const refsInIndex = (index: IndexParts): Ref[] => Object.entries(index.tokens).f
 
 /** Which of these NFTs have an opened Tokenbound account, as "chain:contract:token". Throws when a chain
  *  does not answer or the day's budget is spent. */
-async function openedAccounts(all: Ref[]): Promise<Set<string>> {
+async function openedAccounts(all: Ref[], budget: Budget = 'jobs'): Promise<Set<string>> {
   const opened = new Set<string>();
   for (const chain of Object.keys(CARD_CHAINS) as CardChain[]) {
     const refs = [...new Map(all.filter((r) => r.chain === chain).map((r) => [`${r.contract}:${r.tokenId}`, r])).values()];
     if (!refs.length) continue;
     const client = chainClient(chain);
-    if (!(await spendReads(Math.ceil(refs.length / PER_READ)))) throw new Error('no account sizes: the day\'s budget is spent');
+    if (!(await spendReads(Math.ceil(refs.length / PER_READ), budget))) throw new Error('no account sizes: the day\'s budget is spent');
     const sizes = client && await codeSizes(client, refs.map((r) => tokenAccount(CARD_CHAINS[chain].id, r.contract, r.tokenId)));
     if (!sizes) throw new Error(`no account sizes on ${chain}`);
     refs.forEach((r, i) => { if (sizes[i] > 0) opened.add(`${chain}:${r.contract}:${r.tokenId}`); });
@@ -254,7 +255,7 @@ export const runAccounts = () => locked('accounts', async () => {
  *  could not be checked. For the collection someone opens, so its filter is never more than a minute old. */
 export const liveAccounts = (c: { chain: CardChain; contract: string }, agents: string[]) => unstable_cache(async () => {
   if (!agents.length) return { accounts: [] as string[], at: now() };
-  const opened = await openedAccounts(agents.map((tokenId) => ({ chain: c.chain, contract: c.contract, tokenId })));
+  const opened = await openedAccounts(agents.map((tokenId) => ({ chain: c.chain, contract: c.contract, tokenId })), 'visitors');
   return { accounts: agents.filter((id) => opened.has(`${c.chain}:${c.contract}:${id}`)), at: now() };
 }, ['agent-cards-live-accounts', c.chain, c.contract, String(agents.length)], { revalidate: 60 })();
 

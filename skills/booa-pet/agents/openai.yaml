@@ -1,0 +1,18 @@
+name: booa-pet
+version: 0.2.0
+description: >-
+  Create Codex-compatible animated pet spritesheets from BOOA NFTs.
+  Fetches the canonical onchain pixel art and metadata, extends bust
+  art into a full-body sprite when needed, and produces an 8x9 atlas
+  with row-by-row animations grounded in the BOOA's identity.
+homepage: https://github.com/0xmonas/BOOA/tree/main/skills/booa-pet
+license: Apache-2.0
+forked_from: https://github.com/openai/skills/tree/main/skills/.curated/hatch-pet
+authors:
+  - 0xmonas
+tags:
+  - codex
+  - pet
+  - sprite
+  - nft
+  - booa

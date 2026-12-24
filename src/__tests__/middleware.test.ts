@@ -146,7 +146,7 @@ describe('Middleware', () => {
 
   it('should export correct matcher config', async () => {
     const { config } = await import('@/middleware');
-    expect(config.matcher).toEqual(['/api/:path*', '/_next/image', '/booa/gallery/:id', '/agent-cards/:chain/:contract/:tokenId/:rest*']);
+    expect(config.matcher).toEqual(['/api/:path*', '/_next/image', '/booa/gallery/:id', '/agent-cards/:chain/:contract', '/agent-cards/:chain/:contract/:tokenId/:rest*']);
   });
 
   it('should cover /_next/image so image optimization is rate limited', async () => {
@@ -306,6 +306,17 @@ describe('Middleware', () => {
     expect((await middleware(makeRequest('/agent-cards/polygon/0x1/1/opengraph-image'))).status).toBe(404);
     vi.mocked(ratelimit.generalLimiter.limit).mockResolvedValueOnce({ success: false, limit: 60, remaining: 0, reset: Date.now() + 1000 } as never);
     expect((await middleware(makeRequest(path))).status).toBe(429);
+  });
+
+  it('holds a collection page to the same pace, and sends an address that cannot be one to the 404 page', async () => {
+    const { middleware } = await import('@/middleware');
+    const ratelimit = await import('@/lib/ratelimit-edge');
+    const path = '/agent-cards/mainnet/0xfb76734ba3ff2f336894a263fe80fb43e4a6101b';
+    expect((await middleware(makeRequest(path))).status).toBe(200);
+    expect(vi.mocked(ratelimit.generalLimiter.limit).mock.calls.at(-1)?.[0]).toMatch(/^cards:/);
+    vi.mocked(ratelimit.generalLimiter.limit).mockResolvedValueOnce({ success: false, limit: 60, remaining: 0, reset: Date.now() + 1000 } as never);
+    expect((await middleware(makeRequest(path))).status).toBe(429);
+    for (const bad of ['/agent-cards/mainnet/0x123', '/agent-cards/pre-adapter/shape']) expect((await middleware(makeRequest(bad))).status, bad).toBe(404);
   });
 
   it('lets through the card of a BOOA agent registered before the adapter, at the same pace', async () => {

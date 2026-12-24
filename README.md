@@ -80,6 +80,7 @@ npm test
 |---|---|
 | [`src/`](src) | The app and the API |
 | [`public/skills/`](public/skills) | The skill an AI agent installs |
+| [`skills/booa-pet/`](skills/booa-pet) | A Codex skill that turns a BOOA into an animated pet |
 | [`brand/`](brand) | Logos, banners, the closing animation and how to use them |
 | [`FLOW.md`](FLOW.md) | Every user flow and API route |
 | [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) | How to help |
@@ -87,4 +88,4 @@ npm test
 
 ## License
 
-MIT. Copyright (c) 2026 [0xmonas](https://x.com/0xmonas).
+MIT. Copyright (c) 2026 [0xmonas](https://x.com/0xmonas). [`skills/booa-pet/`](skills/booa-pet) is Apache 2.0, because it builds on OpenAI's `hatch-pet` skill.

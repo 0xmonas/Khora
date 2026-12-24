@@ -1,0 +1,24 @@
+booa-pet
+Copyright 2026 0xmonas (BOOA)
+
+This product includes software derived from openai/skills hatch-pet
+(https://github.com/openai/skills/tree/main/skills/.curated/hatch-pet),
+which is licensed under the Apache License, Version 2.0.
+
+Modifications:
+  - Skill manifest (SKILL.md) rewritten for BOOA-specific pipeline.
+  - Base reference is fetched from the public BOOA API
+    instead of generated from text by the image generation model.
+  - Body extension step added for tokens whose canonical art is a bust
+    rather than a full body.
+  - Identity validation step added to compare row strips against the
+    BOOA canonical reference.
+  - Token metadata (name, creature, vibe, traits) is sourced from the
+    BOOA API and used in the body-extension prompt.
+  - record_imagegen_result.py updates the canonical reference after the
+    body-extension job instead of a text-to-image base job.
+  - generate_pet_images.py is not included.
+
+Deterministic geometry, atlas composition, frame extraction, validation,
+and packaging scripts are reused with minimal or no modification under
+the Apache 2.0 license.

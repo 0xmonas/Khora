@@ -83,9 +83,10 @@
     "inflight": "npm:noop3@*",
     "minimatch": ">=10.2.1",
     "bn.js": ">=5.2.3",
-    "hono": ">=4.11.10",
+    "hono": "^4.13.26",
     "axios": ">=1.15.0",
-    "sharp": "^0.35.5",
+    "sharp": "$sharp",
+    "es-toolkit": "^1.53.1",
     "css-what": "^8.1.0",
     "next": {
       "postcss": "^8.5.34"
