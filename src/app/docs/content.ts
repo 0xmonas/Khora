@@ -51,7 +51,7 @@ More than one collection:
 BOOA is also an open-source project building tools for agent NFTs. Two of them work for any collection, not only ours.
 
 - [AgentBind](/agentbind): bind an ERC-8004 agent to any ERC-721 NFT on Ethereum, Base or Robinhood Chain
-- [Agent Cards](/agent-cards): look up any NFT that is a registered agent, see its score, stars and wallets (holder, manager, agent wallet, the NFT's own account), see how much of a collection is awake and which agents are listed, and save its card
+- [Agent Cards](/agent-cards): look up any NFT that is a registered agent, see its score, stars and wallets (holder, manager, agent wallet, NFT wallet), see how much of a collection is awake and which agents are listed, and save its card
 - [Studio](/studio): tools for BOOA holders, from Agent Chat and Agent Lore to Banner Builder and Writers Room
 - [API](/docs/api-overview): public endpoints for a BOOA's identity, traits, art and agent records
 
@@ -578,7 +578,7 @@ AgentBind — Bind an ERC-8004 agent to any ERC-721 NFT on Ethereum, Base or Rob
 
 BOOASK — Ask anything about a BOOA, an agent, or how BOOA works. Read-only, no wallet.
 
-Agent Cards — Look up any NFT that is a registered agent, in any collection: its card, score and stars, and the wallets around it (holder, manager, agent wallet, operating wallet, the NFT's own account). Each collection shows how much of it is awake, its OpenSea floor and its listed agents.
+Agent Cards — Look up any NFT that is a registered agent, in any collection: its card, score and stars, and the wallets around it (holder, manager, agent wallet, operating wallet, NFT wallet (ERC-6551)). Each collection shows how much of it is awake, its OpenSea floor and its listed agents.
 
 Writers Room — 30-day collaborative comic. Holders pitch the next page; the most-liked submission wins.
 

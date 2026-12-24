@@ -94,8 +94,8 @@ export function AgentCardView({ card, art, liveArt, colours: given, scores, char
   }
   if (wallets !== undefined) {
     const a = wallets?.nftAccount;
-    facts.push({ k: 'NFT ACCOUNT', v: a ? `${shortAddress(a.address)} · ${a.active === null ? 'Could not check' : a.active ? 'Active' : 'Not active'}` : 'Could not check', href: a ? at(a.address) : null,
-      copy: a?.address, tip: 'The NFT\u2019s own account (ERC-6551), as Tokenbound opens it. Active means it has been opened on chain, not that anyone uses it. Other account code gives other addresses.' });
+    facts.push({ k: 'NFT WALLET (6551)', v: a ? `${shortAddress(a.address)} · ${a.active === null ? 'Could not check' : a.active ? 'Active' : 'Not active'}` : 'Could not check', href: a ? at(a.address) : null,
+      copy: a?.address, tip: 'The NFT\u2019s own wallet (ERC-6551), as Tokenbound opens it. Active means it has been opened on chain, not that anyone uses it. Other account code gives other addresses.' });
   }
   facts.push({ k: 'HOME', v: chain, href: links.token, copy: links.token });
   facts.push(card.notBound
@@ -239,8 +239,8 @@ export function AgentCardView({ card, art, liveArt, colours: given, scores, char
           {facts.map(({ k, v, href, copy, tip, note, warn }) => (
             <div key={k} className="py-3 border-b border-neutral-200 dark:border-neutral-800">
               <div className="flex items-center justify-between gap-4">
-                <dt className="inline-flex items-center gap-1.5 text-[10px] tracking-[0.16em] text-muted-foreground">{k}{tip && <InfoTip text={tip} label={`About ${k.toLowerCase()}`} />}</dt>
-                <dd className="inline-flex items-center gap-1 text-sm text-foreground">
+                <dt className="inline-flex shrink-0 items-center gap-1.5 text-[10px] tracking-[0.16em] text-muted-foreground">{k}{tip && <InfoTip text={tip} label={`About ${k.toLowerCase()}`} />}</dt>
+                <dd className="inline-flex items-center gap-1 text-right text-sm text-foreground">
                   {href ? <a href={href} target="_blank" rel="noopener noreferrer" className={out}>{v}<ArrowUpRight className="w-3 h-3" aria-hidden /></a> : v}
                   {copy && <CopyChip text={copy} label={`${k.toLowerCase()} ${href === copy ? 'link' : 'address'}`} />}
                 </dd>

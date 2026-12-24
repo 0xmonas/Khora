@@ -70,9 +70,9 @@
                     poster, scores (8004scan), card to download, share image.
                     Card page rows (lib/server/card-wallets): holder, managed by
                     (delegate.xyz), agent wallet (ERC-8004; warns when set before
-                    this holder got the NFT), operating wallet, NFT account
+                    this holder got the NFT), operating wallet, NFT wallet
                     (Tokenbound, Active = opened). Lists: awake share and NFT
-                    accounts from the index (crons: full hourly, new agents each
+                    wallets from the index (crons: full hourly, new agents each
                     minute, accounts every 10 min; one daily read budget), an
                     open collection's accounts checked live (1 min), floor and
                     listed agents from /api/collection-stats (OpenSea, 1 h).

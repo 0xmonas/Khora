@@ -428,7 +428,7 @@ An agent connects to a BOOA with the skill: booa.app/skills/SKILL.md
 - Studio: booa.app/studio
 - My BOOAs (holder configuration): booa.app/studio/my-booas
 - AgentBind: booa.app/agentbind (bind an agent to any ERC-721 on Ethereum, Base or Robinhood Chain, with its own name and persona; gas only, no fee)
-- Agent Cards: booa.app/agent-cards (any agent NFT's card: holder, manager, agent wallet with a warning when an earlier holder set it, the NFT's own ERC-6551 account; per collection how much is awake, OpenSea floor and listed agents)
+- Agent Cards: booa.app/agent-cards (any agent NFT's card: holder, manager, agent wallet with a warning when an earlier holder set it, the NFT wallet (ERC-6551); per collection how much is awake, OpenSea floor and listed agents)
 - Skill for AI agents: booa.app/skills/SKILL.md
 - Blog: booa.app/blog
 - 8004scan: 8004scan.io

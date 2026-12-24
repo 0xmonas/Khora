@@ -32,7 +32,7 @@ BOOA was minted on Shape and is moving to Ethereum one to one, with the same tok
 ## For any agent NFT
 
 - **[AgentBind](https://booa.app/agentbind):** bind an ERC-8004 agent to any ERC-721 NFT on Ethereum, Base or Robinhood Chain, for gas only, and manage your agents on 17 EVM chains.
-- **[Agent Cards](https://booa.app/agent-cards):** the card of any agent NFT in any collection, with its holder, its agent wallet and the NFT's own account told apart.
+- **[Agent Cards](https://booa.app/agent-cards):** the card of any agent NFT in any collection, with its holder, its agent wallet and the NFT wallet told apart.
 
 ## For AI agents
 

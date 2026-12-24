@@ -91,7 +91,7 @@ async function allPickedCards(c: CardCollection, ids: string[], signal: AbortSig
   return out;
 }
 const BY_ID: PickedSort[] = ['price', 'price-desc', 'token'];
-const ACCOUNTS_NOTE = 'Agents whose NFT has its own account (ERC-6551) opened on chain, as Tokenbound opens it. Checked every ten minutes.';
+const ACCOUNTS_NOTE = 'Agents whose NFT has its own wallet (ERC-6551) opened on chain, as Tokenbound opens it. Checked every ten minutes.';
 /** "2,823 awake · 41.34%" for a tile (the supply is in the open collection), the count alone without one. */
 const awakeLine = (awake: number, supply: number | null) => {
   const share = awakeShare(awake, supply);
@@ -279,7 +279,7 @@ export function AgentSearch({ collections, firstBound, info, stats, preAdapter, 
   const status = state === 'loading' ? (reading ? `Reading cards ${reading.read} of ${reading.of} for this order` : 'Searching')
     : state === 'failed' ? 'Search is not answering right now. Try again in a moment.'
     : state === 'done' ? (results.length ? (hasMore ? `${results.length} of ${(show !== 'all' ? total : agents || total).toLocaleString('en-US')} agents` : `${results.length} ${results.length === 1 ? 'agent' : 'agents'}`)
-      : show === 'listed' ? `None of its agents is among the 1,000 cheapest listings${openStats?.market ? `, read ${ago(openStats.market.at)}` : ''}.` : show === 'accounts' ? 'No agent here had an opened NFT account at the last read.' : 'No agent found. Only NFTs registered as agents have a card.')
+      : show === 'listed' ? `None of its agents is among the 1,000 cheapest listings${openStats?.market ? `, read ${ago(openStats.market.at)}` : ''}.` : show === 'accounts' ? 'No agent here had an opened NFT wallet at the last read.' : 'No agent found. Only NFTs registered as agents have a card.')
     : '';
 
   const openPre = preCollections.find((c) => c.chainId === preOpen);
@@ -311,7 +311,7 @@ export function AgentSearch({ collections, firstBound, info, stats, preAdapter, 
                 { k: 'Awake', v: openStats.share ? `${n(openStats.awake)} / ${n(openStats.supply!)}` : n(openStats.awake), sub: openStats.share },
                 { k: 'Floor', v: openStats.market?.floor ? `${openStats.market.floor.price} ${openStats.market.floor.currency}` : '–', href: openStats.market?.opensea },
                 { k: 'Listed', v: openStats.market?.listed ? n(openStats.market.listed.length) : '–', href: openStats.market?.opensea },
-                { k: 'NFT accounts', v: openStats.accounts ? n(openStats.accounts.length) : '–' },
+                { k: 'NFT wallets', v: openStats.accounts ? n(openStats.accounts.length) : '–' },
               ].map((cell) => (
                 <div key={cell.k} className="flex flex-col bg-background p-4">
                   <dt className="order-2 mt-1 inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground">
@@ -325,7 +325,7 @@ export function AgentSearch({ collections, firstBound, info, stats, preAdapter, 
           )}
           {openStats && (
             <p className="text-[11px] text-muted-foreground/80">
-              Awake read {ago(openStats.indexedAt)}, NFT accounts {ago(openStats.accountsAt)}{openStats.market ? `, floor and listings ${ago(openStats.market.at)} (the 1,000 cheapest)` : ''}.
+              Awake read {ago(openStats.indexedAt)}, NFT wallets {ago(openStats.accountsAt)}{openStats.market ? `, floor and listings ${ago(openStats.market.at)} (the 1,000 cheapest)` : ''}.
             </p>
           )}
           {openStats === null && <p className="text-[11px] text-muted-foreground/80">This collection&apos;s counts could not be read right now.</p>}
@@ -353,7 +353,7 @@ export function AgentSearch({ collections, firstBound, info, stats, preAdapter, 
             <Picker label="Show" value={show} onChange={chooseShow} options={[
               { value: 'all' as const, label: 'All agents' },
               ...(openStats?.market?.listed ? [{ value: 'listed' as const, label: 'Listed' }] : []),
-              ...(openStats?.accounts ? [{ value: 'accounts' as const, label: 'NFT account' }] : []),
+              ...(openStats?.accounts ? [{ value: 'accounts' as const, label: 'NFT wallet' }] : []),
             ]} />
           </div>
           <div className="flex items-center gap-2">Sort
@@ -412,7 +412,7 @@ export function AgentSearch({ collections, firstBound, info, stats, preAdapter, 
               {!pre && (
                 <button type="button" aria-pressed={withAccounts} onClick={() => setWithAccounts((v) => !v)} title={ACCOUNTS_NOTE}
                   className={`h-8 px-2.5 inline-flex items-center gap-1.5 rounded-md border text-xs transition-colors ${withAccounts ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black border-transparent' : 'border-neutral-200 dark:border-neutral-800 text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-900'}`}>
-                  NFT accounts <Info className="w-3.5 h-3.5 opacity-70" aria-hidden />
+                  NFT wallets <Info className="w-3.5 h-3.5 opacity-70" aria-hidden />
                 </button>
               )}
               {!pre && <>
