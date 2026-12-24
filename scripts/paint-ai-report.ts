@@ -1,7 +1,7 @@
 // AI paint metrics for the last N days (default 7), from production Redis:
 //   npx tsx --env-file=.env scripts/paint-ai-report.ts 14
 
-import { paintAiDay } from '../src/lib/server/paint-ai-log';
+import { paintAiDay, paintAiFailures } from '../src/lib/server/paint-ai-log';
 
 async function main() {
   const days = Number(process.argv[2] ?? 7);
@@ -15,6 +15,10 @@ async function main() {
     console.log(`${day}  requests ${m.requests}  free ${m['mode:free'] ?? 0}  byok ${m['mode:byok'] ?? 0}  model calls ${calls}`
       + `  avg model ${calls ? Math.round((m.ms_model ?? 0) / calls / 100) / 10 : 0}s  avg total ${Math.round((m.ms_total ?? 0) / m.requests / 100) / 10}s`
       + `  px ${m.px ?? 0}  our cost $${cost.toFixed(4)}  [${outcomes}]`);
+  }
+  const since = new Date(Date.now() - days * 86400_000).toISOString();
+  for (const f of (await paintAiFailures()).filter((x) => x.at >= since)) {
+    console.log(`${f.at}  BOOA #${f.tokenId}  ${f.mode}  ${f.outcome}${f.reason ? ` (${f.reason})` : ''}`);
   }
 }
 

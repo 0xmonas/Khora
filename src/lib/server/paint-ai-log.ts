@@ -2,6 +2,8 @@ import { getRedis } from '@/lib/server/redis';
 
 const PREFIX = 'paint-ai:metrics';
 const TTL = 90 * 86400;
+const FAILURES = 'paint-ai:failures';
+const FAILURES_KEPT = 200;
 
 export type PaintAiOutcome = 'ok' | 'empty_refunded' | 'no_image' | 'budget' | 'key_refused' | 'key_quota' | 'free_used' | 'free_limit' | 'denied' | 'error';
 
@@ -9,6 +11,7 @@ export interface PaintAiEvent {
   tokenId: number;
   mode: 'free' | 'byok';
   outcome: PaintAiOutcome;
+  reason?: string;
   ms: { check?: number; chain?: number; model?: number; settle?: number; total: number };
   changed?: number;
   dropped?: number;
@@ -36,6 +39,11 @@ export async function recordPaintAi(e: PaintAiEvent): Promise<void> {
       p.hincrby(key, 'tokens_thoughts', e.tokens.thoughts);
     }
     p.expire(key, TTL);
+    if (e.outcome !== 'ok') {
+      p.lpush(FAILURES, JSON.stringify({ at: new Date().toISOString(), tokenId: e.tokenId, mode: e.mode, outcome: e.outcome, reason: e.reason }));
+      p.ltrim(FAILURES, 0, FAILURES_KEPT - 1);
+      p.expire(FAILURES, TTL);
+    }
     await p.exec();
   } catch {}
 }
@@ -43,4 +51,10 @@ export async function recordPaintAi(e: PaintAiEvent): Promise<void> {
 export async function paintAiDay(day: string): Promise<Record<string, number>> {
   const raw = await getRedis().hgetall<Record<string, number | string>>(`${PREFIX}:${day}`);
   return Object.fromEntries(Object.entries(raw ?? {}).map(([k, v]) => [k, Number(v)]));
+}
+
+export type PaintAiFailure = Pick<PaintAiEvent, 'tokenId' | 'mode' | 'outcome' | 'reason'> & { at: string };
+
+export async function paintAiFailures(): Promise<PaintAiFailure[]> {
+  return getRedis().lrange<PaintAiFailure>(FAILURES, 0, -1);
 }

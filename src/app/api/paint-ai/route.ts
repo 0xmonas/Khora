@@ -20,6 +20,7 @@ export const maxDuration = 60;
 
 const ADDRESS_RE = /^0x[a-fA-F0-9]{40}$/;
 const HEX = /^[0-9A-F]{6}$/;
+const BLOCKED = /SAFETY|PROHIBITED|BLOCKLIST|RECITATION|SPII/;
 const PENDING_TTL = 90;
 const MAX_FREE_RETRIES = 2;
 const MAX_FREE_TRIES_PER_DAY = 5;
@@ -168,8 +169,10 @@ export async function POST(request: NextRequest) {
     const image = response.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData?.data;
     if (!image) {
       await refund();
-      done('no_image', { tokens });
-      return fail('The AI did not return a picture. Try a different description.', 502);
+      const reason = response.promptFeedback?.blockReason ?? response.candidates?.[0]?.finishReason ?? 'NONE';
+      done('no_image', { tokens, reason });
+      const what = BLOCKED.test(reason) ? "Google's filter blocked this picture" : 'The AI did not return a picture';
+      return fail(`${what}${useFree ? ', so your free edit was not used' : ''}. Try describing it with different words.`, 502);
     }
     if (process.env.NODE_ENV !== 'production' && process.env.PAINT_AI_DEBUG_DIR) {
       const { writeFile, mkdir } = await import('node:fs/promises');
@@ -212,7 +215,8 @@ export async function POST(request: NextRequest) {
       return fail('Your Gemini key is out of quota.', 429);
     }
     console.error('paint-ai failed:', err instanceof Error ? err.message : err);
-    done('error');
+    const status = (err as { status?: unknown } | null)?.status;
+    done('error', typeof status === 'number' ? { reason: `HTTP_${status}` } : {});
     return fail(useFree ? 'AI paint failed. Your free edit was not used. Try again.' : 'AI paint failed. Try again.', 502);
   }
 }

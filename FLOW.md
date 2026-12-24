@@ -339,7 +339,10 @@
                key (x-gemini-key, never stored on the server), unlimited
                every request logs one "paint-ai" line (outcome, ms per
                step, px, tokens) and adds to Redis paint-ai:metrics:{day}
-               (90 days); npx tsx --env-file=.env scripts/paint-ai-report.ts
+               (90 days); attempts that did not work are also kept with
+               Google's reason in Redis paint-ai:failures (last 200, no
+               wallet or prompt); npx tsx --env-file=.env
+               scripts/paint-ai-report.ts
 
  Agent Chat    /studio/agent-chat → POST /api/agent-chat
                signed in + owns the BOOA; Gemini (GEMINI_CHAT_MODEL,

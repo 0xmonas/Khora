@@ -201,7 +201,7 @@ vi.mock('@/lib/server/redis', () => ({
   }),
 }));
 vi.mock('@/lib/ratelimit', () => ({ heavyLimiter: { limit: vi.fn(async () => ({ success: true })) } }));
-const events: { outcome: string; mode: string; ms: Record<string, number> }[] = [];
+const events: { outcome: string; mode: string; reason?: string; ms: Record<string, number> }[] = [];
 vi.mock('@/lib/server/paint-ai-log', () => ({ recordPaintAi: vi.fn(async (e: { outcome: string; mode: string; ms: Record<string, number> }) => { events.push(e); }) }));
 vi.mock('@/lib/server/origin', () => ({ isAllowedOrigin: () => true }));
 vi.mock('@/lib/server/booa', () => ({
@@ -319,6 +319,31 @@ describe('POST /api/paint-ai free edit', () => {
     generateMock.mockResolvedValue(noPicture);
     expect((await post()).status).toBe(502);
     expect(store.has('paint-ai:free:7')).toBe(false);
+  });
+
+  it('records why the model returned no picture and says the free edit is still there', async () => {
+    generateMock.mockResolvedValueOnce({ candidates: [{ finishReason: 'IMAGE_SAFETY' }] });
+    const blocked = await (await post()).json();
+    expect(events.at(-1)).toMatchObject({ outcome: 'no_image', reason: 'IMAGE_SAFETY' });
+    expect(blocked.error).toMatch(/blocked/i);
+    expect(blocked.error).toMatch(/free edit was not used/i);
+
+    generateMock.mockResolvedValueOnce({ promptFeedback: { blockReason: 'PROHIBITED_CONTENT' } });
+    await post();
+    expect(events.at(-1)?.reason).toBe('PROHIBITED_CONTENT');
+
+    generateMock.mockResolvedValueOnce(noPicture);
+    const empty = await (await post()).json();
+    expect(events.at(-1)?.reason).toBe('NONE');
+    expect(empty.error).not.toMatch(/blocked/i);
+    expect(empty.error).toMatch(/free edit was not used/i);
+  });
+
+  it('does not mention the free edit to someone using their own key', async () => {
+    generateMock.mockResolvedValueOnce({ candidates: [{ finishReason: 'IMAGE_SAFETY' }] });
+    const d = await (await post({ 'x-gemini-key': `AIza${'a'.repeat(35)}` })).json();
+    expect(d.error).toMatch(/blocked/i);
+    expect(d.error).not.toMatch(/free edit/i);
   });
 
   it('stops paying for free attempts on one BOOA after the daily limit', async () => {
