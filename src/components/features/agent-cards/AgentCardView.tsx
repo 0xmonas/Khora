@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowUpRight, Download } from 'lucide-react';
 import { toPng } from 'html-to-image';
-import { CARD_CHAINS, SAMPLE, cardGradient, cardLinks, collectionPath, explorerAddress, formatDay, inkOn, numberColour, pictureColours, wash, shortAddress, type AgentCard, type CardColours } from '@/lib/agent-cards';
+import { CARD_CHAINS, PICTURES, SAMPLE, cardGradient, cardLinks, cardPath, collectionPath, explorerAddress, formatDay, inkOn, numberColour, pictureColours, wash, shortAddress, type AgentCard, type CardColours } from '@/lib/agent-cards';
 import { AgentCardFace, Stars, cardStats, display, figure, mono, type CardCharacter, type CardScores } from './AgentCardFace';
 import { bindingLinks } from '@/components/features/AgentBindingCard';
 import type { Persona } from '@/lib/agent-persona';
@@ -110,16 +110,18 @@ export function AgentCardView({ card, art, liveArt, colours: given, scores, char
   const profile = links.profile ?? links.collection;
   const out = 'inline-flex items-center gap-1 hover:text-foreground transition-colors underline decoration-neutral-300 dark:decoration-neutral-700 underline-offset-4 hover:decoration-current';
 
-  // The picture as the page shows it. A picture kept on another site is copied in, straight from
-  // that site, the first time the card is saved; whether that is allowed is the other site's to say.
+  // The picture as the page shows it. A picture kept on another site is copied in the first time the card
+  // is saved: Adapterscan's through our own address, since it lets no other site read it; any other
+  // straight from its site, which decides whether that is allowed.
   const [shown, setShown] = useState(art);
   const save = async (el: HTMLElement | null, name: string) => {
     if (!el) return;
     setNote('');
     if (shown?.startsWith('https://')) {
       const host = new URL(shown).host;
+      const ours = shown.startsWith(PICTURES);
       try {
-        const res = await fetch(shown);
+        const res = await fetch(ours ? `${cardPath(card)}/picture` : shown);
         const blob = await res.blob();
         if (!res.ok || !blob.type.startsWith('image/') || blob.size > 5_000_000) throw new Error(`${res.status} ${blob.type}`);
         const inline = await new Promise<string>((resolve, reject) => {
@@ -132,8 +134,8 @@ export function AgentCardView({ card, art, liveArt, colours: given, scores, char
         // Let the picture swap in before the card is captured
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       } catch (e) {
-        console.warn(`[agent-cards] ${host} did not let this page copy the picture`, e);
-        setNote(`Could not save: ${host} keeps this picture and does not let other sites copy it. Nothing is wrong with your browser or with booa.app.`);
+        console.warn(`[agent-cards] the picture from ${host} could not be copied`, e);
+        setNote(ours ? 'Could not save: the picture did not load. Try again in a moment.' : `Could not save: ${host} keeps this picture and does not let other sites copy it. Nothing is wrong with your browser or with booa.app.`);
         return;
       }
     }

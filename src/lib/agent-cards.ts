@@ -75,6 +75,9 @@ export function ownName(tokenName: string, agentName: string): string | null {
   return rest && !/(?:#|\s)\d+$/.test(rest) ? rest : null;
 }
 
+/** Where Adapterscan keeps the pictures it serves. Its answers carry no leave for other sites to read them. */
+export const PICTURES = 'https://adapterscan.com/pic/';
+
 /** A picture address a card may load: https, an inline image, or Adapterscan's own picture path. */
 export function safeImage(src: unknown): string | null {
   if (typeof src !== 'string') return null;

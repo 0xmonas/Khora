@@ -63,8 +63,10 @@
                     /agent-cards/{chain}/{contract} (older ?collection= links
                     still open it) → /agent-cards/{chain}/{contract}/{tokenId}
                     …/card.png is that card drawn by the server (what the
-                    agent_card action links to); …/opengraph-image is the
-                    preview a shared link shows. Both use lib/server/card-picture.
+                    agent_card action links to); …/picture is the explorer's
+                    picture, fetched when a visitor saves the card or poster;
+                    …/opengraph-image is the preview a shared link shows. It and
+                    card.png use lib/server/card-picture.
                     poster, scores (8004scan), card to download, share image.
                     Card page rows (lib/server/card-wallets): holder, managed by
                     (delegate.xyz), agent wallet (ERC-8004; warns when set before

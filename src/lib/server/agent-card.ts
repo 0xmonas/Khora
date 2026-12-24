@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import { parseAbi } from 'viem';
 import { chainClient } from '@/lib/server/chain-clients';
 import type { CardCharacter, CardScores } from '@/components/features/agent-cards/AgentCardFace';
-import { CARD_CHAINS, SAMPLE, agentsUrl, allCollectionRows, itemsToCards, pictureColours, toCollections, toUnbound, tokenUrl, type AgentCard, type CardChain, type CardColours, type CardRef, type UnboundToken } from '@/lib/agent-cards';
+import { CARD_CHAINS, PICTURES, SAMPLE, agentsUrl, allCollectionRows, itemsToCards, pictureColours, toCollections, toUnbound, tokenUrl, type AgentCard, type CardChain, type CardColours, type CardRef, type UnboundToken } from '@/lib/agent-cards';
 import { booaPersona, dataJson, liveImage, registrationPersona, type Persona } from '@/lib/agent-persona';
 import { getRegistryAddress } from '@/lib/contracts/identity-registry';
 import { BOOA_ETH_ADDRESS } from '@/lib/contracts/booa-eth';
@@ -16,8 +16,6 @@ import { PRE_ADAPTER_CHAINS } from '@/lib/pre-adapter';
 
 // What a card page and its share image are made from. Outside text and pictures arrive validated by
 // `agent-cards.ts`; the only address fetched from here besides the two APIs is the explorer's picture path.
-
-const PICTURES = 'https://adapterscan.com/pic/';
 
 export const isBooa = (ref: CardRef) => ref.chain === 'mainnet' && ref.contract === BOOA_ETH_ADDRESS.toLowerCase() && isTokenId(Number(ref.tokenId));
 
@@ -236,6 +234,28 @@ export async function loadUnbound(ref: CardRef): Promise<{ token: UnboundToken; 
   }
 }
 
+const MAX_PICTURE = 2_000_000;
+/** The bytes of a picture the explorer hosts; null for any other address, a failed answer or one too big. */
+async function explorerBytes(src: string): Promise<Buffer | null> {
+  if (!src.startsWith(PICTURES)) return null;
+  const res = await fetch(src, { signal: AbortSignal.timeout(6000), cache: 'no-store' });
+  if (!res.ok || Number(res.headers.get('content-length') ?? 0) > MAX_PICTURE) return null;
+  const bytes = Buffer.from(await res.arrayBuffer());
+  return bytes.length > MAX_PICTURE ? null : bytes;
+}
+
+/** The explorer's picture as it is, for the page to save a card with. Its type is read from the bytes, and
+ *  only plain image formats pass: nothing that could run is served from our address. */
+export async function explorerPicture(src: string): Promise<{ bytes: Buffer; type: string } | null> {
+  try {
+    const bytes = await explorerBytes(src);
+    const format = bytes && (await open(bytes).metadata()).format;
+    return bytes && format && ['webp', 'png', 'jpeg', 'gif'].includes(format) ? { bytes, type: `image/${format}` } : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A picture's bytes: a BOOA's from its contract, an inline one decoded, the explorer's fetched. Anything
  *  else, or anything too big, is left alone. */
 async function pictureBytes(ref: CardRef, art: string | null): Promise<Buffer | null> {
@@ -246,10 +266,7 @@ async function pictureBytes(ref: CardRef, art: string | null): Promise<Buffer | 
     if (body.length > 200_000) return null;
     return head.endsWith(';base64') ? Buffer.from(body, 'base64') : Buffer.from(decodeURIComponent(body));
   }
-  if (!art.startsWith(PICTURES)) return null;
-  const res = await fetch(art, { signal: AbortSignal.timeout(6000), cache: 'no-store' });
-  if (!res.ok || Number(res.headers.get('content-length') ?? 0) > 2_000_000) return null;
-  return Buffer.from(await res.arrayBuffer());
+  return explorerBytes(art);
 }
 // A picture from outside is drawn with a ceiling on its size and on the time it may take
 const open = (bytes: Buffer) => sharp(bytes, { limitInputPixels: 16_000_000 }).timeout({ seconds: 4 });
@@ -258,10 +275,8 @@ const open = (bytes: Buffer) => sharp(bytes, { limitInputPixels: 16_000_000 }).t
  *  worked out here once a day and only the colours are kept. */
 export const outsideColours = unstable_cache(async (src: string): Promise<CardColours | null> => {
   try {
-    if (!src.startsWith(PICTURES)) return null;
-    const res = await fetch(src, { signal: AbortSignal.timeout(6000), cache: 'no-store' });
-    if (!res.ok || Number(res.headers.get('content-length') ?? 0) > 2_000_000) return null;
-    return pictureColours(await open(Buffer.from(await res.arrayBuffer())).resize(SAMPLE, SAMPLE, { fit: 'fill', kernel: 'nearest' }).ensureAlpha().raw().toBuffer(), SAMPLE);
+    const bytes = await explorerBytes(src);
+    return bytes && pictureColours(await open(bytes).resize(SAMPLE, SAMPLE, { fit: 'fill', kernel: 'nearest' }).ensureAlpha().raw().toBuffer(), SAMPLE);
   } catch {
     return null;
   }
