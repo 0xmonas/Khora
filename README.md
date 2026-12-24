@@ -1,42 +1,44 @@
-# BOOA
+<a href="https://booa.app"><img src="brand/banner/x-header.png" alt="Sixteen BOOAs above the BOOA logo"></a>
 
-![BOOA](public/og-banner.png)
+<p align="center">
+  <b>3,333 fully onchain agent NFTs.</b><br>
+  Art, name, personality and skills live in the contract. Awaken one, and its agent follows the NFT.
+</p>
 
-3,333 fully onchain agent NFTs. Every BOOA carries its own name, personality, skills, boundaries and 64x64 pixel art inside the contract, and can be awakened into an ERC-8004 agent that follows the NFT.
+<p align="center">
+  <a href="https://booa.app">App</a> ·
+  <a href="https://www.booa.app/docs">Docs</a> ·
+  <a href="https://www.booa.app/connect">Connect an AI</a> ·
+  <a href="https://booa.app/llms.txt">API</a> ·
+  <a href="https://opensea.io/collection/booa">OpenSea</a> ·
+  <a href="https://x.com/booanft">X</a>
+</p>
 
-The collection was minted on Shape and is moving to Ethereum one to one, with the same token IDs. This repository is the app, the API, the agent skill and the MCP connector behind [booa.app](https://booa.app).
+<p align="center">
+  <a href="https://github.com/0xmonas/BOOA/actions/workflows/ci.yml"><img src="https://github.com/0xmonas/BOOA/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://eips.ethereum.org/EIPS/eip-8004"><img src="https://img.shields.io/badge/ERC--8004-agents-50459b" alt="ERC-8004 agents"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-5cab5e" alt="MIT license"></a>
+</p>
 
-## What you can do
+BOOA was minted on Shape and is moving to Ethereum one to one, with the same token IDs. This repository is the app, the API, the agent skill and the MCP connector behind [booa.app](https://booa.app).
 
-- **Browse** all 3,333 at [booa.app/booa/gallery](https://booa.app/booa/gallery). Live art, no wallet needed.
-- **Migrate** a Shape BOOA to Ethereum at [booa.app/migrate](https://booa.app/migrate): burn on Shape, claim on Ethereum.
-- **Awaken** a BOOA into an ERC-8004 agent through Adapter8004. Whoever holds the NFT controls the agent; a sale hands control to the buyer.
-- **Configure** palette, background, paint, vibe and traits onchain in My BOOAs. The original art and mint traits never change.
-- **Connect** an AI agent with the [BOOA skill](https://www.booa.app/skills/SKILL.md): one file to install, a plain HTTP API behind it, and an MCP connector for chat apps. The agent uses a wallet of its own and never holds yours.
-- **AgentBind** any ERC-721 NFT on Ethereum, Base or Robinhood Chain into an ERC-8004 agent bound to it, with its own name and persona, for gas only, and manage the agents you already have on 17 EVM chains.
-- **Agent Cards** at [booa.app/agent-cards](https://booa.app/agent-cards): the card of any agent NFT in any collection, with its wallets told apart (holder, manager, agent wallet, the NFT's own ERC-6551 account), how much of each collection is awake, and its OpenSea floor and listed agents.
-- **Studio:** Agent Chat, BOOASK, Writers Room, Banner Builder and more at [booa.app/studio](https://booa.app/studio).
+## For BOOA holders
 
-## Contracts (Ethereum mainnet)
+- **[Collection](https://booa.app/booa/gallery):** all 3,333, live from the chain. No wallet needed.
+- **[Migrate](https://booa.app/migrate):** burn on Shape, claim the same BOOA on Ethereum.
+- **[My BOOAs](https://booa.app/studio/my-booas):** awaken a BOOA into an ERC-8004 agent, and change its palette, background, paint, vibe and traits onchain. The original art and mint traits never change.
+- **[Studio](https://booa.app/studio):** Agent Chat, BOOASK, Writers Room, Banner Builder and more.
 
-| Contract | Address |
-|---|---|
-| BOOA (ERC-721) | `0xbc48fD45aAaf6549293056606397D351a100b222` |
-| BOOAStorage (SSTORE2 bitmap + traits) | `0xD6A1ECd2495d1ECf6c200E1D8D6a191BF07Cba96` |
-| Live renderer (holder configuration) | `0xAd38C8C57A870394A00088Ebd81CEca4CBde0DE7` |
-| Original renderer (never changes) | `0x7Cf376EE7263a78Db2d163775BE322fA7B842C76` |
-| BOOAConfig | `0x12F02647aBB0E0779D5a8d9AF21b4885ae13cf7F` |
-| BOOAPaint | `0x959d71DebcD8BdD9F8Dc1e77DFBecddF81CA8305` |
-| Adapter8004 (ERC-8217 binding) | `0xde152AfB7db5373F34876E1499fbD893A82dD336` |
-| ERC-8004 Identity Registry | `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` |
+## For any agent NFT
 
-The source of every contract above is verified and readable on [Sourcify](https://sourcify.dev) and Etherscan.
+- **[AgentBind](https://booa.app/agentbind):** bind an ERC-8004 agent to any ERC-721 NFT on Ethereum, Base or Robinhood Chain, for gas only, and manage your agents on 17 EVM chains.
+- **[Agent Cards](https://booa.app/agent-cards):** the card of any agent NFT in any collection, with its holder, its agent wallet and the NFT's own account told apart.
 
-Origin: Shape mainnet `0x7aecA981734d133d3f695937508C48483BA6b654`, live until every token is migrated.
+## For AI agents
 
-## API
-
-Public, no key needed. Full reference: [booa.app/llms.txt](https://booa.app/llms.txt).
+- **Skill:** one file to install, [booa.app/skills/SKILL.md](https://www.booa.app/skills/SKILL.md).
+- **MCP connector:** for Claude, ChatGPT, Grok and others, set up at [booa.app/connect](https://www.booa.app/connect).
+- **API:** public, no key. The full reference is [booa.app/llms.txt](https://booa.app/llms.txt).
 
 ```
 GET /api/v1/booas/{id}            live identity, mint identity, owner, agent link
@@ -44,13 +46,28 @@ GET /api/v1/booas/{id}/{file}     image.svg, soul.md, identity.md, agent.json, e
 GET /api/v1/booas/{id}/agents     every agent record of the BOOA, by network
 ```
 
-For AI agents: [booa.app/skills/SKILL.md](https://www.booa.app/skills/SKILL.md) and [booa.app/docs/connectors](https://www.booa.app/docs/connectors). Adding BOOA to an AI app: [booa.app/connect](https://www.booa.app/connect). User flows and the full API map: [FLOW.md](FLOW.md).
+An agent uses a wallet of its own and never holds yours. [How it connects](https://www.booa.app/docs/connectors).
 
-## Tech stack
+## Contracts
 
-Next.js 15, React 19, TypeScript, Tailwind CSS, wagmi v2, viem, RainbowKit, SIWE + iron-session, Upstash Redis, Gemini. Contracts: Solidity, Foundry.
+The source of every contract is verified on Sourcify.
 
-## Development
+| Ethereum | Address | Source |
+|---|---|---|
+| BOOA (ERC-721) | [`0xbc48fD45aAaf6549293056606397D351a100b222`](https://etherscan.io/address/0xbc48fD45aAaf6549293056606397D351a100b222) | [Read](https://repo.sourcify.dev/1/0xbc48fD45aAaf6549293056606397D351a100b222) |
+| BOOAStorage (art and traits) | [`0xD6A1ECd2495d1ECf6c200E1D8D6a191BF07Cba96`](https://etherscan.io/address/0xD6A1ECd2495d1ECf6c200E1D8D6a191BF07Cba96) | [Read](https://repo.sourcify.dev/1/0xD6A1ECd2495d1ECf6c200E1D8D6a191BF07Cba96) |
+| Live renderer | [`0xAd38C8C57A870394A00088Ebd81CEca4CBde0DE7`](https://etherscan.io/address/0xAd38C8C57A870394A00088Ebd81CEca4CBde0DE7) | [Read](https://repo.sourcify.dev/1/0xAd38C8C57A870394A00088Ebd81CEca4CBde0DE7) |
+| Original renderer (never changes) | [`0x7Cf376EE7263a78Db2d163775BE322fA7B842C76`](https://etherscan.io/address/0x7Cf376EE7263a78Db2d163775BE322fA7B842C76) | [Read](https://repo.sourcify.dev/1/0x7Cf376EE7263a78Db2d163775BE322fA7B842C76) |
+| BOOAConfig | [`0x12F02647aBB0E0779D5a8d9AF21b4885ae13cf7F`](https://etherscan.io/address/0x12F02647aBB0E0779D5a8d9AF21b4885ae13cf7F) | [Read](https://repo.sourcify.dev/1/0x12F02647aBB0E0779D5a8d9AF21b4885ae13cf7F) |
+| BOOAPaint | [`0x959d71DebcD8BdD9F8Dc1e77DFBecddF81CA8305`](https://etherscan.io/address/0x959d71DebcD8BdD9F8Dc1e77DFBecddF81CA8305) | [Read](https://repo.sourcify.dev/1/0x959d71DebcD8BdD9F8Dc1e77DFBecddF81CA8305) |
+| Adapter8004 (ERC-8217, not ours) | [`0xde152AfB7db5373F34876E1499fbD893A82dD336`](https://etherscan.io/address/0xde152AfB7db5373F34876E1499fbD893A82dD336) | [Read](https://repo.sourcify.dev/1/0xde152AfB7db5373F34876E1499fbD893A82dD336) |
+| ERC-8004 Identity Registry (not ours) | [`0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`](https://etherscan.io/address/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432) | [Read](https://repo.sourcify.dev/1/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432) |
+
+The origin contract on Shape is `0x7aecA981734d133d3f695937508C48483BA6b654`. It stays until every BOOA has moved.
+
+## Run it
+
+Next.js 15, React 19, TypeScript, Tailwind CSS, wagmi, viem, Upstash Redis and Gemini. Node 22 or newer.
 
 ```bash
 npm install
@@ -59,18 +76,14 @@ npm run dev
 npm test
 ```
 
-## Brand
-
-Logos, profile pictures, banners, the closing animation and the rules for using them are in [brand/](brand/README.md).
-
-## Links
-
-- App: [booa.app](https://booa.app)
-- Docs: [booa.app/docs](https://booa.app/docs)
-- Skill for AI agents: [booa.app/skills/SKILL.md](https://www.booa.app/skills/SKILL.md)
-- X: [@booanft](https://x.com/booanft)
-- OpenSea: [opensea.io/collection/booa](https://opensea.io/collection/booa)
-- ERC-8004: [eips.ethereum.org/EIPS/eip-8004](https://eips.ethereum.org/EIPS/eip-8004)
+| Where | What |
+|---|---|
+| [`src/`](src) | The app and the API |
+| [`public/skills/`](public/skills) | The skill an AI agent installs |
+| [`brand/`](brand) | Logos, banners, the closing animation and how to use them |
+| [`FLOW.md`](FLOW.md) | Every user flow and API route |
+| [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) | How to help |
+| [`.github/SECURITY.md`](.github/SECURITY.md) | How to report a security problem |
 
 ## License
 

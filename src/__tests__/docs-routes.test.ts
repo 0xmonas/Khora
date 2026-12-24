@@ -10,7 +10,7 @@ const DOCS = [
   'CLAUDE.md',
   'FLOW.md',
   'README.md',
-  'SECURITY.md',
+  '.github/SECURITY.md',
   'public/llms.txt',
   'public/skills/SKILL.md',
   'public/skills/references/wallet-setup.md',

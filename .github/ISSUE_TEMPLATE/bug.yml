@@ -1,0 +1,32 @@
+name: Bug
+description: Something on booa.app, the API or the agent skill does not work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Never post a private key or a seed phrase. Security problems go to the security policy, not here.
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: The page, the API route or the action.
+      placeholder: booa.app/agent-cards
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw instead. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: token
+    attributes:
+      label: BOOA number or transaction hash
+      description: If it is about one BOOA or one transaction.
+  - type: input
+    id: setup
+    attributes:
+      label: Browser and wallet
+      placeholder: Chrome on Mac, Rainbow

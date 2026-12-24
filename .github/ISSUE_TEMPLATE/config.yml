@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/0xmonas/BOOA/security/policy
+    about: Report it privately. Never in a public issue.
+  - name: Docs
+    url: https://www.booa.app/docs
+    about: How BOOA, the skill and the API work.
+  - name: BOOA on X
+    url: https://x.com/booanft
+    about: Questions and news.

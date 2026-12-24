@@ -11,7 +11,6 @@
     "lint": "next lint",
     "format": "prettier --write .",
     "test": "vitest run",
-    "city:assets:validate": "node scripts/validate-city-assets.js",
     "test:watch": "vitest"
   },
   "dependencies": {
