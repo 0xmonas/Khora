@@ -327,10 +327,23 @@ export function settle({ rgba, width, height, grid, mask, palette, bg, bgSlot, p
   groups.sort((a, b) => inGap(b) - inGap(a) || b.length - a.length);
 
   const next = new Map(current);
+  const backdrop = oklab(...rgb((nextBg ?? bg) === '' || (nextBg ?? bg) === 'transparent' ? hex[bgSlot] : (nextBg ?? bg)));
+  const contrast = (p: number) => {
+    const [L, A, B] = labs[want.get(p)!];
+    return (L - backdrop[0]) ** 2 + 2 * ((A - backdrop[1]) ** 2 + (B - backdrop[2]) ** 2);
+  };
   let changed = 0, dropped = 0;
-  for (const group of groups) {
+  for (let group of groups) {
     const extra = group.filter((p) => !next.has(p)).length;
-    if (next.size + extra > cap) { dropped += group.length; continue; }
+    if (next.size + extra > cap) {
+      // A scene drawn as one piece can be over the cap by itself. Dropping it whole would
+      // lose the picture, so only the pixels that look most like the backdrop are left out.
+      if (current.size + extra <= cap) { dropped += group.length; continue; }
+      const over = next.size + extra - cap;
+      const out = new Set(group.filter((p) => !next.has(p)).sort((a, b) => gaps[a] - gaps[b] || contrast(a) - contrast(b)).slice(0, over));
+      dropped += out.size;
+      group = group.filter((p) => !out.has(p));
+    }
     for (const p of group) { changed++; next.set(p, want.get(p)!); }
   }
   return { paint: [...next].map(([pos, slot]) => ({ pos, slot })).sort((a, b) => a.pos - b.pos), bg: nextBg, changed, dropped };

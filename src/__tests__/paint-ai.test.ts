@@ -180,6 +180,34 @@ describe('AI paint settle', () => {
     expect(r.dropped).toBe(4);
     expect(r.paint.length).toBeLessThanOrEqual(18);
   });
+
+  it('keeps a full scene that is just over the paint cap instead of dropping all of it', () => {
+    const cells = lookRgba(grid, mask, palette, '', bgIdx, []);
+    const slots = [1, 2, 3, 4, 5, 13, 14];
+    let scene = 0;
+    for (let pos = 0; pos < 4096; pos++) {
+      if (!mask[pos] || pos >= 4096 - 300) continue;
+      paintCell(cells, pos & 63, pos >> 6, palette[slots[(pos >> 6) % slots.length]]);
+      scene++;
+    }
+    const cap = scene - 50;
+    const r = settle({ ...base, rgba: upscale(cells), cap });
+    expect(r.changed).toBeGreaterThan(scene * 0.7);
+    expect(r.paint.length).toBeLessThanOrEqual(cap);
+    expect(r.paint.every((e) => mask[e.pos] === 1 && e.slot !== bgIdx)).toBe(true);
+  });
+
+  it('leaves out the pixels closest to the backdrop first when a scene is over the cap', () => {
+    const cells = lookRgba(grid, mask, palette, '', bgIdx, []);
+    const [far, near] = [1, 2, 3, 4, 5, 13, 14]
+      .map((i) => ({ i, d: [0, 2, 4].reduce((n, k) => n + (parseInt(palette[i].slice(k, k + 2), 16) - parseInt(palette[bgIdx].slice(k, k + 2), 16)) ** 2, 0) }))
+      .sort((a, b) => b.d - a.d).filter((_, i, all) => i === 0 || i === all.length - 1).map((x) => x.i);
+    for (let y = 0; y < 10; y++) for (let x = 0; x < 40; x++) paintCell(cells, x, y, palette[x < 20 ? far : near]);
+    const r = settle({ ...base, rgba: upscale(cells), cap: 250 });
+    expect(r.paint).toHaveLength(250);
+    expect(r.paint.filter((e) => e.slot === far)).toHaveLength(200);
+    expect(r.dropped).toBe(150);
+  });
 });
 
 const store = new Map<string, string>();
